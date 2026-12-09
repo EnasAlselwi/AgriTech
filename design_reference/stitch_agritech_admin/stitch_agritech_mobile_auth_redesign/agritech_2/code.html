@@ -1,0 +1,871 @@
+<!DOCTYPE html><html dir="rtl" lang="ar"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>إدارة الأجهزة والحساسات - AgriTech</title>
+<!-- Tailwind CSS v3 with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Cairo -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#266814',
+              dark: '#1e5210',
+              deep: '#18420d',
+              light: '#eef6ec',
+              surface: '#f4f8f3',
+              muted: '#5e7153',
+              border: '#dbe7d7',
+              grayBg: '#ebeeed'
+            }
+          },
+          boxShadow: {
+            card: '0 4px 18px -2px rgba(22, 60, 15, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
+            nav: '0 -4px 20px rgba(0, 0, 0, 0.04)',
+            pill: '0 3px 12px rgba(38, 104, 20, 0.18)'
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="base-styling">
+    body {
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    /* Hide scrollbar for Chrome, Safari and Opera */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    /* Hide scrollbar for IE, Edge and Firefox */
+    .no-scrollbar {
+      -ms-overflow-style: none;  /* IE and Edge */
+      scrollbar-width: none;  /* Firefox */
+    }
+  </style>
+<style data-purpose="decorative-backgrounds">
+    .header-farm-bg {
+      background: linear-gradient(180deg, #dcecd4 0%, #eef5eb 48%, #ffffff 100%);
+    }
+    .custom-dashed-border {
+      background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' stroke='%23CADCC4FF' stroke-width='2' stroke-dasharray='6%2c 6' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+    }
+  </style>
+</head>
+<body class="bg-[#f7faf6] text-gray-800 antialiased min-h-screen pb-28 flex justify-center selection:bg-brand selection:text-white">
+<!-- Mobile Frame Container (Constrained width for authentic iOS presentation) -->
+<div class="w-full max-w-[440px] min-h-screen bg-[#fcfdfc] relative flex flex-col shadow-2xl overflow-x-hidden border-x border-gray-100">
+<!-- BEGIN: TopHeaderBackground -->
+<header class="header-farm-bg relative pt-6 pb-6 px-4 overflow-hidden border-b border-green-50/50">
+<!-- Farm Landscape SVG Art Illustration -->
+<div class="absolute inset-0 pointer-events-none opacity-40 z-0">
+<svg class="w-full h-full object-cover" fill="none" preserveAspectRatio="none" viewBox="0 0 400 180" xmlns="http://www.w3.org/2000/svg">
+<path d="M-20 120 C 70 80, 160 140, 260 90 C 330 60, 390 100, 440 85 L440 180 L-20 180 Z" fill="#9ec98f" opacity="0.45"></path>
+<path d="M-10 135 C 90 105, 190 150, 300 115 C 370 95, 410 130, 430 120 L430 180 L-10 180 Z" fill="#7db56c" opacity="0.3"></path>
+<path d="M-30 155 C 80 130, 210 165, 340 135 C 390 125, 420 145, 450 140 L450 180 L-30 180 Z" fill="#4d9039" opacity="0.15"></path>
+<!-- Silo / Farm tower detail right side -->
+<path d="M362 55 L382 55 L382 120 L362 120 Z" fill="#679b57" opacity="0.4"></path>
+<path d="M360 55 Q372 40 384 55 Z" fill="#4a793c" opacity="0.5"></path>
+<line opacity="0.6" stroke="#fff" stroke-width="1.5" x1="365" x2="379" y1="70" y2="70"></line>
+<line opacity="0.6" stroke="#fff" stroke-width="1.5" x1="365" x2="379" y1="85" y2="85"></line>
+</svg>
+</div>
+<!-- Top Row: Logo & Settings Button -->
+<div class="relative z-10 flex items-center justify-between mb-4 flex-row-reverse">
+<!-- AgriTech Brand Mark -->
+<div class="flex items-center gap-2">
+<div class="w-10 h-10 rounded-xl bg-white/90 border border-emerald-100 flex items-center justify-center shadow-sm">
+<svg class="w-6 h-6 text-brand" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12A10 10 0 0 1 12 2z"></path>
+<path d="M12 6a4 4 0 0 0-4 4c0 3 4 8 4 8s4-5 4-8a4 4 0 0 0-4-4z"></path>
+<circle cx="12" cy="10" fill="currentColor" r="1.5"></circle>
+</svg>
+</div>
+<div>
+<div class="flex items-center gap-1">
+<span class="text-xl font-black text-brand tracking-tight font-cairo">AgriTech</span>
+</div>
+<p class="text-[11px] font-semibold text-brand/80 leading-none">نظام زراعي ذكي</p>
+</div>
+</div>
+<!-- Gear / Settings Button -->
+<button aria-label="الإعدادات" class="w-10 h-10 rounded-xl bg-white/90 border border-emerald-100/80 flex items-center justify-center text-brand hover:bg-white active:scale-95 transition-all shadow-sm" type="button">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewBox="0 0 24 24">
+<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+<circle cx="12" cy="12" r="3"></circle>
+</svg>
+</button>
+</div>
+<!-- Header Typography -->
+<div class="relative z-10 text-center px-1 mt-2">
+<h1 class="text-[26px] font-black text-brand tracking-tight mb-1">إدارة الأجهزة والحساسات</h1>
+<p class="text-xs font-semibold text-gray-700 tracking-wide">متابعة الأجهزة المسجلة والحساسات وربطها بالمزارع.</p>
+</div>
+</header>
+<!-- END: TopHeaderBackground -->
+<!-- Main Content Flow -->
+<main class="flex-1 px-4 -mt-3 space-y-4 relative z-20">
+<!-- BEGIN: DeviceSummaryCard -->
+<section class="bg-white rounded-2xl p-4 shadow-card border border-gray-100" data-purpose="device-summary-section">
+<!-- Title with indicator dot -->
+<div class="flex items-center gap-2 mb-3 px-1">
+<span class="w-2.5 h-2.5 rounded-full bg-brand inline-block"></span>
+<h2 class="text-base font-bold text-gray-900 tracking-tight">ملخص الأجهزة</h2>
+</div>
+<!-- 4 Metrics Horizontal Grid with Dividers -->
+<div class="grid grid-cols-4 divide-x divide-x-reverse divide-gray-100 text-center">
+<!-- Metric 1: Total Devices -->
+<div class="px-1 flex flex-col items-center">
+<div class="w-7 h-7 flex items-center justify-center text-brand mb-1">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="16" rx="2" width="16" x="4" y="4"></rect>
+<rect height="6" width="6" x="9" y="9"></rect>
+<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+</svg>
+</div>
+<span class="text-2xl font-black text-brand leading-none">29</span>
+<span class="text-[11px] font-bold text-gray-600 mt-1">إجمالي الأجهزة</span>
+</div>
+<!-- Metric 2: Connected -->
+<div class="px-1 flex flex-col items-center">
+<div class="w-7 h-7 flex items-center justify-center text-emerald-600 mb-1">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+<path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+<path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+<line stroke-width="3" x1="12" x2="12.01" y1="20" y2="20"></line>
+</svg>
+</div>
+<span class="text-2xl font-black text-brand leading-none">21</span>
+<span class="text-[11px] font-bold text-gray-600 mt-1">متصلة</span>
+</div>
+<!-- Metric 3: Disconnected -->
+<div class="px-1 flex flex-col items-center">
+<div class="w-7 h-7 flex items-center justify-center text-amber-500 mb-1">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<line x1="1" x2="23" y1="1" y2="23"></line>
+<path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+<path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+<path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+<path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+<path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+<line stroke-width="3" x1="12" x2="12.01" y1="20" y2="20"></line>
+</svg>
+</div>
+<span class="text-2xl font-black text-amber-600 leading-none">5</span>
+<span class="text-[11px] font-bold text-gray-600 mt-1">غير متصلة</span>
+</div>
+<!-- Metric 4: Needs Maintenance -->
+<div class="px-1 flex flex-col items-center">
+<div class="w-7 h-7 flex items-center justify-center text-red-600 mb-1">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+<line x1="12" x2="12" y1="9" y2="13"></line>
+<line x1="12" x2="12.01" y1="17" y2="17"></line>
+</svg>
+</div>
+<span class="text-2xl font-black text-red-600 leading-none">3</span>
+<span class="text-[11px] font-bold text-gray-600 mt-1">بحاجة لصيانة</span>
+</div>
+</div>
+</section>
+<!-- END: DeviceSummaryCard -->
+<!-- BEGIN: AddDeviceButton -->
+<button class="w-full bg-brand hover:bg-brand-dark active:scale-[0.99] transition-all text-white rounded-xl py-3 px-4 flex items-center justify-between shadow-pill focus:outline-none" data-purpose="add-new-device-button" id="openAddModalBtn" type="button">
+<!-- Chevron Left Icon -->
+<div class="w-6 h-6 flex items-center justify-center">
+<svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24">
+<polyline points="15 18 9 12 15 6"></polyline>
+</svg>
+</div>
+<!-- Label -->
+<span class="text-lg font-bold tracking-normal">إضافة جهاز جديد</span>
+<!-- Square Plus Icon -->
+<div class="w-6 h-6 rounded flex items-center justify-center">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<rect height="18" rx="4" width="18" x="3" y="3"></rect>
+<line x1="12" x2="12" y1="8" y2="16"></line>
+<line x1="8" x2="16" y1="12" y2="12"></line>
+</svg>
+</div>
+</button>
+<!-- END: AddDeviceButton -->
+<!-- BEGIN: TabsSegmentedControl -->
+<div class="bg-[#e7eae6] p-1.5 rounded-full flex items-center" data-purpose="devices-sensors-tabs">
+<!-- Tab 1: Devices (Active by default) -->
+<button class="flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm transition-all duration-200 bg-brand text-white shadow-sm" id="tabDevices" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="16" rx="2" width="16" x="4" y="4"></rect>
+<rect height="6" width="6" x="9" y="9"></rect>
+<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+</svg>
+<span>الأجهزة</span>
+</button>
+<!-- Tab 2: Sensors -->
+<button class="flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm text-gray-700 hover:text-gray-900 transition-all duration-200" id="tabSensors" type="button">
+<svg class="w-5 h-5 text-brand" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" viewBox="0 0 24 24">
+<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+<path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+<circle cx="12" cy="12" fill="currentColor" r="2"></circle>
+<path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+<path d="M19.1 4.9C23 8.8 23 15.1 19.1 19.1"></path>
+</svg>
+<span>الحساسات</span>
+</button>
+</div>
+<!-- END: TabsSegmentedControl -->
+<!-- BEGIN: SearchAndFiltersBar -->
+<div class="flex items-center gap-2 pt-1" data-purpose="search-and-filters">
+<!-- Search Input Field -->
+<div class="relative flex-1">
+<input class="w-full bg-[#edf1ec] border-0 rounded-xl py-2.5 pr-10 pl-3 text-xs md:text-sm text-gray-800 placeholder-gray-500 focus:bg-white focus:ring-2 focus:ring-brand focus:outline-none transition-all" id="deviceSearchInput" placeholder="ابحث برقم الجهاز أو اسمه أو اسم المزرعة..." type="text">
+<div class="absolute inset-y-0 right-3 flex items-center pointer-events-none text-emerald-800">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24">
+<circle cx="11" cy="11" r="8"></circle>
+<line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+</svg>
+</div>
+</div>
+<!-- Latest / Sorting Filter Button -->
+<button class="flex items-center gap-1 bg-[#edf1ec] hover:bg-[#e2e8e0] px-3 py-2.5 rounded-xl text-xs font-bold text-gray-700 border border-transparent transition-colors whitespace-nowrap" id="sortBtn" type="button">
+<svg class="w-4 h-4 text-emerald-800" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect>
+<line x1="16" x2="16" y1="2" y2="6"></line>
+<line x1="8" x2="8" y1="2" y2="6"></line>
+<line x1="3" x2="21" y1="10" y2="10"></line>
+</svg>
+<span>الأحدث</span>
+</button>
+<!-- Filter Funnel Button -->
+<button class="flex items-center gap-1 bg-[#edf1ec] hover:bg-[#e2e8e0] px-3 py-2.5 rounded-xl text-xs font-bold text-gray-700 border border-transparent transition-colors whitespace-nowrap" id="filterBtn" type="button">
+<svg class="w-4 h-4 text-emerald-800" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+</svg>
+<span>تصفية</span>
+</button>
+</div>
+<!-- END: SearchAndFiltersBar -->
+<!-- BEGIN: DeviceCardsList -->
+<section class="space-y-3 pt-1" data-purpose="device-cards-list" id="cardsListContainer"><!-- Card 1: ESP32 DevKit -->
+<article class="device-card bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-2 transition-all duration-200 flex-row-reverse" data-farm="مزرعة الجبل الأخضر" data-id="#DV029" data-title="ESP32 DevKit" data-type="device">
+  <!-- Left Column: Status Badge & Details Button -->
+  <div class="flex flex-col items-stretch justify-between h-full gap-2 shrink-0 min-w-[95px]">
+    <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#e8f6e8] text-[#227113]">
+      <span>متصل</span>
+      <svg class="w-3.5 h-3.5 fill-[#227113]" viewBox="0 0 20 20">
+        <path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
+      </svg>
+    </span>
+    <button class="inline-flex items-center justify-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-transform active:scale-95 whitespace-nowrap" onclick="showDeviceDetails('#DV029', 'ESP32 DevKit', 'وحدة التحكم الرئيسية (ESP32)', 'مزرعة الجبل الأخضر', '2026-11-20', 'متصل', 'connected')" type="button">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>عرض التفاصيل</span>
+    </button>
+  </div>
+
+  <!-- Middle Column: Meta info with subtle divider -->
+  <div class="flex flex-col text-right px-2 space-y-1 border-r border-gray-100 flex-1 justify-center">
+    <div class="flex items-center gap-1.5 justify-end">
+      <span class="font-extrabold text-sm text-gray-900 tracking-wider">#DV029</span>
+      <button class="text-brand hover:text-brand-dark" onclick="copyId('#DV029')" title="نسخ المعرف" type="button">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-semibold text-gray-600">
+      <span>مزرعة الجبل الأخضر</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-medium text-gray-500">
+      <span dir="ltr">2026-11-20</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect height="18" rx="2" width="18" x="3" y="4"></rect>
+        <line x1="16" x2="16" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="2" y2="6"></line>
+        <line x1="3" x2="21" y1="10" y2="10"></line>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right Column: Device Name and Realistic Image -->
+  <div class="flex items-center gap-2.5 shrink-0 flex-row-reverse">
+    <div class="text-right">
+      <div class="flex items-center gap-1 justify-end">
+        <h3 class="font-extrabold text-sm text-gray-900 leading-tight">ESP32 DevKit</h3>
+        <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+          <rect height="6" width="6" x="9" y="9"></rect>
+        </svg>
+      </div>
+      <p class="text-[11px] font-medium text-gray-500 leading-snug mt-0.5">وحدة التحكم الرئيسية<br>(ESP32)</p>
+    </div>
+    <div class="w-16 h-16 rounded-2xl bg-[#e5f0e3] p-1 flex items-center justify-center shrink-0 border border-emerald-100/80 overflow-hidden shadow-sm">
+      <img class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDBfgslvt2UHip6dPtNfGFssaym-taEKzVejqYBEHjdOOqwAyykrbUDWLslYIhLGKCJCs0XhL98WhBPSjny2rOTiQSHYc0iQ7TlavKNvpP9XdLfWi3WYwqV3N1KmT9iPxD2zbOjiEIIfxWieFwPPcdkUjD5TvoGnr_aNvhPYDrmnPVJKhVDHf6Yn9_3I6aAO4_IdPz5e4GsAcptO0uQPHnz4xrMME6mDGSCWU9f-sSn" alt="ESP32 DevKit">
+    </div>
+  </div>
+</article>
+
+<!-- Card 2: محطة مراقبة 2 -->
+<article class="device-card bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-2 transition-all duration-200 flex-row-reverse" data-farm="مزرعة الوادي" data-id="#DV028" data-title="محطة مراقبة 2" data-type="device">
+  <!-- Left Column: Status Badge & Details Button -->
+  <div class="flex flex-col items-stretch justify-between h-full gap-2 shrink-0 min-w-[95px]">
+    <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#fff4e5] text-[#d97706]">
+      <span>غير متصل</span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <line x1="1" x2="23" y1="1" y2="23"></line>
+        <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+        <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+      </svg>
+    </span>
+    <button class="inline-flex items-center justify-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-transform active:scale-95 whitespace-nowrap" onclick="showDeviceDetails('#DV028', 'محطة مراقبة 2', 'وحدة جمع بيانات الحساسات', 'مزرعة الوادي', '2026-11-19', 'غير متصل', 'warning')" type="button">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>عرض التفاصيل</span>
+    </button>
+  </div>
+
+  <!-- Middle Column: Meta info with subtle divider -->
+  <div class="flex flex-col text-right px-2 space-y-1 border-r border-gray-100 flex-1 justify-center">
+    <div class="flex items-center gap-1.5 justify-end">
+      <span class="font-extrabold text-sm text-gray-900 tracking-wider">#DV028</span>
+      <button class="text-brand hover:text-brand-dark" onclick="copyId('#DV028')" title="نسخ المعرف" type="button">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-semibold text-gray-600">
+      <span>مزرعة الوادي</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-medium text-gray-500">
+      <span dir="ltr">2026-11-19</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect height="18" rx="2" width="18" x="3" y="4"></rect>
+        <line x1="16" x2="16" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="2" y2="6"></line>
+        <line x1="3" x2="21" y1="10" y2="10"></line>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right Column: Device Name and Realistic Image -->
+  <div class="flex items-center gap-2.5 shrink-0 flex-row-reverse">
+    <div class="text-right">
+      <div class="flex items-center gap-1 justify-end">
+        <h3 class="font-extrabold text-sm text-gray-900 leading-tight">محطة مراقبة 2</h3>
+        <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+          <rect height="6" width="6" x="9" y="9"></rect>
+        </svg>
+      </div>
+      <p class="text-[11px] font-medium text-gray-500 leading-snug mt-0.5">وحدة جمع بيانات<br>الحساسات</p>
+    </div>
+    <div class="w-16 h-16 rounded-2xl bg-[#e5f0e3] p-1 flex items-center justify-center shrink-0 border border-emerald-100/80 overflow-hidden shadow-sm">
+      <img class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGSka2RrPwsUVhRp0lqbHSL3yJRFEEfoZV2flkuLPkF6V-QR4GgTEt9Soz2KayyQJYlKZMT1ssDSXNzaRP7q6b3ZQz9bpxBSt3m3dKt-g1l8r-sZgTHffMPyJEFRbJ18Fi9VXKchjthy8xwH83w9s-cdNi3g5PaB4e7XbW6b_QSkvJZLASDTr-OKonpO4wcHPqhZOdQsIvBTG7Hm3Ci3Rk7dOmr_1KenxtEaj4BlG6" alt="محطة مراقبة 2">
+    </div>
+  </div>
+</article>
+
+<!-- Card 3: محطة مراقبة 1 -->
+<article class="device-card bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-2 transition-all duration-200 flex-row-reverse" data-farm="مزرعة السرة" data-id="#DV027" data-title="محطة مراقبة 1" data-type="device">
+  <!-- Left Column: Status Badge & Details Button -->
+  <div class="flex flex-col items-stretch justify-between h-full gap-2 shrink-0 min-w-[95px]">
+    <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#e8f6e8] text-[#227113]">
+      <span>متصل</span>
+      <svg class="w-3.5 h-3.5 fill-[#227113]" viewBox="0 0 20 20">
+        <path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
+      </svg>
+    </span>
+    <button class="inline-flex items-center justify-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-transform active:scale-95 whitespace-nowrap" onclick="showDeviceDetails('#DV027', 'محطة مراقبة 1', 'وحدة جمع بيانات الحساسات', 'مزرعة السرة', '2026-11-18', 'متصل', 'connected')" type="button">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>عرض التفاصيل</span>
+    </button>
+  </div>
+
+  <!-- Middle Column: Meta info with subtle divider -->
+  <div class="flex flex-col text-right px-2 space-y-1 border-r border-gray-100 flex-1 justify-center">
+    <div class="flex items-center gap-1.5 justify-end">
+      <span class="font-extrabold text-sm text-gray-900 tracking-wider">#DV027</span>
+      <button class="text-brand hover:text-brand-dark" onclick="copyId('#DV027')" title="نسخ المعرف" type="button">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-semibold text-gray-600">
+      <span>مزرعة السرة</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-medium text-gray-500">
+      <span dir="ltr">2026-11-18</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect height="18" rx="2" width="18" x="3" y="4"></rect>
+        <line x1="16" x2="16" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="2" y2="6"></line>
+        <line x1="3" x2="21" y1="10" y2="10"></line>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right Column: Device Name and Realistic Image -->
+  <div class="flex items-center gap-2.5 shrink-0 flex-row-reverse">
+    <div class="text-right">
+      <div class="flex items-center gap-1 justify-end">
+        <h3 class="font-extrabold text-sm text-gray-900 leading-tight">محطة مراقبة 1</h3>
+        <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+          <rect height="6" width="6" x="9" y="9"></rect>
+        </svg>
+      </div>
+      <p class="text-[11px] font-medium text-gray-500 leading-snug mt-0.5">وحدة جمع بيانات<br>الحساسات</p>
+    </div>
+    <div class="w-16 h-16 rounded-2xl bg-[#e5f0e3] p-1 flex items-center justify-center shrink-0 border border-emerald-100/80 overflow-hidden shadow-sm">
+      <img class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGSka2RrPwsUVhRp0lqbHSL3yJRFEEfoZV2flkuLPkF6V-QR4GgTEt9Soz2KayyQJYlKZMT1ssDSXNzaRP7q6b3ZQz9bpxBSt3m3dKt-g1l8r-sZgTHffMPyJEFRbJ18Fi9VXKchjthy8xwH83w9s-cdNi3g5PaB4e7XbW6b_QSkvJZLASDTr-OKonpO4wcHPqhZOdQsIvBTG7Hm3Ci3Rk7dOmr_1KenxtEaj4BlG6" alt="محطة مراقبة 1">
+    </div>
+  </div>
+</article>
+
+<!-- Card 4: Soil Moisture Sensor -->
+<article class="device-card bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-2 transition-all duration-200 flex-row-reverse" data-farm="مزرعة الروابي" data-id="#DV026" data-title="حساس التربة" data-type="sensor">
+  <!-- Left Column: Status Badge & Details Button -->
+  <div class="flex flex-col items-stretch justify-between h-full gap-2 shrink-0 min-w-[95px]">
+    <span class="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold bg-[#fee2e2] text-[#dc2626]">
+      <span>بحاجة لصيانة</span>
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+      </svg>
+    </span>
+    <button class="inline-flex items-center justify-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-transform active:scale-95 whitespace-nowrap" onclick="showDeviceDetails('#DV026', 'حساس التربة', 'مستشعر رطوبة التربة (YL-69)', 'مزرعة الروابي', '2026-11-17', 'بحاجة لصيانة', 'danger')" type="button">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>عرض التفاصيل</span>
+    </button>
+  </div>
+
+  <!-- Middle Column: Meta info with subtle divider -->
+  <div class="flex flex-col text-right px-2 space-y-1 border-r border-gray-100 flex-1 justify-center">
+    <div class="flex items-center gap-1.5 justify-end">
+      <span class="font-extrabold text-sm text-gray-900 tracking-wider">#DV026</span>
+      <button class="text-brand hover:text-brand-dark" onclick="copyId('#DV026')" title="نسخ المعرف" type="button">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-semibold text-gray-600">
+      <span>مزرعة الروابي</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-medium text-gray-500">
+      <span dir="ltr">2026-11-17</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect height="18" rx="2" width="18" x="3" y="4"></rect>
+        <line x1="16" x2="16" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="2" y2="6"></line>
+        <line x1="3" x2="21" y1="10" y2="10"></line>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right Column: Device Name and Realistic Image -->
+  <div class="flex items-center gap-2.5 shrink-0 flex-row-reverse">
+    <div class="text-right">
+      <div class="flex items-center gap-1 justify-end">
+        <h3 class="font-extrabold text-sm text-gray-900 leading-tight">حساس التربة</h3>
+        <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+          <rect height="6" width="6" x="9" y="9"></rect>
+        </svg>
+      </div>
+      <p class="text-[11px] font-medium text-gray-500 leading-snug mt-0.5">مستشعر رطوبة التربة<br>(YL-69)</p>
+    </div>
+    <div class="w-16 h-16 rounded-2xl bg-[#e5f0e3] p-1 flex items-center justify-center shrink-0 border border-emerald-100/80 overflow-hidden shadow-sm">
+      <img class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCqDvevNOtswGBi0Tb4zVMfYkB5PwuZgD_q7KmEH0pVyAA6hpFc68XMD_lfE_P8RiWKr6UcI0jCUgDtCF68gF9o_rO_0gKi3Qef0JC3COWwQnLOcr9ZYM1ubZwPVw1Oy6wuwVZcGd8oDcqGZdM0XD8-Er9gYq4AXHHeuqwyzipIxKETrY-zmXTwRum5TJ8lnOio77nK7EM9olqZ59HoH4BhFe4FVy2IBG6OxWx9qQII" alt="حساس التربة YL-69">
+    </div>
+  </div>
+</article>
+
+<!-- Card 5: Climate / Temp & Humidity Sensor -->
+<article class="device-card bg-white rounded-2xl p-3 shadow-card border border-gray-100 flex items-center justify-between gap-2 transition-all duration-200 flex-row-reverse" data-farm="مزرعة النور" data-id="#DV025" data-title="حساس المناخ" data-type="sensor">
+  <!-- Left Column: Status Badge & Details Button -->
+  <div class="flex flex-col items-stretch justify-between h-full gap-2 shrink-0 min-w-[95px]">
+    <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#e8f6e8] text-[#227113]">
+      <span>متصل</span>
+      <svg class="w-3.5 h-3.5 fill-[#227113]" viewBox="0 0 20 20">
+        <path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
+      </svg>
+    </span>
+    <button class="inline-flex items-center justify-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition-transform active:scale-95 whitespace-nowrap" onclick="showDeviceDetails('#DV025', 'حساس المناخ', 'درجة الحرارة والرطوبة (DHT22)', 'مزرعة النور', '2026-11-16', 'متصل', 'connected')" type="button">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </svg>
+      <span>عرض التفاصيل</span>
+    </button>
+  </div>
+
+  <!-- Middle Column: Meta info with subtle divider -->
+  <div class="flex flex-col text-right px-2 space-y-1 border-r border-gray-100 flex-1 justify-center">
+    <div class="flex items-center gap-1.5 justify-end">
+      <span class="font-extrabold text-sm text-gray-900 tracking-wider">#DV025</span>
+      <button class="text-brand hover:text-brand-dark" onclick="copyId('#DV025')" title="نسخ المعرف" type="button">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="13" rx="2" ry="2" width="13" x="9" y="9"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-semibold text-gray-600">
+      <span>مزرعة النور</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+        <circle cx="12" cy="10" r="3"></circle>
+      </svg>
+    </div>
+    <div class="flex items-center gap-1.5 justify-end text-[11px] font-medium text-gray-500">
+      <span dir="ltr">2026-11-16</span>
+      <svg class="w-3.5 h-3.5 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect height="18" rx="2" width="18" x="3" y="4"></rect>
+        <line x1="16" x2="16" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="2" y2="6"></line>
+        <line x1="3" x2="21" y1="10" y2="10"></line>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Right Column: Device Name and Realistic Image -->
+  <div class="flex items-center gap-2.5 shrink-0 flex-row-reverse">
+    <div class="text-right">
+      <div class="flex items-center gap-1 justify-end">
+        <h3 class="font-extrabold text-sm text-gray-900 leading-tight">حساس المناخ</h3>
+        <svg class="w-4 h-4 text-brand shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect height="16" rx="2" width="16" x="4" y="4"></rect>
+          <rect height="6" width="6" x="9" y="9"></rect>
+        </svg>
+      </div>
+      <p class="text-[11px] font-medium text-gray-500 leading-snug mt-0.5">درجة الحرارة والرطوبة<br>(DHT22)</p>
+    </div>
+    <div class="w-16 h-16 rounded-2xl bg-[#e5f0e3] p-1 flex items-center justify-center shrink-0 border border-emerald-100/80 overflow-hidden shadow-sm">
+      <img class="w-full h-full object-cover rounded-xl" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBsgU5FsncgiKqhdZY6mgfmjWmUFCCSK2UCU0EOR9vqlk179MF5puC6qMwr8WezRy1ijMuZrz9G-LmycXVJZxE8h0WiPTn-anfgSmxqK1MJHyzVwxhx1OqB4KjinSv2epKK0fi7HeToy-pty8V0TCThwW9rjbXpUbIYdszOBMLu968jXwXcllmsTIebUWCmFRMuDqdYyxwvWOs02GJ3knU0uuJmYTELahM-5BeSnAR7" alt="حساس المناخ DHT22">
+    </div>
+  </div>
+</article></section>
+<!-- END: DeviceCardsList -->
+</main>
+<!-- BEGIN: BottomNavigation -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-[440px] mx-auto bg-white/95 backdrop-blur-md border-t border-gray-100 rounded-t-3xl shadow-nav z-40 px-3 py-2 flex items-center justify-around" data-purpose="bottom-navigation-bar">
+<!-- Nav Item 1: Home -->
+<a class="flex flex-col items-center gap-1 py-1 text-gray-500 hover:text-brand transition-colors group" href="#home">
+<svg class="w-6 h-6 transition-transform group-hover:scale-105" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+<polyline points="9 22 9 12 15 12 15 22"></polyline>
+</svg>
+<span class="text-xs font-bold">الرئيسية</span>
+</a>
+<!-- Nav Item 2: Products -->
+<a class="flex flex-col items-center gap-1 py-1 text-gray-500 hover:text-brand transition-colors group" href="#products">
+<svg class="w-6 h-6 transition-transform group-hover:scale-105" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+<polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+<line x1="12" x2="12" y1="22.08" y2="12"></line>
+</svg>
+<span class="text-xs font-bold">المنتجات</span>
+</a>
+<!-- Nav Item 3: Reports -->
+<a class="flex flex-col items-center gap-1 py-1 text-gray-500 hover:text-brand transition-colors group" href="#reports">
+<svg class="w-6 h-6 transition-transform group-hover:scale-105" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M3 3v18h18"></path>
+<rect height="8" rx="1" width="3" x="7" y="10"></rect>
+<rect height="12" rx="1" width="3" x="13" y="6"></rect>
+<rect height="5" rx="1" width="2" x="19" y="13"></rect>
+</svg>
+<span class="text-xs font-bold">التقارير</span>
+</a>
+<!-- Nav Item 4: Devices (Active) -->
+<a class="flex flex-col items-center justify-center py-1 px-4 rounded-2xl bg-[#e5f1e1] text-brand transition-all scale-105" href="#devices">
+<svg class="w-6 h-6 text-brand" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" viewBox="0 0 24 24">
+<rect height="16" rx="2" width="16" x="4" y="4"></rect>
+<rect height="6" width="6" x="9" y="9"></rect>
+<path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+</svg>
+<span class="text-xs font-extrabold text-brand">الأجهزة</span>
+</a>
+<!-- Nav Item 5: Account -->
+<a class="flex flex-col items-center gap-1 py-1 text-gray-500 hover:text-brand transition-colors group" href="#account">
+<svg class="w-6 h-6 transition-transform group-hover:scale-105" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+<circle cx="12" cy="7" r="4"></circle>
+<!-- Little gear badge on account -->
+<circle cx="17.5" cy="17.5" fill="none" r="2.5" stroke="currentColor" stroke-width="1.5"></circle>
+</svg>
+<span class="text-xs font-bold">حسابي</span>
+</a>
+</nav>
+<!-- END: BottomNavigation -->
+<!-- BEGIN: AddDeviceModal -->
+<div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-end sm:items-center justify-center transition-opacity p-0 sm:p-4" id="addDeviceModal">
+<div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto transform transition-transform">
+<div class="flex items-center justify-between border-b pb-3">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-emerald-100 text-brand flex items-center justify-center">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<line x1="12" x2="12" y1="5" y2="19"></line>
+<line x1="5" x2="19" y1="12" y2="12"></line>
+</svg>
+</div>
+<h3 class="font-bold text-lg text-gray-900">تسجيل جهاز أو حساس جديد</h3>
+</div>
+<button class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200" id="closeAddModalBtn" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+</button>
+</div>
+<form class="space-y-3.5 text-right" id="addDeviceForm">
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1">اسم الجهاز / المستشعر</label>
+<input class="w-full text-xs rounded-xl border-gray-300 focus:ring-brand focus:border-brand" placeholder="مثال: محطة مراقبة الطقس 3" required="" type="text">
+</div>
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1">نوع الجهاز</label>
+<select class="w-full text-xs rounded-xl border-gray-300 focus:ring-brand focus:border-brand">
+<option value="device">وحدة تحكم رئيسية (Gateway/ESP32)</option>
+<option value="sensor">مستشعر رطوبة التربة (Soil Sensor)</option>
+<option value="sensor">مستشعر حرارة ومناخ (Climate DHT)</option>
+<option value="device">محطة تجميع بيانات متعددة</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1">الربط بالمزرعة</label>
+<select class="w-full text-xs rounded-xl border-gray-300 focus:ring-brand focus:border-brand">
+<option>مزرعة الجبل الأخضر</option>
+<option>مزرعة الوادي</option>
+<option>مزرعة السرة</option>
+<option>مزرعة الروابي</option>
+<option>مزرعة النور</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-bold text-gray-700 mb-1">الرقم التعريفي الفريد (MAC / Serial ID)</label>
+<input class="w-full text-xs rounded-xl border-gray-300 focus:ring-brand focus:border-brand text-left" dir="ltr" placeholder="#DV030" type="text">
+</div>
+<div class="pt-2 flex gap-2">
+<button class="flex-1 bg-brand text-white py-2.5 rounded-xl font-bold text-sm shadow hover:bg-brand-dark transition-all" type="submit">حفظ الجهاز</button>
+<button class="px-4 py-2.5 rounded-xl font-bold text-sm bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all" id="cancelAddBtn" type="button">إلغاء</button>
+</div>
+</form>
+</div>
+</div>
+<!-- END: AddDeviceModal -->
+<!-- BEGIN: DetailsBottomSheet -->
+<div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-end justify-center transition-opacity" id="detailsModal">
+<div class="bg-white w-full max-w-[440px] rounded-t-3xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto transform transition-transform animate-in slide-in-from-bottom">
+<div class="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-1"></div>
+<div class="flex items-center justify-between border-b pb-3">
+<div>
+<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800" id="detailBadge">متصل</span>
+<h3 class="text-xl font-black text-gray-900 mt-1" id="detailTitle">ESP32 DevKit</h3>
+</div>
+<button class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200" id="closeDetailsBtn">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" x2="6" y1="6" y2="18"></line><line x1="6" x2="18" y1="6" y2="18"></line></svg>
+</button>
+</div>
+<div class="space-y-2.5 text-xs">
+<div class="flex justify-between py-2 border-b border-gray-50">
+<span class="text-gray-500">الوصف التقني:</span>
+<span class="font-bold text-gray-800" id="detailDesc">وحدة التحكم الرئيسية</span>
+</div>
+<div class="flex justify-between py-2 border-b border-gray-50">
+<span class="text-gray-500">المعرف البرمجي:</span>
+<span class="font-bold text-brand" id="detailCode">#DV029</span>
+</div>
+<div class="flex justify-between py-2 border-b border-gray-50">
+<span class="text-gray-500">المزرعة الملحقة:</span>
+<span class="font-bold text-gray-800" id="detailFarm">مزرعة الجبل الأخضر</span>
+</div>
+<div class="flex justify-between py-2 border-b border-gray-50">
+<span class="text-gray-500">تاريخ آخر تزامن:</span>
+<span class="font-bold text-gray-800" dir="ltr" id="detailDate">2026-11-20</span>
+</div>
+<div class="flex justify-between py-2 border-b border-gray-50">
+<span class="text-gray-500">مستوى البطارية / الطاقة:</span>
+<span class="font-bold text-emerald-600 flex items-center gap-1">
+<span>94%</span>
+<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect fill="none" height="10" rx="2" stroke="currentColor" stroke-width="2" width="16" x="2" y="7"></rect><line stroke="currentColor" stroke-width="2" x1="22" x2="22" y1="11" y2="13"></line><rect fill="currentColor" height="6" width="11" x="4" y="9"></rect></svg>
+</span>
+</div>
+</div>
+<!-- Quick actions buttons in Bottom Sheet -->
+<div class="pt-2 grid grid-cols-2 gap-2">
+<button class="bg-gray-100 hover:bg-gray-200 text-gray-800 py-2.5 rounded-xl font-bold text-xs transition-colors" onclick="alert('جاري إرسال إشارة إعادة تشغيل للجهاز...')" type="button">إعادة تشغيل الجهاز</button>
+<button class="bg-brand text-white py-2.5 rounded-xl font-bold text-xs hover:bg-brand-dark transition-colors" onclick="alert('تم تفعيل وضع المعايرة والفحص الفني')" type="button">معايرة القياسات</button>
+</div>
+</div>
+</div>
+<!-- END: DetailsBottomSheet -->
+<!-- Toast Notification for Copy / Feedback -->
+<div class="fixed top-5 left-1/2 -translate-x-1/2 bg-gray-900/90 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg pointer-events-none opacity-0 transition-opacity duration-300 z-50" id="toastNotification">
+      تم نسخ المعرف بنجاح!
+    </div>
+</div>
+<!-- JavaScript Interactivity -->
+<script data-purpose="application-logic">
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Tab Switching Functionality (الأجهزة vs الحساسات)
+      const tabDevices = document.getElementById('tabDevices');
+      const tabSensors = document.getElementById('tabSensors');
+      const cards = document.querySelectorAll('.device-card');
+
+      tabDevices.addEventListener('click', () => {
+        // Style switch
+        tabDevices.className = "flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm transition-all duration-200 bg-brand text-white shadow-sm";
+        tabSensors.className = "flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm text-gray-700 hover:text-gray-900 transition-all duration-200";
+        // Filter cards
+        cards.forEach(card => {
+          card.style.display = 'flex';
+        });
+      });
+
+      tabSensors.addEventListener('click', () => {
+        // Style switch
+        tabSensors.className = "flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm transition-all duration-200 bg-brand text-white shadow-sm";
+        tabDevices.className = "flex-1 py-2.5 rounded-full flex items-center justify-center gap-2 font-bold text-sm text-gray-700 hover:text-gray-900 transition-all duration-200";
+        // Filter cards: show only sensors
+        cards.forEach(card => {
+          if (card.dataset.type === 'sensor') {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+
+      // 2. Real-time Search Input Filtering
+      const searchInput = document.getElementById('deviceSearchInput');
+      searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase().trim();
+        cards.forEach(card => {
+          const id = (card.dataset.id || '').toLowerCase();
+          const title = (card.dataset.title || '').toLowerCase();
+          const farm = (card.dataset.farm || '').toLowerCase();
+
+          if (id.includes(query) || title.includes(query) || farm.includes(query)) {
+            card.style.display = 'flex';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+
+      // 3. Modal Add Device controls
+      const openAddModalBtn = document.getElementById('openAddModalBtn');
+      const closeAddModalBtn = document.getElementById('closeAddModalBtn');
+      const cancelAddBtn = document.getElementById('cancelAddBtn');
+      const addModal = document.getElementById('addDeviceModal');
+      const addForm = document.getElementById('addDeviceForm');
+
+      const toggleModal = (show) => {
+        if (show) {
+          addModal.classList.remove('hidden');
+        } else {
+          addModal.classList.add('hidden');
+        }
+      };
+
+      openAddModalBtn.addEventListener('click', () => toggleModal(true));
+      closeAddModalBtn.addEventListener('click', () => toggleModal(false));
+      cancelAddBtn.addEventListener('click', () => toggleModal(false));
+      
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        toggleModal(false);
+        showToast('تمت إضافة الجهاز الجديد بنجاح للنظام!');
+      });
+
+      // 4. Details Bottom Sheet dismiss
+      const closeDetailsBtn = document.getElementById('closeDetailsBtn');
+      const detailsModal = document.getElementById('detailsModal');
+      closeDetailsBtn.addEventListener('click', () => {
+        detailsModal.classList.add('hidden');
+      });
+      detailsModal.addEventListener('click', (e) => {
+        if (e.target === detailsModal) {
+          detailsModal.classList.add('hidden');
+        }
+      });
+    });
+
+    // Copy to clipboard helper
+    function copyId(text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+      showToast('تم نسخ المعرف: ' + text);
+    }
+
+    // Toast popup message
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      toast.innerText = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // Open detail bottomsheet with data
+    function showDeviceDetails(id, title, desc, farm, date, status, statusType) {
+      document.getElementById('detailTitle').innerText = title;
+      document.getElementById('detailDesc').innerText = desc;
+      document.getElementById('detailCode').innerText = id;
+      document.getElementById('detailFarm').innerText = farm;
+      document.getElementById('detailDate').innerText = date;
+      
+      const badge = document.getElementById('detailBadge');
+      badge.innerText = status;
+
+      if (statusType === 'connected') {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      } else if (statusType === 'warning') {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      } else {
+        badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-800";
+      }
+
+      document.getElementById('detailsModal').classList.remove('hidden');
+    }
+  </script>
+
+
+</body></html>

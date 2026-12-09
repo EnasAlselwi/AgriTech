@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/auth/auth_user.dart';
 import '../../../../core/config/app_state.dart';
+import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -8,8 +10,9 @@ import '../../../../shared/widgets/agritech_header_banner.dart';
 import '../../../../shared/widgets/social_auth_buttons.dart';
 
 /// Screen 2: Create Account (`إنشاء حساب جديد`) — Faithful implementation of `agritech_2`.
-/// Enforces registration security: self-registered accounts are created with
-/// the standard Farmer (`مزارع`) role and cannot self-assign administrator privileges.
+/// Supports Farmer (`farmer`) and Buyer (`buyer`) email/password registration
+/// aligned with Laravel `POST /api/v1/auth/register` (never `admin`), plus
+/// buyer-only Google and Facebook social authentication via Firebase.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -20,56 +23,145 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  UserRole _selectedRole = UserRole.farmer; // UserRole.farmer | UserRole.buyer
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isSubmitting = false;
+  String? _activeSocialProvider; // 'google' | 'facebook'
+
+  bool get _isBusy => _isSubmitting || _activeSocialProvider != null;
 
   @override
   void dispose() {
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  void _handleRegistration() {
-    if (_formKey.currentState?.validate() ?? false) {
-      final appState = AppStateScope.maybeOf(context);
-      if (appState != null) {
-        appState.userFullName = _nameController.text.trim();
-        appState.userEmail = _emailController.text.trim();
-        // Security enforcement: self-registration always assigns Farmer role.
-        appState.userRole = 'مزارع';
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('register_auth_error_snackbar'),
+          content: Text(
+            message,
+            style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _showInfoSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
         SnackBar(
           content: Text(
-            'تم إنشاء حسابك بنجاح! مرحباً بك في AgriTech',
+            message,
             style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
           ),
           backgroundColor: AppColors.inverseSurface,
           behavior: SnackBarBehavior.floating,
         ),
       );
-      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+  }
+
+  (String firstName, String lastName) _splitFullName(String rawName) {
+    final parts = rawName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return ('', '');
+    if (parts.length == 1) return (parts.first, parts.first);
+    return (parts.first, parts.sublist(1).join(' '));
+  }
+
+  Future<void> _handleRegistration() async {
+    if (_isBusy) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final appState = AppStateScope.maybeOf(context);
+    if (appState == null) return;
+
+    final (firstName, lastName) = _splitFullName(_nameController.text);
+    final phone = _phoneController.text.trim();
+
+    setState(() => _isSubmitting = true);
+    try {
+      final user = await appState.registerWithEmail(
+        username: _usernameController.text.trim(),
+        firstName: firstName,
+        lastName: lastName,
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        phone: phone.isEmpty ? null : phone,
+        role: _selectedRole,
+      );
+      if (!mounted) return;
+      _showInfoSnackBar('تم إنشاء حسابك بنجاح! مرحباً بك في AgriTech');
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.homeRouteForRole(user.role),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.userMessageAr);
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar('تعذر إنشاء الحساب حالياً. يرجى المحاولة مرة أخرى.');
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
   }
 
-  void _showSocialToast(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'جاري المتابعة باستخدام $provider...',
-          style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
-        ),
-        backgroundColor: AppColors.inverseSurface,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _handleSocialLogin(String provider) async {
+    if (_isBusy) return;
+    final appState = AppStateScope.maybeOf(context);
+    if (appState == null) return;
+
+    setState(() => _activeSocialProvider = provider);
+    try {
+      final user = provider == 'google'
+          ? await appState.signInWithGoogle()
+          : await appState.signInWithFacebook();
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.homeRouteForRole(user.role),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isCancelled) {
+        _showInfoSnackBar(e.userMessageAr);
+      } else {
+        _showErrorSnackBar(e.userMessageAr);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar(
+        'تعذر إكمال التسجيل الاجتماعي. يرجى المحاولة مرة أخرى.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _activeSocialProvider = null);
+      }
+    }
   }
 
   @override
@@ -104,7 +196,70 @@ class _RegisterPageState extends State<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Field 1: Full Name
+                    // Account Type Selector (Farmer / Buyer — never Admin)
+                    Text(
+                      'نوع الحساب',
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            key: const Key('register_role_farmer'),
+                            label: const Center(child: Text('مزارع')),
+                            selected: _selectedRole == UserRole.farmer,
+                            showCheckmark: false,
+                            selectedColor: AppColors.primaryContainer
+                                .withValues(alpha: 0.16),
+                            labelStyle: AppTextStyles.labelMd.copyWith(
+                              color: _selectedRole == UserRole.farmer
+                                  ? AppColors.primaryContainer
+                                  : textColor,
+                              fontWeight: _selectedRole == UserRole.farmer
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                            onSelected: _isBusy
+                                ? null
+                                : (_) => setState(
+                                    () => _selectedRole = UserRole.farmer,
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ChoiceChip(
+                            key: const Key('register_role_buyer'),
+                            label: const Center(child: Text('مشتري')),
+                            selected: _selectedRole == UserRole.buyer,
+                            showCheckmark: false,
+                            selectedColor: AppColors.primaryContainer
+                                .withValues(alpha: 0.16),
+                            labelStyle: AppTextStyles.labelMd.copyWith(
+                              color: _selectedRole == UserRole.buyer
+                                  ? AppColors.primaryContainer
+                                  : textColor,
+                              fontWeight: _selectedRole == UserRole.buyer
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                            onSelected: _isBusy
+                                ? null
+                                : (_) => setState(
+                                    () => _selectedRole = UserRole.buyer,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Field 1: Full Name (mapped to first_name & last_name)
                     Text(
                       'الاسم الكامل',
                       style: AppTextStyles.labelMd.copyWith(
@@ -119,7 +274,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أدخل اسمك الكامل الثلاثي',
+                        hintText: 'أدخل اسمك الكامل (الاسم الأول والأخير)',
                         suffixIcon: const Icon(
                           Icons.badge_outlined,
                           size: 20,
@@ -129,6 +284,45 @@ class _RegisterPageState extends State<RegisterPage> {
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'يرجى إدخال الاسم الكامل';
+                        }
+                        return null;
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Field 1b: Username (required by OpenAPI RegisterRequest)
+                    Text(
+                      'اسم المستخدم',
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      key: const Key('register_username_field'),
+                      controller: _usernameController,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.bodyMd.copyWith(color: textColor),
+                      decoration: InputDecoration(
+                        fillColor: inputFillColor,
+                        hintText: 'ahmed_farmer',
+                        hintTextDirection: TextDirection.ltr,
+                        suffixIcon: const Icon(
+                          Icons.person_outline,
+                          size: 20,
+                          color: AppColors.outlineVariant,
+                        ),
+                      ),
+                      validator: (value) {
+                        final text = value?.trim() ?? '';
+                        if (text.isEmpty) {
+                          return 'يرجى إدخال اسم المستخدم';
+                        }
+                        if (text.contains(' ')) {
+                          return 'اسم المستخدم يجب ألا يحتوي على مسافات';
                         }
                         return null;
                       },
@@ -169,6 +363,36 @@ class _RegisterPageState extends State<RegisterPage> {
                         }
                         return null;
                       },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Field 2b: Optional Phone (nullable at registration per OpenAPI v2.0.0)
+                    Text(
+                      'رقم الهاتف (اختياري)',
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: textColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      key: const Key('register_phone_field'),
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.bodyMd.copyWith(color: textColor),
+                      decoration: InputDecoration(
+                        fillColor: inputFillColor,
+                        hintText: '+967 77X XXX XXX',
+                        hintTextDirection: TextDirection.ltr,
+                        suffixIcon: const Icon(
+                          Icons.phone_outlined,
+                          size: 20,
+                          color: AppColors.outlineVariant,
+                        ),
+                      ),
                     ),
 
                     const SizedBox(height: 16),
@@ -269,25 +493,34 @@ class _RegisterPageState extends State<RegisterPage> {
                     // Primary CTA Button: إنشاء حساب + person_add
                     ElevatedButton(
                       key: const Key('register_submit_button'),
-                      onPressed: _handleRegistration,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'إنشاء حساب',
-                            style: AppTextStyles.labelLg.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                      onPressed: _isBusy ? null : _handleRegistration,
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'إنشاء حساب',
+                                  style: AppTextStyles.labelLg.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.person_add_alt_1_outlined,
+                                  size: 22,
+                                  color: Colors.white,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.person_add_alt_1_outlined,
-                            size: 22,
-                            color: Colors.white,
-                          ),
-                        ],
-                      ),
                     ),
 
                     const SizedBox(height: 20),
@@ -312,8 +545,10 @@ class _RegisterPageState extends State<RegisterPage> {
                     const SizedBox(height: 18),
 
                     SocialAuthButtons(
-                      onGoogleTap: () => _showSocialToast('Google'),
-                      onFacebookTap: () => _showSocialToast('Facebook'),
+                      isDisabled: _isBusy,
+                      loadingProvider: _activeSocialProvider,
+                      onGoogleTap: () => _handleSocialLogin('google'),
+                      onFacebookTap: () => _handleSocialLogin('facebook'),
                     ),
 
                     const SizedBox(height: 24),

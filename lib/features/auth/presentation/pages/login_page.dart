@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -20,6 +21,27 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isEmailSubmitting = false;
+  String? _activeSocialProvider; // 'google' | 'facebook'
+  bool _checkedExpiredSession = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checkedExpiredSession) {
+      _checkedExpiredSession = true;
+      final appState = AppStateScope.maybeOf(context);
+      if (appState != null && appState.sessionExpired) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          appState.consumeSessionExpiredFlag();
+          _showErrorSnackBar(
+            'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.',
+          );
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -28,32 +50,109 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    if (_formKey.currentState?.validate() ?? false) {
-      final appState = AppStateScope.maybeOf(context);
-      final email = _emailController.text.trim();
-      if (appState != null && email.isNotEmpty) {
-        appState.userEmail = email;
+  bool get _isBusy => _isEmailSubmitting || _activeSocialProvider != null;
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('login_auth_error_snackbar'),
+          content: Text(
+            message,
+            style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  void _showInfoSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.inverseSurface,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
+
+  Future<void> _handleLogin() async {
+    if (_isBusy) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final appState = AppStateScope.maybeOf(context);
+    if (appState == null) return;
+
+    setState(() => _isEmailSubmitting = true);
+    try {
+      final user = await appState.loginWithEmail(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.homeRouteForRole(user.role),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar(e.userMessageAr);
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar('تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.');
+    } finally {
+      if (mounted) {
+        setState(() => _isEmailSubmitting = false);
       }
-      Navigator.of(context).pushReplacementNamed(AppRoutes.home);
     }
   }
 
-  void _showSocialToast(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'جاري المتابعة باستخدام $provider...',
-          style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
-        ),
-        backgroundColor: AppColors.inverseSurface,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _handleSocialLogin(String provider) async {
+    if (_isBusy) return;
+    final appState = AppStateScope.maybeOf(context);
+    if (appState == null) return;
+
+    setState(() => _activeSocialProvider = provider);
+    try {
+      final user = provider == 'google'
+          ? await appState.signInWithGoogle()
+          : await appState.signInWithFacebook();
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.homeRouteForRole(user.role),
+        (route) => false,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.isCancelled) {
+        _showInfoSnackBar(e.userMessageAr);
+      } else {
+        _showErrorSnackBar(e.userMessageAr);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showErrorSnackBar(
+        'تعذر إكمال تسجيل الدخول الاجتماعي. يرجى المحاولة مرة أخرى.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _activeSocialProvider = null);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isRestoring =
+        AppStateScope.maybeOf(context)?.isRestoringSession ?? false;
+    final isDisabled = _isBusy || isRestoring;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -238,25 +337,34 @@ class _LoginPageState extends State<LoginPage> {
                     // Primary Login CTA Button (#31691D)
                     ElevatedButton(
                       key: const Key('login_submit_button'),
-                      onPressed: _handleLogin,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'تسجيل الدخول',
-                            style: AppTextStyles.labelLg.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
+                      onPressed: isDisabled ? null : _handleLogin,
+                      child: (_isEmailSubmitting || isRestoring)
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'تسجيل الدخول',
+                                  style: AppTextStyles.labelLg.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                const Icon(
+                                  Icons.login,
+                                  size: 20,
+                                  color: Colors.white,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.login,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ],
-                      ),
                     ),
 
                     const SizedBox(height: 20),
@@ -280,10 +388,12 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 18),
 
-                    // Social Auth Buttons
+                    // Social Auth Buttons (Buyer-only via Firebase -> Laravel /auth/social)
                     SocialAuthButtons(
-                      onGoogleTap: () => _showSocialToast('Google'),
-                      onFacebookTap: () => _showSocialToast('Facebook'),
+                      isDisabled: isDisabled,
+                      loadingProvider: _activeSocialProvider,
+                      onGoogleTap: () => _handleSocialLogin('google'),
+                      onFacebookTap: () => _handleSocialLogin('facebook'),
                     ),
 
                     const SizedBox(height: 24),

@@ -37,6 +37,9 @@ class AppStrings {
   String get navDiagnosis => isAr ? 'التشخيص' : 'Diagnosis';
   String get navMyFarms => isAr ? 'مزارعي' : 'My Farms';
   String get navMyAccount => isAr ? 'حسابي' : 'My Account';
+  String get navProducts => isAr ? 'المنتجات' : 'Products';
+  String get navReports => isAr ? 'التقارير' : 'Reports';
+  String get navDevices => isAr ? 'الأجهزة' : 'Devices';
 
   // --- Settings & General Settings Screens (Screens 14 & 15) ---
   String get settingsTitle => isAr ? 'الإعدادات' : 'Settings';

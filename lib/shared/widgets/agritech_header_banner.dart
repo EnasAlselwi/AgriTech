@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_state.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -219,9 +220,14 @@ class AgriTechInternalHeader extends StatelessWidget {
                               if (Navigator.of(context).canPop()) {
                                 Navigator.of(context).pop();
                               } else {
-                                Navigator.of(
-                                  context,
-                                ).pushReplacementNamed(AppRoutes.home);
+                                final isAdmin =
+                                    AppStateScope.maybeOf(context)?.isAdmin ??
+                                    false;
+                                Navigator.of(context).pushReplacementNamed(
+                                  isAdmin
+                                      ? AppRoutes.adminDashboard
+                                      : AppRoutes.home,
+                                );
                               }
                             } else {
                               Navigator.of(

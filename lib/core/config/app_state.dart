@@ -1,16 +1,64 @@
 import 'package:flutter/material.dart';
 
+import '../../features/auth/data/auth_repository.dart';
+import '../../features/auth/data/auth_service.dart';
+import '../../features/auth/data/social_auth_provider_client.dart';
+import '../../models/admin_models.dart';
 import '../../models/agritech_models.dart';
+import '../../services/network/api_client.dart';
+import '../../services/storage/secure_token_storage.dart';
+import '../auth/auth_user.dart';
+import '../auth/demo_auth_service.dart';
+import '../errors/api_exception.dart';
+import 'admin_demo_repository.dart';
 
-/// Application UI state controller with clearly identified temporary mock data
-/// matching the 15 approved Google Stitch reference screens.
+enum AuthStatus { initial, restoring, authenticated, unauthenticated }
+
+/// Application state controller managing real Laravel Sanctum authentication,
+/// session restoration, user profile, theme/locale preferences, and existing
+/// feature collections.
 class AppState extends ChangeNotifier {
+  AppState({
+    UserRole initialRole = UserRole.farmer,
+    AuthRepository? authRepository,
+    ApiClient? apiClient,
+    TokenStorage? tokenStorage,
+    SocialIdentityClient? socialIdentityClient,
+  }) : _activeRole = initialRole {
+    final resolvedStorage = tokenStorage ?? FlutterSecureTokenStorage();
+    _apiClient = apiClient ?? ApiClient(tokenStorage: resolvedStorage);
+    _apiClient.setUnauthorizedHandler(handleSessionExpired);
+    _authRepository =
+        authRepository ??
+        AuthRepository(
+          authService: AuthService(apiClient: _apiClient),
+          tokenStorage: resolvedStorage,
+          socialIdentityClient:
+              socialIdentityClient ?? FirebaseSocialIdentityClient(),
+        );
+
+    if (initialRole == UserRole.admin) {
+      _applyAccountFields(DemoAuthService.adminAccount);
+    }
+  }
+
+  late final ApiClient _apiClient;
+  late final AuthRepository _authRepository;
+
+  AuthStatus _authStatus = AuthStatus.initial;
+  AuthUser? _currentUser;
+  bool _isAuthLoading = false;
+  String? _authErrorMessage;
+  bool _sessionExpired = false;
+  VoidCallback? onSessionExpiredRedirect;
+
   ThemeMode _themeMode = ThemeMode.light;
   String _languageCode = 'ar';
   bool _agriculturalNotifications = true;
   String _lastSyncText = 'اليوم، 10:30 ص';
+  UserRole _activeRole;
 
-  // User Profile (Screen 13 `agritech_13`)
+  // User Profile (Screen 13 `agritech_13` & Admin Account)
   // Enforces business rule: accounts created via registration are 'مزارع' (Farmer);
   // administrator privileges cannot be self-granted without authorization.
   String userFullName = 'مستخدم جديد';
@@ -22,6 +70,7 @@ class AppState extends ChangeNotifier {
 
   int selectedFarmIndex = 0;
   int selectedSensorIndex = 0;
+  String selectedAdminProductId = 'P116';
 
   // Plant Disease Diagnosis image state (Screen 7 `agritech_14`)
   String? capturedOriginalImagePath;
@@ -32,6 +81,27 @@ class AppState extends ChangeNotifier {
   // Temporary local mock support requests (Screen 14/15 Support Modal)
   final List<Map<String, String>> localSupportRequests = [];
 
+  // --- Separated Admin Demo Data Collections ---
+  final List<AdminFarmerModel> adminFarmers =
+      AdminDemoRepository.createInitialFarmers();
+  final List<AdminDiseaseModel> adminDiseases =
+      AdminDemoRepository.createInitialDiseases();
+  final List<AdminTreatmentModel> adminTreatments =
+      AdminDemoRepository.createInitialTreatments();
+  final List<AdminRuleModel> adminRules =
+      AdminDemoRepository.createInitialRules();
+  final List<AdminContentReferenceModel> adminContentReferences =
+      AdminDemoRepository.createInitialContentReferences();
+  final List<AdminDiagnosisLogModel> adminDiagnosisLogs =
+      AdminDemoRepository.createInitialDiagnosisLogs();
+  final List<AdminProductItemModel> adminProducts =
+      AdminDemoRepository.createInitialAdminProducts();
+  final List<AdminDeviceItemModel> adminDevices =
+      AdminDemoRepository.createInitialAdminDevices();
+  final List<AdminCustomReportModel> adminCustomReports = [];
+  final AdminSystemSettingsModel adminSystemSettings =
+      AdminSystemSettingsModel();
+
   ThemeMode get themeMode => _themeMode;
   String get languageCode => _languageCode;
   bool get isArabic => _languageCode == 'ar';
@@ -39,6 +109,205 @@ class AppState extends ChangeNotifier {
       isArabic ? TextDirection.rtl : TextDirection.ltr;
   bool get agriculturalNotifications => _agriculturalNotifications;
   String get lastSyncText => _lastSyncText;
+  UserRole get activeRole => _activeRole;
+  bool get isAdmin => _activeRole == UserRole.admin;
+  bool get isFarmer => _activeRole == UserRole.farmer;
+  bool get isBuyer => _activeRole == UserRole.buyer;
+
+  ApiClient get apiClient => _apiClient;
+  AuthRepository get authRepository => _authRepository;
+  AuthStatus get authStatus => _authStatus;
+  AuthUser? get currentUser => _currentUser;
+  bool get isAuthenticated =>
+      _authStatus == AuthStatus.authenticated && _currentUser != null;
+  bool get isRestoringSession => _authStatus == AuthStatus.restoring;
+  bool get isAuthLoading => _isAuthLoading;
+  String? get authErrorMessage => _authErrorMessage;
+  bool get sessionExpired => _sessionExpired;
+
+  void clearAuthError() {
+    if (_authErrorMessage != null) {
+      _authErrorMessage = null;
+      notifyListeners();
+    }
+  }
+
+  void consumeSessionExpiredFlag() {
+    if (_sessionExpired) {
+      _sessionExpired = false;
+      notifyListeners();
+    }
+  }
+
+  void _applyAuthUser(AuthUser user) {
+    _currentUser = user;
+    _activeRole = user.role;
+    _authStatus = AuthStatus.authenticated;
+    _authErrorMessage = null;
+    _sessionExpired = false;
+    userFullName = user.fullName;
+    userEmail = user.email;
+    userPhone = user.hasPhone ? user.phone! : 'غير مضاف بعد';
+    userRole = user.role.labelAr;
+  }
+
+  /// Restores an existing Sanctum session on app startup.
+  Future<SessionRestoreResult> restoreSession() async {
+    _authStatus = AuthStatus.restoring;
+    notifyListeners();
+
+    final result = await _authRepository.restoreSession();
+    if (result.user != null) {
+      _applyAuthUser(result.user!);
+    } else {
+      _currentUser = null;
+      _authStatus = AuthStatus.unauthenticated;
+      if (result.tokenExpired) {
+        _sessionExpired = true;
+        _authErrorMessage =
+            'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.';
+      }
+    }
+    notifyListeners();
+    return result;
+  }
+
+  /// Authenticates with Laravel `POST /api/v1/auth/login`.
+  Future<AuthUser> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    return _runAuthOperation(
+      () => _authRepository.loginWithEmail(email: email, password: password),
+    );
+  }
+
+  /// Registers a farmer or buyer via `POST /api/v1/auth/register`.
+  Future<AuthUser> registerWithEmail({
+    required String username,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    String? phone,
+    required UserRole role,
+  }) async {
+    return _runAuthOperation(
+      () => _authRepository.registerWithEmail(
+        username: username,
+        firstName: firstName,
+        lastName: lastName,
+        email: email,
+        password: password,
+        phone: phone,
+        role: role,
+      ),
+    );
+  }
+
+  /// Authenticates a buyer with Google -> Firebase -> Laravel `/auth/social`.
+  Future<AuthUser> signInWithGoogle() async {
+    return _runAuthOperation(() => _authRepository.signInWithGoogle());
+  }
+
+  /// Authenticates a buyer with Facebook -> Firebase -> Laravel `/auth/social`.
+  Future<AuthUser> signInWithFacebook() async {
+    return _runAuthOperation(() => _authRepository.signInWithFacebook());
+  }
+
+  /// Refreshes the authenticated user profile from `GET /api/v1/auth/me`.
+  Future<AuthUser?> refreshCurrentUser() async {
+    try {
+      final user = await _authRepository.getCurrentUser();
+      _applyAuthUser(user);
+      notifyListeners();
+      return user;
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) {
+        await handleSessionExpired();
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// Revokes Sanctum token on server (best-effort) and clears local credentials.
+  Future<void> logout() async {
+    _isAuthLoading = true;
+    notifyListeners();
+    try {
+      await _authRepository.logout();
+    } finally {
+      _isAuthLoading = false;
+      signOutSession();
+    }
+  }
+
+  /// Called automatically by [ApiClient] when a `401 Unauthorized` occurs on an
+  /// authenticated request.
+  Future<void> handleSessionExpired() async {
+    await _authRepository.clearLocalSession();
+    _currentUser = null;
+    _authStatus = AuthStatus.unauthenticated;
+    _sessionExpired = true;
+    _authErrorMessage = 'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً.';
+    _resetProfileFields();
+    notifyListeners();
+    onSessionExpiredRedirect?.call();
+  }
+
+  Future<AuthUser> _runAuthOperation(Future<AuthUser> Function() action) async {
+    _isAuthLoading = true;
+    _authErrorMessage = null;
+    notifyListeners();
+    try {
+      final user = await action();
+      _applyAuthUser(user);
+      return user;
+    } on ApiException catch (e) {
+      _authErrorMessage = e.isCancelled ? null : e.userMessageAr;
+      rethrow;
+    } finally {
+      _isAuthLoading = false;
+      notifyListeners();
+    }
+  }
+
+  void _resetProfileFields() {
+    _activeRole = UserRole.farmer;
+    userFullName = 'مستخدم جديد';
+    userEmail = 'user@agritech.ye';
+    userPhone = '+967 77X XXX XXX';
+    userRole = 'مزارع';
+    userGovernorate = 'صنعاء';
+    userDistrict = 'مديرية بني حشيش';
+  }
+
+  void _applyAccountFields(DemoUserAccount account) {
+    _activeRole = account.role;
+    userFullName = account.fullName;
+    userEmail = account.email;
+    userPhone = account.phone;
+    userRole = account.roleLabelAr;
+    userGovernorate = account.governorate;
+    userDistrict = account.district;
+  }
+
+  /// Applies an authenticated [DemoUserAccount] session and updates role state.
+  void applyDemoAccount(DemoUserAccount account) {
+    _applyAccountFields(account);
+    notifyListeners();
+  }
+
+  /// Signs out the current user locally and resets session state.
+  void signOutSession() {
+    _currentUser = null;
+    _authStatus = AuthStatus.unauthenticated;
+    _authErrorMessage = null;
+    _sessionExpired = false;
+    _resetProfileFields();
+    notifyListeners();
+  }
 
   void setThemeMode(ThemeMode mode) {
     if (_themeMode != mode) {
@@ -710,6 +979,36 @@ class AppState extends ChangeNotifier {
 
   void addProduct(ProductModel product) {
     products.insert(0, product);
+    // Sync farmer-submitted product into the Admin review queue as 'pending'
+    adminProducts.insert(
+      0,
+      AdminProductItemModel(
+        id: product.id,
+        code: '#PR${117 + adminProducts.length}',
+        name: product.name,
+        category: product.category,
+        shortDescription: product.description,
+        fullDescription: product.description,
+        farmerName: userFullName,
+        farmName: product.farmName,
+        farmLocation: product.location,
+        farmArea: '2.5 هكتار',
+        farmCropType: product.originBadge,
+        addedDate: product.addedDate,
+        publishedDate: '-',
+        priceLabel: '${product.price.toInt()} ${product.currency}',
+        quantityLabel: '${product.quantity.toInt()} ${product.unit}',
+        viewsCount: 0,
+        reviewStatus: 'pending',
+        isPublishedOnPlatform: false,
+        imageAsset:
+            product.imageAsset ?? 'lib/assets/images/product_thumb_harazi.png',
+        galleryAssets: product.allImages.isNotEmpty
+            ? product.allImages
+            : const ['lib/assets/images/product_thumb_harazi.png'],
+        farmImageAsset: 'lib/assets/images/farm_banner_1.png',
+      ),
+    );
     notifyListeners();
   }
 
@@ -719,6 +1018,319 @@ class AppState extends ChangeNotifier {
       products[idx] = updated;
       notifyListeners();
     }
+  }
+
+  // --- Admin Management & Product Moderation Operations ---
+
+  AdminProductItemModel get selectedAdminProduct {
+    final idx = adminProducts.indexWhere((p) => p.id == selectedAdminProductId);
+    if (idx != -1) return adminProducts[idx];
+    return adminProducts.first;
+  }
+
+  void selectAdminProduct(String productId) {
+    selectedAdminProductId = productId;
+    notifyListeners();
+  }
+
+  void approveAdminProduct(String productId) {
+    final idx = adminProducts.indexWhere((p) => p.id == productId);
+    if (idx != -1) {
+      adminProducts[idx]
+        ..reviewStatus = 'approved'
+        ..isPublishedOnPlatform = true;
+      notifyListeners();
+    }
+  }
+
+  void rejectAdminProduct(String productId) {
+    final idx = adminProducts.indexWhere((p) => p.id == productId);
+    if (idx != -1) {
+      adminProducts[idx]
+        ..reviewStatus = 'rejected'
+        ..isPublishedOnPlatform = false;
+      notifyListeners();
+    }
+  }
+
+  void toggleAdminProductPublication(String productId) {
+    final idx = adminProducts.indexWhere((p) => p.id == productId);
+    if (idx != -1) {
+      final item = adminProducts[idx];
+      item.isPublishedOnPlatform = !item.isPublishedOnPlatform;
+      if (item.isPublishedOnPlatform && item.reviewStatus == 'pending') {
+        item.reviewStatus = 'approved';
+      }
+      notifyListeners();
+    }
+  }
+
+  void updateAdminProductDetails(
+    String productId, {
+    required String name,
+    required String priceLabel,
+    required String quantityLabel,
+    required String category,
+    required String description,
+  }) {
+    final idx = adminProducts.indexWhere((p) => p.id == productId);
+    if (idx != -1) {
+      adminProducts[idx]
+        ..name = name
+        ..priceLabel = priceLabel
+        ..quantityLabel = quantityLabel
+        ..category = category
+        ..shortDescription = description
+        ..fullDescription = description;
+      notifyListeners();
+    }
+  }
+
+  void deleteAdminProduct(String productId) {
+    adminProducts.removeWhere((p) => p.id == productId);
+    if (adminProducts.isNotEmpty &&
+        !adminProducts.any((p) => p.id == selectedAdminProductId)) {
+      selectedAdminProductId = adminProducts.first.id;
+    }
+    notifyListeners();
+  }
+
+  void addAdminDevice({
+    required String id,
+    required String title,
+    required String technicalDescription,
+    required String deviceType,
+    required String farmName,
+  }) {
+    adminDevices.insert(
+      0,
+      AdminDeviceItemModel(
+        id: id.startsWith('#') ? id : '#$id',
+        title: title,
+        technicalDescription: technicalDescription,
+        deviceType: deviceType,
+        farmName: farmName,
+        lastSyncDate: '2026-11-28',
+        status: 'connected',
+        batteryPercent: 100,
+        imageAsset: deviceType == 'sensor'
+            ? 'lib/assets/images/diag_thumb_healthy.png'
+            : 'lib/assets/images/farm_banner_1.png',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void updateAdminDeviceStatus(String id, String newStatus) {
+    final idx = adminDevices.indexWhere((d) => d.id == id);
+    if (idx != -1) {
+      adminDevices[idx].status = newStatus;
+      notifyListeners();
+    }
+  }
+
+  void updateAdminFarmerStatus(String farmerId, String newStatus) {
+    final idx = adminFarmers.indexWhere((f) => f.id == farmerId);
+    if (idx != -1) {
+      adminFarmers[idx].status = newStatus;
+      notifyListeners();
+    }
+  }
+
+  void addAdminDisease({
+    required String nameAr,
+    required String scientificName,
+    required String category,
+    required String severity,
+    required String symptoms,
+    required String incubationPeriod,
+  }) {
+    adminDiseases.insert(
+      0,
+      AdminDiseaseModel(
+        id: 'DIS-0${adminDiseases.length + 1}',
+        nameAr: nameAr,
+        scientificName: scientificName,
+        category: category,
+        severity: severity,
+        symptoms: symptoms,
+        incubationPeriod: incubationPeriod,
+        linkedTreatmentsCount: 1,
+        thumbnailAsset: 'lib/assets/images/diag_thumb_rust.png',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteAdminDisease(String id) {
+    adminDiseases.removeWhere((d) => d.id == id);
+    notifyListeners();
+  }
+
+  void addAdminTreatment({
+    required String title,
+    required String targetDiseaseName,
+    required String type,
+    required String dosage,
+    required String applicationMethod,
+    required String safetyInterval,
+  }) {
+    adminTreatments.insert(
+      0,
+      AdminTreatmentModel(
+        id: 'TRT-0${adminTreatments.length + 1}',
+        title: title,
+        targetDiseaseName: targetDiseaseName,
+        type: type,
+        dosage: dosage,
+        applicationMethod: applicationMethod,
+        safetyInterval: safetyInterval,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void deleteAdminTreatment(String id) {
+    adminTreatments.removeWhere((t) => t.id == id);
+    notifyListeners();
+  }
+
+  void addAdminRule({
+    required String title,
+    required String sensorCategory,
+    required String parameterName,
+    required double minThreshold,
+    required double maxThreshold,
+    required String unit,
+    required String priority,
+    required String recommendationText,
+  }) {
+    final nextNum = 14 + adminRules.length;
+    adminRules.insert(
+      0,
+      AdminRuleModel(
+        id: 'RULE-$nextNum',
+        code: '#R0$nextNum',
+        title: title,
+        sensorCategory: sensorCategory,
+        parameterName: parameterName,
+        minThreshold: minThreshold,
+        maxThreshold: maxThreshold,
+        unit: unit,
+        priority: priority,
+        recommendationText: recommendationText,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void toggleAdminRuleActive(String id) {
+    final idx = adminRules.indexWhere((r) => r.id == id);
+    if (idx != -1) {
+      adminRules[idx].isActive = !adminRules[idx].isActive;
+      notifyListeners();
+    }
+  }
+
+  void deleteAdminRule(String id) {
+    adminRules.removeWhere((r) => r.id == id);
+    notifyListeners();
+  }
+
+  void addAdminContentReference({
+    required String title,
+    required String category,
+    required String authorOrSource,
+    required String summary,
+  }) {
+    adminContentReferences.insert(
+      0,
+      AdminContentReferenceModel(
+        id: 'CNT-0${adminContentReferences.length + 1}',
+        title: title,
+        category: category,
+        authorOrSource: authorOrSource,
+        summary: summary,
+        publishedDate: '2026-11-28',
+        viewsCount: 1,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void toggleAdminContentPublished(String id) {
+    final idx = adminContentReferences.indexWhere((c) => c.id == id);
+    if (idx != -1) {
+      adminContentReferences[idx].isPublished =
+          !adminContentReferences[idx].isPublished;
+      notifyListeners();
+    }
+  }
+
+  void deleteAdminContentReference(String id) {
+    adminContentReferences.removeWhere((c) => c.id == id);
+    notifyListeners();
+  }
+
+  void verifyAdminDiagnosisLog(String id, {String? adminNote}) {
+    final idx = adminDiagnosisLogs.indexWhere((d) => d.id == id);
+    if (idx != -1) {
+      adminDiagnosisLogs[idx].isVerifiedByAdmin = true;
+      if (adminNote != null && adminNote.trim().isNotEmpty) {
+        adminDiagnosisLogs[idx].adminNote = adminNote.trim();
+      }
+      notifyListeners();
+    }
+  }
+
+  void createAdminCustomReport({
+    required String title,
+    required String scope,
+    required String periodLabel,
+  }) {
+    adminCustomReports.insert(
+      0,
+      AdminCustomReportModel(
+        id: 'REP-0${adminCustomReports.length + 1}',
+        title: title,
+        scope: scope,
+        periodLabel: periodLabel,
+        createdAt: '2026-11-28',
+      ),
+    );
+    notifyListeners();
+  }
+
+  void updateAdminSystemSettings({
+    int? minConfidenceThreshold,
+    bool? autoFlagLowConfidence,
+    int? sensorSyncIntervalMinutes,
+    int? offlineAlertThresholdMinutes,
+    bool? requireProductApprovalBeforePublish,
+    bool? notifyFarmerOnProductReview,
+  }) {
+    if (minConfidenceThreshold != null) {
+      adminSystemSettings.minConfidenceThreshold = minConfidenceThreshold;
+    }
+    if (autoFlagLowConfidence != null) {
+      adminSystemSettings.autoFlagLowConfidence = autoFlagLowConfidence;
+    }
+    if (sensorSyncIntervalMinutes != null) {
+      adminSystemSettings.sensorSyncIntervalMinutes = sensorSyncIntervalMinutes;
+    }
+    if (offlineAlertThresholdMinutes != null) {
+      adminSystemSettings.offlineAlertThresholdMinutes =
+          offlineAlertThresholdMinutes;
+    }
+    if (requireProductApprovalBeforePublish != null) {
+      adminSystemSettings.requireProductApprovalBeforePublish =
+          requireProductApprovalBeforePublish;
+    }
+    if (notifyFarmerOnProductReview != null) {
+      adminSystemSettings.notifyFarmerOnProductReview =
+          notifyFarmerOnProductReview;
+    }
+    notifyListeners();
   }
 }
 

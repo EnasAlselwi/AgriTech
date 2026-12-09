@@ -99,8 +99,13 @@ Future<void> showAgriTechLogoutDialog(BuildContext context) async {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () {
+                        onPressed: () async {
+                          final appState = AppStateScope.maybeOf(context);
                           Navigator.of(dialogContext).pop();
+                          if (appState != null) {
+                            await appState.logout();
+                          }
+                          if (!context.mounted) return;
                           Navigator.of(context).pushNamedAndRemoveUntil(
                             AppRoutes.login,
                             (route) => false,

@@ -1,0 +1,182 @@
+import '../../../core/auth/auth_user.dart';
+import '../../../core/errors/api_exception.dart';
+import '../../../services/storage/secure_token_storage.dart';
+import 'auth_service.dart';
+import 'social_auth_provider_client.dart';
+
+/// Result of attempting to restore an authenticated session on app restart.
+class SessionRestoreResult {
+  const SessionRestoreResult({
+    this.user,
+    this.tokenExpired = false,
+    this.networkError = false,
+  });
+
+  final AuthUser? user;
+  final bool tokenExpired;
+  final bool networkError;
+
+  bool get isAuthenticated => user != null;
+}
+
+/// High-level authentication repository coordinating:
+/// - Email/password login and buyer/farmer registration against Laravel
+/// - Google and Facebook Firebase Authentication exchanged for Sanctum tokens
+/// - Secure Sanctum token persistence via [TokenStorage]
+/// - Verified user profile hydration (`GET /api/v1/auth/me`)
+/// - Session restoration, expired token cleanup, and logout
+class AuthRepository {
+  const AuthRepository({
+    required AuthService authService,
+    required TokenStorage tokenStorage,
+    required SocialIdentityClient socialIdentityClient,
+  }) : _authService = authService,
+       _tokenStorage = tokenStorage,
+       _socialIdentityClient = socialIdentityClient;
+
+  final AuthService _authService;
+  final TokenStorage _tokenStorage;
+  final SocialIdentityClient _socialIdentityClient;
+
+  Future<AuthUser> loginWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final session = await _authService.login(email: email, password: password);
+    return _persistSessionAndFetchProfile(session);
+  }
+
+  Future<AuthUser> registerWithEmail({
+    required String username,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    String? phone,
+    required UserRole role,
+  }) async {
+    final session = await _authService.register(
+      username: username,
+      firstName: firstName,
+      lastName: lastName,
+      email: email,
+      password: password,
+      phone: phone,
+      role: role,
+    );
+    return _persistSessionAndFetchProfile(session);
+  }
+
+  /// Complete Google -> Firebase ID Token -> Laravel `POST /api/v1/auth/social`
+  /// -> Sanctum token storage -> `GET /api/v1/auth/me` flow.
+  Future<AuthUser> signInWithGoogle() async {
+    final firebaseIdToken = await _socialIdentityClient
+        .signInWithGoogleAndGetIdToken();
+    try {
+      final session = await _authService.socialLogin(
+        provider: SocialAuthProvider.google,
+        firebaseIdToken: firebaseIdToken,
+      );
+      return await _persistSessionAndFetchProfile(session);
+    } catch (_) {
+      // Ensure Firebase session does not linger if Laravel rejects the account
+      // (e.g., farmer/admin 403, conflict 409, or unverified email).
+      await _socialIdentityClient.signOut();
+      rethrow;
+    }
+  }
+
+  /// Complete Facebook -> Firebase ID Token -> Laravel `POST /api/v1/auth/social`
+  /// (`provider: "facebook"`) -> Sanctum token storage -> `GET /api/v1/auth/me`.
+  Future<AuthUser> signInWithFacebook() async {
+    final firebaseIdToken = await _socialIdentityClient
+        .signInWithFacebookAndGetIdToken();
+    try {
+      final session = await _authService.socialLogin(
+        provider: SocialAuthProvider.facebook,
+        firebaseIdToken: firebaseIdToken,
+      );
+      return await _persistSessionAndFetchProfile(session);
+    } catch (_) {
+      await _socialIdentityClient.signOut();
+      rethrow;
+    }
+  }
+
+  /// Fetches the verified user profile using the stored Laravel Sanctum token.
+  Future<AuthUser> getCurrentUser() => _authService.fetchCurrentUser();
+
+  /// Restores an existing session on app startup if a Sanctum token is stored.
+  ///
+  /// - If no token exists: returns unauthenticated.
+  /// - If token is expired/revoked (`401`) or account suspended (`403`): clears
+  ///   stored token and returns `tokenExpired: true`.
+  /// - If a network error occurs: preserves the token so offline-first sessions
+  ///   are not destructively wiped on transient connectivity loss.
+  Future<SessionRestoreResult> restoreSession() async {
+    final token = await _tokenStorage.readToken();
+    if (token == null || token.isEmpty) {
+      return const SessionRestoreResult();
+    }
+
+    try {
+      final user = await _authService.fetchCurrentUser(
+        skipUnauthorizedCallback: true,
+      );
+      if (!user.isActive) {
+        await _tokenStorage.deleteToken();
+        return const SessionRestoreResult(tokenExpired: true);
+      }
+      return SessionRestoreResult(user: user);
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await _tokenStorage.deleteToken();
+        return const SessionRestoreResult(tokenExpired: true);
+      }
+      if (e.isNetworkOrTimeout) {
+        return const SessionRestoreResult(networkError: true);
+      }
+      return const SessionRestoreResult();
+    }
+  }
+
+  /// Revokes the active Sanctum token on the backend (best-effort) and wipes
+  /// local secure storage and social provider sessions.
+  Future<void> logout() async {
+    final token = await _tokenStorage.readToken();
+    if (token != null && token.isNotEmpty) {
+      try {
+        await _authService.logout();
+      } catch (_) {
+        // Always complete local cleanup even if offline or token already expired.
+      }
+    }
+    await _tokenStorage.deleteToken();
+    await _socialIdentityClient.signOut();
+  }
+
+  /// Clears local token immediately when an expired/revoked token is detected.
+  Future<void> clearLocalSession() async {
+    await _tokenStorage.deleteToken();
+    await _socialIdentityClient.signOut();
+  }
+
+  Future<AuthUser> _persistSessionAndFetchProfile(AuthSession session) async {
+    // Store ONLY the Laravel Sanctum access token — never the Firebase ID token.
+    await _tokenStorage.saveToken(session.token);
+
+    try {
+      return await _authService.fetchCurrentUser(
+        skipUnauthorizedCallback: true,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        await _tokenStorage.deleteToken();
+        rethrow;
+      }
+      // If `/auth/me` fails transiently right after login/register succeeded,
+      // fall back to the verified user object returned inside the auth response.
+      return session.user;
+    }
+  }
+}

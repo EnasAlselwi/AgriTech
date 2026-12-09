@@ -22,9 +22,8 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.agritech.agritech"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Firebase Auth and Flutter Secure Storage require Android API 23+.
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -41,4 +40,9 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// Automatically enable Google Services once android/app/google-services.json is provided.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

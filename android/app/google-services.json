@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "590514426845",
+    "project_id": "agritech-yemen",
+    "storage_bucket": "agritech-yemen.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:590514426845:android:43572a565737bbe3e39c34",
+        "android_client_info": {
+          "package_name": "com.agritech.agritech"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "590514426845-t4tflrr13il0cv7bfirvfd3bnakqjv2i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.agritech.agritech",
+            "certificate_hash": "3ad98300b6a07088ae6303c29bedf461198a65e5"
+          }
+        },
+        {
+          "client_id": "590514426845-ud57q9dfj5tlmgiao623l3lass22qcm5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBeyH1lIZhopaFnREkk2KnvtlgKg65DDuM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "590514426845-ud57q9dfj5tlmgiao623l3lass22qcm5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

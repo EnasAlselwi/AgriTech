@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>التقارير والاحصاءات - AgriTech</title>
+<!-- Google Font: Cairo -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            agri: {
+              green: '#266814',
+              dark: '#1b4d0e',
+              light: '#e4f7dc',
+              bg: '#f8faf5',
+              card: '#ffffff',
+              muted: '#eef2ea',
+            }
+          }
+        }
+      }
+    };
+  </script>
+<style data-purpose="base-typography">
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #eef2ea;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+<style data-purpose="header-background">
+    .agri-header-bg {
+      background: linear-gradient(180deg, rgba(226, 238, 222, 0.85) 0%, rgba(248, 250, 245, 0.95) 80%, #f8faf5 100%);
+    }
+  </style>
+<style data-purpose="custom-components">
+    .card-shadow {
+      box-shadow: 0 2px 10px rgba(38, 104, 20, 0.04), 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+    .donut-segment {
+      transition: stroke-dashoffset 0.5s ease, opacity 0.2s ease;
+    }
+    .donut-segment:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body class="text-gray-800 antialiased">
+<!-- Mobile App Container -->
+<div class="max-w-[440px] mx-auto min-h-screen bg-[#f8faf5] relative pb-24 shadow-2xl overflow-x-hidden" id="app-container">
+<!-- BEGIN: MainHeader -->
+<header class="agri-header-bg relative pt-4 pb-5 px-4 overflow-hidden">
+<!-- Misty Agricultural Hills Decorative SVG Background -->
+<svg aria-hidden="true" class="absolute inset-0 w-full h-full object-cover pointer-events-none opacity-35" preserveaspectratio="none" viewbox="0 0 440 160">
+<path d="M0,120 Q90,70 180,105 T360,90 T440,110 L440,160 L0,160 Z" fill="#c7dec0"></path>
+<path d="M0,135 Q120,95 240,125 T440,115 L440,160 L0,160 Z" fill="#dcebd6"></path>
+<!-- Subtle Farmhouse & Silo Silhouette on Left -->
+<g fill="#b7d0af" opacity="0.7" transform="translate(20, 58)">
+<rect height="45" rx="8" width="16" x="0" y="20"></rect>
+<path d="M20,40 L38,26 L56,40 L56,65 L20,65 Z"></path>
+<rect fill="#e2eede" height="10" width="8" x="26" y="48"></rect>
+</g>
+</svg>
+<!-- Top Bar: Settings (Right) & AgriTech Logo (Left) -->
+<div class="relative z-10 flex items-start justify-between mb-1">
+<!-- Settings Button (Right in RTL) -->
+<button aria-label="الإعدادات" class="p-1.5 rounded-full text-[#266814] hover:bg-white/60 transition-colors" id="settings-btn" type="button">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- AgriTech Brand Logo (Left in RTL) -->
+<div class="flex flex-col items-center text-center">
+<div class="w-8 h-8 rounded-full border-2 border-[#266814] bg-white/80 flex items-center justify-center text-[#266814] shadow-sm">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M12 21V10m0 0C12 6 8 4 5 5c0 3 2 6 7 5zm0 0c0-4 4-6 7-5 0 3-2 6-7 5z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<span class="text-[11px] font-extrabold text-[#266814] leading-tight mt-0.5 tracking-tight">AgriTech</span>
+<span class="text-[8px] font-semibold text-[#3d6b2c] leading-none">نظام زراعي ذكي</span>
+</div>
+</div>
+<!-- Page Title & Subtitle -->
+<div class="relative z-10 text-center -mt-2">
+<h1 class="text-[22px] font-extrabold text-[#266814] tracking-tight">التقارير والاحصاءات</h1>
+<p class="text-[11.5px] font-medium text-gray-600 mt-0.5">تحليل شامل لبيانات النظام وأداء المزارع والأجهزة.</p>
+</div>
+</header>
+<!-- END: MainHeader -->
+<!-- BEGIN: MainContent -->
+<main class="px-3.5 space-y-3.5 relative z-10">
+<!-- BEGIN: GeneralSummaryCard -->
+<section class="bg-white rounded-2xl border border-gray-100 card-shadow p-3.5" data-purpose="general-summary">
+<!-- Card Header -->
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#266814] inline-block"></span>
+<h2 class="text-[15px] font-bold text-gray-800">ملخص عام</h2>
+</div>
+<!-- Interactive Period Dropdown -->
+<div class="relative">
+<button class="flex items-center gap-1.5 bg-[#f3f6f0] hover:bg-[#e8efe2] text-gray-700 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border border-gray-200/80 transition-colors" id="period-dropdown-btn" type="button">
+<svg class="w-3.5 h-3.5 text-[#266814]" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="18" rx="2" ry="2" width="18" x="3" y="4"></rect>
+<line x1="16" x2="16" y1="2" y2="6"></line>
+<line x1="8" x2="8" y1="2" y2="6"></line>
+<line x1="3" x2="21" y1="10" y2="10"></line>
+</svg>
+<span id="period-label">آخر 30 يوم</span>
+<svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<!-- Dropdown Menu -->
+<div class="hidden absolute left-0 mt-1.5 w-32 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-30" id="period-dropdown-menu">
+<button class="period-option w-full text-right px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-[#e4f7dc] hover:text-[#266814]" data-period="7" type="button">آخر 7 أيام</button>
+<button class="period-option w-full text-right px-3 py-1.5 text-xs font-bold text-[#266814] bg-[#f3f8f0]" data-period="30" type="button">آخر 30 يوم</button>
+<button class="period-option w-full text-right px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-[#e4f7dc] hover:text-[#266814]" data-period="90" type="button">آخر 90 يوم</button>
+</div>
+</div>
+</div>
+<!-- 4 Horizontal KPI Columns -->
+<div class="grid grid-cols-4 divide-x divide-x-reverse divide-gray-100 text-center pt-1">
+<!-- KPI 1: مزارع مسجل -->
+<div class="px-1 flex flex-col items-center">
+<svg class="w-5 h-5 text-[#266814] mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[18px] font-extrabold text-[#266814] leading-tight" id="kpi-farmers">52</span>
+<span class="text-[10px] font-semibold text-gray-500 mt-0.5">مزارع مسجل</span>
+</div>
+<!-- KPI 2: مزرعة نشطة -->
+<div class="px-1 flex flex-col items-center">
+<svg class="w-5 h-5 text-[#266814] mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[18px] font-extrabold text-[#266814] leading-tight" id="kpi-farms">28</span>
+<span class="text-[10px] font-semibold text-gray-500 mt-0.5">مزرعة نشطة</span>
+</div>
+<!-- KPI 3: منتج منشور -->
+<div class="px-1 flex flex-col items-center">
+<svg class="w-5 h-5 text-[#f97316] mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[18px] font-extrabold text-[#f97316] leading-tight" id="kpi-products">116</span>
+<span class="text-[10px] font-semibold text-gray-500 mt-0.5">منتج منشور</span>
+</div>
+<!-- KPI 4: تشخيص -->
+<div class="px-1 flex flex-col items-center">
+<svg class="w-5 h-5 text-[#266814] mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M12 21V10m0 0C12 6 8 4 5 5c0 3 2 6 7 5zm0 0c0-4 4-6 7-5 0 3-2 6-7 5z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[18px] font-extrabold text-[#266814] leading-tight" id="kpi-diagnoses">236</span>
+<span class="text-[10px] font-semibold text-gray-500 mt-0.5">تشخيص</span>
+</div>
+</div>
+</section>
+<!-- END: GeneralSummaryCard -->
+<!-- BEGIN: ViewTabs -->
+<section class="grid grid-cols-2 gap-2.5" data-purpose="view-tabs">
+<button class="view-tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-[#266814] text-white text-[13px] font-bold shadow-sm transition-all" id="tab-stats" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>لوحة الإحصاءات</span>
+</button>
+<button class="view-tab-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-[#eef2ea] text-gray-700 text-[13px] font-bold hover:bg-[#e3eadc] transition-all" id="tab-detailed" type="button">
+<svg class="w-4 h-4 text-[#266814]" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>التقارير التفصيلية</span>
+</button>
+</section>
+<!-- END: ViewTabs -->
+<!-- BEGIN: DonutChartsRow -->
+<section class="grid grid-cols-2 gap-3" data-purpose="donut-charts-row">
+<!-- Right Card: تصنيف التشخيصات -->
+<article class="bg-white rounded-2xl border border-gray-100 card-shadow p-3">
+<div class="flex items-center gap-1.5 mb-2.5">
+<svg class="w-4 h-4 text-[#266814] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 21V10m0 0C12 6 8 4 5 5c0 3 2 6 7 5zm0 0c0-4 4-6 7-5 0 3-2 6-7 5z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-[12.5px] font-bold text-gray-800 truncate">تصنيف التشخيصات</h3>
+</div>
+<div class="flex items-center justify-between gap-1.5">
+<!-- Legend -->
+<ul class="space-y-1.5 text-[10.5px] font-semibold text-gray-700">
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#529438] shrink-0"></span>
+<span>سليم (148)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span>مريض (62)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#ef4444] shrink-0"></span>
+<span>غير محدد (26)</span>
+</li>
+</ul>
+<!-- SVG Donut Chart (236) -->
+<div class="relative w-[78px] h-[78px] shrink-0">
+<svg class="w-full h-full -rotate-90" viewbox="0 0 100 100">
+<!-- Total = 236; Circumference = 2 * pi * 36 ≈ 226.19 -->
+<!-- سليم: 148/236 = 62.7% => 141.8 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#529438" stroke-dasharray="141.8 226.19" stroke-dashoffset="0" stroke-width="15"></circle>
+<!-- مريض: 62/236 = 26.3% => 59.4 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#f59e0b" stroke-dasharray="59.4 226.19" stroke-dashoffset="-141.8" stroke-width="15"></circle>
+<!-- غير محدد: 26/236 = 11.0% => 25.0 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#ef4444" stroke-dasharray="25.0 226.19" stroke-dashoffset="-201.2" stroke-width="15"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+<span class="text-[14px] font-extrabold text-gray-800">236</span>
+<span class="text-[8.5px] font-semibold text-gray-500 mt-0.5">تشخيص</span>
+</div>
+</div>
+</div>
+</article>
+<!-- Left Card: حالة الأجهزة -->
+<article class="bg-white rounded-2xl border border-gray-100 card-shadow p-3">
+<div class="flex items-center gap-1.5 mb-2.5">
+<svg class="w-4 h-4 text-[#266814] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<rect height="12" rx="2" width="12" x="6" y="6"></rect>
+<path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" stroke-linecap="round"></path>
+</svg>
+<h3 class="text-[12.5px] font-bold text-gray-800 truncate">حالة الأجهزة</h3>
+</div>
+<div class="flex items-center justify-between gap-1.5">
+<!-- Legend -->
+<ul class="space-y-1.5 text-[10.5px] font-semibold text-gray-700">
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#529438] shrink-0"></span>
+<span>متصل (21)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span>غير متصل (5)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#ef4444] shrink-0"></span>
+<span>بحاجة لصيانة (3)</span>
+</li>
+</ul>
+<!-- SVG Donut Chart (29) -->
+<div class="relative w-[78px] h-[78px] shrink-0">
+<svg class="w-full h-full -rotate-90" viewbox="0 0 100 100">
+<!-- Total = 29; Circumference = 226.19 -->
+<!-- متصل: 21/29 = 72.4% => 163.8 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#529438" stroke-dasharray="163.8 226.19" stroke-dashoffset="0" stroke-width="15"></circle>
+<!-- غير متصل: 5/29 = 17.2% => 39.0 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#f59e0b" stroke-dasharray="39.0 226.19" stroke-dashoffset="-163.8" stroke-width="15"></circle>
+<!-- بحاجة لصيانة: 3/29 = 10.3% => 23.4 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#ef4444" stroke-dasharray="23.4 226.19" stroke-dashoffset="-202.8" stroke-width="15"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+<span class="text-[14px] font-extrabold text-gray-800">29</span>
+<span class="text-[8.5px] font-semibold text-gray-500 mt-0.5">جهاز</span>
+</div>
+</div>
+</div>
+</article>
+</section>
+<!-- END: DonutChartsRow -->
+<!-- BEGIN: EnvironmentalReadingsCard -->
+<section class="bg-white rounded-2xl border border-gray-100 card-shadow p-3.5" data-purpose="environmental-readings">
+<div class="flex items-center gap-1.5 mb-2">
+<svg class="w-4 h-4 text-[#266814]" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-[13.5px] font-bold text-gray-800">متوسط قراءات البيئة</h3>
+</div>
+<div class="flex items-center gap-2">
+<!-- Legend on Right (in RTL) -->
+<ul class="space-y-2 text-[10px] font-semibold text-gray-700 shrink-0 w-[92px]">
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#ef4444] shrink-0"></span>
+<span>الحرارة (°C)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#3b82f6] shrink-0"></span>
+<span>الرطوبة (%)</span>
+</li>
+<li class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#854d0e] shrink-0"></span>
+<span>رطوبة التربة (%)</span>
+</li>
+</ul>
+<!-- 7-Day Line Chart SVG -->
+<div class="flex-1 min-w-0">
+<svg class="w-full h-auto overflow-visible" viewbox="0 0 280 125">
+<defs>
+<lineargradient id="grad-temp" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#ef4444" stop-opacity="0.22"></stop>
+<stop offset="100%" stop-color="#ef4444" stop-opacity="0.0"></stop>
+</lineargradient>
+<lineargradient id="grad-hum" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#3b82f6" stop-opacity="0.20"></stop>
+<stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"></stop>
+</lineargradient>
+<lineargradient id="grad-soil" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#854d0e" stop-opacity="0.18"></stop>
+<stop offset="100%" stop-color="#854d0e" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<!-- Horizontal Grid Lines & Y-Axis Labels (0, 10, 20, 30, 40) -->
+<g stroke="#f1f5f9" stroke-width="1">
+<line x1="22" x2="275" y1="15" y2="15"></line>
+<line x1="22" x2="275" y1="36.25" y2="36.25"></line>
+<line x1="22" x2="275" y1="57.5" y2="57.5"></line>
+<line x1="22" x2="275" y1="78.75" y2="78.75"></line>
+<line x1="22" x2="275" y1="100" y2="100"></line>
+</g>
+<g fill="#94a3b8" font-size="8.5" font-weight="600" text-anchor="end">
+<text x="17" y="18">40</text>
+<text x="17" y="39.25">30</text>
+<text x="17" y="60.5">20</text>
+<text x="17" y="81.75">10</text>
+<text x="17" y="103">0</text>
+</g>
+<!-- X-Axis Dates (16-11 to 22-11) -->
+<g fill="#64748b" font-size="8.5" font-weight="600" text-anchor="middle">
+<text x="32" y="116">16-11</text>
+<text x="71" y="116">17-11</text>
+<text x="110" y="116">18-11</text>
+<text x="149" y="116">19-11</text>
+<text x="188" y="116">20-11</text>
+<text x="227" y="116">21-11</text>
+<text x="266" y="116">22-11</text>
+</g>
+<!-- Temperature Area & Line (Red) -->
+<path d="M32,34 C51,34 52,34 71,34 C90,34 91,25 110,25 C129,25 130,36 149,36 C168,36 169,30 188,30 C207,30 208,29 227,29 C246,29 247,25 266,25 L266,100 L32,100 Z" fill="url(#grad-temp)"></path>
+<path d="M32,34 C51,34 52,34 71,34 C90,34 91,25 110,25 C129,25 130,36 149,36 C168,36 169,30 188,30 C207,30 208,29 227,29 C246,29 247,25 266,25" fill="none" stroke="#ef4444" stroke-width="1.8"></path>
+<!-- Humidity Area & Line (Blue) -->
+<path d="M32,53 C51,53 52,53 71,53 C90,53 91,48 110,48 C129,48 130,57 149,57 C168,57 169,50 188,50 C207,50 208,56 227,56 C246,56 247,53 266,53 L266,100 L32,100 Z" fill="url(#grad-hum)"></path>
+<path d="M32,53 C51,53 52,53 71,53 C90,53 91,48 110,48 C129,48 130,57 149,57 C168,57 169,50 188,50 C207,50 208,56 227,56 C246,56 247,53 266,53" fill="none" stroke="#3b82f6" stroke-width="1.8"></path>
+<!-- Soil Moisture Area & Line (Brown) -->
+<path d="M32,78 L71,78 L110,78 L149,79 L188,78 L227,78 L266,78 L266,100 L32,100 Z" fill="url(#grad-soil)"></path>
+<path d="M32,78 L71,78 L110,78 L149,79 L188,78 L227,78 L266,78" fill="none" stroke="#854d0e" stroke-width="1.8"></path>
+<!-- Data Points -->
+<g fill="#ffffff" stroke-width="1.5">
+<!-- Temp Points -->
+<circle cx="32" cy="34" r="2.3" stroke="#ef4444"></circle>
+<circle cx="71" cy="34" r="2.3" stroke="#ef4444"></circle>
+<circle cx="110" cy="25" r="2.3" stroke="#ef4444"></circle>
+<circle cx="149" cy="36" r="2.3" stroke="#ef4444"></circle>
+<circle cx="188" cy="30" r="2.3" stroke="#ef4444"></circle>
+<circle cx="227" cy="29" r="2.3" stroke="#ef4444"></circle>
+<circle cx="266" cy="25" r="2.3" stroke="#ef4444"></circle>
+<!-- Humidity Points -->
+<circle cx="32" cy="53" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="71" cy="53" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="110" cy="48" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="149" cy="57" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="188" cy="50" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="227" cy="56" r="2.3" stroke="#3b82f6"></circle>
+<circle cx="266" cy="53" r="2.3" stroke="#3b82f6"></circle>
+<!-- Soil Points -->
+<circle cx="32" cy="78" r="2.3" stroke="#854d0e"></circle>
+<circle cx="71" cy="78" r="2.3" stroke="#854d0e"></circle>
+<circle cx="110" cy="78" r="2.3" stroke="#854d0e"></circle>
+<circle cx="149" cy="79" r="2.3" stroke="#854d0e"></circle>
+<circle cx="188" cy="78" r="2.3" stroke="#854d0e"></circle>
+<circle cx="227" cy="78" r="2.3" stroke="#854d0e"></circle>
+<circle cx="266" cy="78" r="2.3" stroke="#854d0e"></circle>
+</g>
+</svg>
+</div>
+</div>
+</section>
+<!-- END: EnvironmentalReadingsCard -->
+<!-- BEGIN: DetailedStatsRow -->
+<section class="grid grid-cols-2 gap-3" data-purpose="detailed-stats-row">
+<!-- Right Card: توزيع المنتجات حسب الفئة -->
+<article class="bg-white rounded-2xl border border-gray-100 card-shadow p-3">
+<div class="flex items-center gap-1.5 mb-2.5">
+<svg class="w-4 h-4 text-[#266814] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-[11.5px] font-bold text-gray-800 truncate">توزيع المنتجات حسب الفئة</h3>
+</div>
+<div class="flex items-center justify-between gap-1">
+<!-- Legend -->
+<ul class="space-y-1 text-[9.5px] font-semibold text-gray-700">
+<li class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#3d7c22] shrink-0"></span>
+<span>بن يمني (45)</span>
+</li>
+<li class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#84cc16] shrink-0"></span>
+<span>أسمدة عضوية (28)</span>
+</li>
+<li class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#f59e0b] shrink-0"></span>
+<span>مبيدات طبيعية (20)</span>
+</li>
+<li class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#854d0e] shrink-0"></span>
+<span>معدات زراعية (13)</span>
+</li>
+<li class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#d6c7a9] shrink-0"></span>
+<span>أخرى (10)</span>
+</li>
+</ul>
+<!-- SVG Donut Chart (116) -->
+<div class="relative w-[72px] h-[72px] shrink-0">
+<svg class="w-full h-full -rotate-90" viewbox="0 0 100 100">
+<!-- Total = 116; Circumference = 226.19 -->
+<!-- بن يمني: 45/116 = 87.7 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#3d7c22" stroke-dasharray="87.7 226.19" stroke-dashoffset="0" stroke-width="15"></circle>
+<!-- أسمدة عضوية: 28/116 = 54.6 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#84cc16" stroke-dasharray="54.6 226.19" stroke-dashoffset="-87.7" stroke-width="15"></circle>
+<!-- مبيدات طبيعية: 20/116 = 39.0 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#f59e0b" stroke-dasharray="39.0 226.19" stroke-dashoffset="-142.3" stroke-width="15"></circle>
+<!-- معدات زراعية: 13/116 = 25.3 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#854d0e" stroke-dasharray="25.3 226.19" stroke-dashoffset="-181.3" stroke-width="15"></circle>
+<!-- أخرى: 10/116 = 19.6 -->
+<circle class="donut-segment" cx="50" cy="50" fill="none" r="36" stroke="#d6c7a9" stroke-dasharray="19.6 226.19" stroke-dashoffset="-206.6" stroke-width="15"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+<span class="text-[13px] font-extrabold text-gray-800">116</span>
+<span class="text-[8.5px] font-semibold text-gray-500 mt-0.5">منتج</span>
+</div>
+</div>
+</div>
+</article>
+<!-- Left Card: أعلى الأمراض شيوعًا -->
+<article class="bg-white rounded-2xl border border-gray-100 card-shadow p-3">
+<div class="flex items-center gap-1.5 mb-2.5">
+<svg class="w-4 h-4 text-[#266814] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<h3 class="text-[11.5px] font-bold text-gray-800 truncate">أعلى الأمراض شيوعًا</h3>
+</div>
+<div class="space-y-2.5 pt-0.5">
+<!-- Disease 1 -->
+<div class="flex items-center justify-between gap-2 text-[10px]">
+<span class="font-semibold text-gray-700 w-[68px] truncate">صدأ الأوراق</span>
+<div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+<div class="h-full bg-[#3d7c22] rounded-full" style="width: 76%"></div>
+</div>
+<span class="font-bold text-gray-800 w-7 text-left">38%</span>
+</div>
+<!-- Disease 2 -->
+<div class="flex items-center justify-between gap-2 text-[10px]">
+<span class="font-semibold text-gray-700 w-[68px] truncate">الفوما</span>
+<div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+<div class="h-full bg-[#74b743] rounded-full" style="width: 54%"></div>
+</div>
+<span class="font-bold text-gray-800 w-7 text-left">27%</span>
+</div>
+<!-- Disease 3 -->
+<div class="flex items-center justify-between gap-2 text-[10px]">
+<span class="font-semibold text-gray-700 w-[68px] truncate">السيركوسبورا</span>
+<div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+<div class="h-full bg-[#84cc16] rounded-full" style="width: 42%"></div>
+</div>
+<span class="font-bold text-gray-800 w-7 text-left">21%</span>
+</div>
+<!-- Disease 4 -->
+<div class="flex items-center justify-between gap-2 text-[10px]">
+<span class="font-semibold text-gray-700 w-[68px] truncate">حفارة الأوراق</span>
+<div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+<div class="h-full bg-[#b7d99c] rounded-full" style="width: 28%"></div>
+</div>
+<span class="font-bold text-gray-800 w-7 text-left">14%</span>
+</div>
+</div>
+</article>
+</section>
+<!-- END: DetailedStatsRow -->
+<!-- BEGIN: ActionButtons -->
+<section class="grid grid-cols-2 gap-3 pt-1" data-purpose="action-buttons">
+<button class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-[#266814] hover:bg-[#1b4d0e] text-white text-[13px] font-bold shadow-sm transition-colors" id="btn-create-report" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<rect height="18" rx="4" width="18" x="3" y="3"></rect>
+<path d="M12 8v8m-4-4h8" stroke-linecap="round"></path>
+</svg>
+<span>إنشاء تقرير مخصص</span>
+</button>
+<button class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-full bg-white hover:bg-[#f3f8f0] border border-[#266814] text-[#266814] text-[13px] font-bold transition-colors" id="btn-export-report" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>تصدير التقرير</span>
+</button>
+</section>
+<!-- END: ActionButtons -->
+</main>
+<!-- END: MainContent -->
+<!-- BEGIN: BottomNavigation -->
+<nav aria-label="التنقل السفلي" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t border-gray-100 px-2 py-1.5 flex justify-around items-center z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]" data-purpose="bottom-navigation">
+<!-- الرئيسية -->
+<button class="nav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-xl text-gray-600 hover:text-[#266814] transition-colors" data-nav="الرئيسية" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10.5px] font-bold mt-0.5">الرئيسية</span>
+</button>
+<!-- المنتجات -->
+<button class="nav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-xl text-gray-600 hover:text-[#266814] transition-colors" data-nav="المنتجات" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10.5px] font-bold mt-0.5">المنتجات</span>
+</button>
+<!-- التقارير (Active) -->
+<button class="nav-item active flex flex-col items-center justify-center px-4 py-1.5 rounded-xl bg-[#e4f7dc] text-[#266814] transition-colors" data-nav="التقارير" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10.5px] font-extrabold mt-0.5">التقارير</span>
+</button>
+<!-- الأجهزة -->
+<button class="nav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-xl text-gray-600 hover:text-[#266814] transition-colors" data-nav="الأجهزة" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<rect height="12" rx="2" width="12" x="6" y="6"></rect>
+<path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4" stroke-linecap="round"></path>
+</svg>
+<span class="text-[10.5px] font-bold mt-0.5">الأجهزة</span>
+</button>
+<!-- حسابي -->
+<button class="nav-item flex flex-col items-center justify-center px-3 py-1.5 rounded-xl text-gray-600 hover:text-[#266814] transition-colors" data-nav="حسابي" type="button">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10.5px] font-bold mt-0.5">حسابي</span>
+</button>
+</nav>
+<!-- END: BottomNavigation -->
+<!-- BEGIN: InteractiveModalsAndToasts -->
+<!-- Custom Report Modal -->
+<div class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4" id="custom-report-modal">
+<div class="bg-white rounded-2xl w-full max-w-[360px] p-4 shadow-xl border border-gray-100">
+<div class="flex items-center justify-between mb-3">
+<h4 class="text-[15px] font-bold text-[#266814]">إنشاء تقرير مخصص</h4>
+<button class="text-gray-400 hover:text-gray-600 text-lg font-bold" id="close-modal-btn" type="button">×</button>
+</div>
+<div class="space-y-3 text-xs">
+<div>
+<label class="block font-semibold text-gray-700 mb-1">اسم التقرير</label>
+<input class="w-full rounded-xl border-gray-200 text-xs focus:border-[#266814] focus:ring-[#266814]" placeholder="مثال: تقرير أداء المزارع الشهري" type="text"/>
+</div>
+<div>
+<label class="block font-semibold text-gray-700 mb-1">نطاق البيانات</label>
+<select class="w-full rounded-xl border-gray-200 text-xs focus:border-[#266814] focus:ring-[#266814]">
+<option>جميع المزارع والأجهزة</option>
+<option>تصنيف التشخيصات فقط</option>
+<option>قراءات البيئة فقط</option>
+</select>
+</div>
+</div>
+<div class="flex gap-2 mt-4">
+<button class="flex-1 py-2 rounded-full bg-[#266814] text-white text-xs font-bold" id="confirm-report-btn" type="button">إنشاء الآن</button>
+<button class="flex-1 py-2 rounded-full bg-gray-100 text-gray-700 text-xs font-bold" id="cancel-modal-btn" type="button">إلغاء</button>
+</div>
+</div>
+</div>
+<!-- Toast Notification -->
+<div class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#1b4d0e] text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg transition-all" id="toast-notification">
+<span id="toast-message">تم تنفيذ العملية بنجاح</span>
+</div>
+<!-- END: InteractiveModalsAndToasts -->
+</div>
+<script data-purpose="period-filter-and-kpis">
+    const periodBtn = document.getElementById('period-dropdown-btn');
+    const periodMenu = document.getElementById('period-dropdown-menu');
+    const periodLabel = document.getElementById('period-label');
+
+    const kpiData = {
+      '7':  { label: 'آخر 7 أيام', farmers: 14, farms: 11, products: 34, diagnoses: 68 },
+      '30': { label: 'آخر 30 يوم', farmers: 52, farms: 28, products: 116, diagnoses: 236 },
+      '90': { label: 'آخر 90 يوم', farmers: 128, farms: 64, products: 290, diagnoses: 612 }
+    };
+
+    periodBtn.addEventListener('click', () => {
+      periodMenu.classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.period-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const period = btn.dataset.period;
+        const data = kpiData[period];
+        periodLabel.textContent = data.label;
+        document.getElementById('kpi-farmers').textContent = data.farmers;
+        document.getElementById('kpi-farms').textContent = data.farms;
+        document.getElementById('kpi-products').textContent = data.products;
+        document.getElementById('kpi-diagnoses').textContent = data.diagnoses;
+        periodMenu.classList.add('hidden');
+        showToast(`تم تحديث الإحصاءات (${data.label})`);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!periodBtn.contains(e.target) && !periodMenu.contains(e.target)) {
+        periodMenu.classList.add('hidden');
+      }
+    });
+  </script>
+<script data-purpose="tabs-navigation-and-modals">
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    // View Tabs
+    const tabButtons = document.querySelectorAll('.view-tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => {
+          b.classList.remove('bg-[#266814]', 'text-white', 'shadow-sm');
+          b.classList.add('bg-[#eef2ea]', 'text-gray-700');
+        });
+        btn.classList.remove('bg-[#eef2ea]', 'text-gray-700');
+        btn.classList.add('bg-[#266814]', 'text-white', 'shadow-sm');
+        showToast(`تم التبديل إلى ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Bottom Navigation
+    const navItems = document.querySelectorAll('.nav-item');
+    navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        navItems.forEach(n => {
+          n.classList.remove('bg-[#e4f7dc]', 'text-[#266814]', 'active');
+          n.classList.add('text-gray-600');
+        });
+        item.classList.remove('text-gray-600');
+        item.classList.add('bg-[#e4f7dc]', 'text-[#266814]', 'active');
+        showToast(`القسم: ${item.dataset.nav}`);
+      });
+    });
+
+    // Modal & Action Buttons
+    const modal = document.getElementById('custom-report-modal');
+    document.getElementById('btn-create-report').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('close-modal-btn').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('cancel-modal-btn').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('confirm-report-btn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      showToast('تم إنشاء التقرير المخصص بنجاح');
+    });
+
+    document.getElementById('btn-export-report').addEventListener('click', () => {
+      showToast('جاري تصدير التقرير بصيغة PDF...');
+    });
+
+    document.getElementById('settings-btn').addEventListener('click', () => {
+      showToast('إعدادات لوحة التقارير');
+    });
+  </script>
+</body></html>

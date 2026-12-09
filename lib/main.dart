@@ -1,29 +1,107 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/auth/auth_user.dart';
 import 'core/config/app_state.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/data/auth_repository.dart';
+import 'features/auth/data/social_auth_provider_client.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
+import 'services/network/api_client.dart';
+import 'services/storage/secure_token_storage.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    // Allow app startup when google-services.json / Firebase options are not
+    // yet configured locally; email/password auth continues to work normally,
+    // and social sign-in surfaces a clear configuration message.
+    debugPrint('Firebase initialization skipped or incomplete: $e');
+  }
+  runApp(const MyApp(restoreSessionOnStart: true));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key, this.initialRoute = AppRoutes.login});
+  const MyApp({
+    super.key,
+    this.initialRoute = AppRoutes.login,
+    this.initialRole,
+    this.authRepository,
+    this.apiClient,
+    this.tokenStorage,
+    this.socialIdentityClient,
+    this.restoreSessionOnStart = false,
+  });
 
   final String initialRoute;
+  final UserRole? initialRole;
+  final AuthRepository? authRepository;
+  final ApiClient? apiClient;
+  final TokenStorage? tokenStorage;
+  final SocialIdentityClient? socialIdentityClient;
+  final bool restoreSessionOnStart;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
-  final AppState _appState = AppState();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final AppState _appState;
+
+  @override
+  void initState() {
+    super.initState();
+    final role =
+        widget.initialRole ??
+        (AppRoutes.isAdminRoute(widget.initialRoute)
+            ? UserRole.admin
+            : (AppRoutes.isBuyerRoute(widget.initialRoute)
+                  ? UserRole.buyer
+                  : UserRole.farmer));
+    _appState = AppState(
+      initialRole: role,
+      authRepository: widget.authRepository,
+      apiClient: widget.apiClient,
+      tokenStorage: widget.tokenStorage,
+      socialIdentityClient: widget.socialIdentityClient,
+    );
+    _appState.onSessionExpiredRedirect = _redirectToLoginOnExpiry;
+
+    if (widget.restoreSessionOnStart &&
+        widget.initialRoute == AppRoutes.login) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _restoreSavedSession();
+      });
+    }
+  }
+
+  Future<void> _restoreSavedSession() async {
+    final result = await _appState.restoreSession();
+    if (!mounted) return;
+    if (result.user != null) {
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+        AppRoutes.homeRouteForRole(result.user!.role),
+        (route) => false,
+      );
+    }
+  }
+
+  void _redirectToLoginOnExpiry() {
+    if (!mounted) return;
+    _navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (route) => false,
+    );
+  }
 
   @override
   void dispose() {
+    _appState.onSessionExpiredRedirect = null;
     _appState.dispose();
     super.dispose();
   }
@@ -37,23 +115,9 @@ class _MyAppState extends State<MyApp> {
         animation: _appState,
         builder: (context, _) {
           return MaterialApp(
+            navigatorKey: _navigatorKey,
             title: 'AgriTech',
             debugShowCheckedModeBanner: false,
-            // This is the theme of your application.
-            //
-            // TRY THIS: Try running your application with "flutter run". You'll see
-            // the application has a purple toolbar. Then, without quitting the app,
-            // try changing the seedColor in the colorScheme below to Colors.green
-            // and then invoke "hot reload" (save your changes or press the "hot
-            // reload" button in a Flutter-supported IDE, or press "r" if you used
-            // the command line to start the app).
-            //
-            // Notice that the counter didn't reset back to zero; the application
-            // state is not lost during the reload. To reset the state, use hot
-            // restart instead.
-            //
-            // This works for code too, not just values: Most code changes can be
-            // tested with just a hot reload.
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: _appState.themeMode,

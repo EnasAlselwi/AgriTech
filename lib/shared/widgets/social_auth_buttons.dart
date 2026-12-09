@@ -10,10 +10,14 @@ class SocialAuthButtons extends StatelessWidget {
     super.key,
     required this.onGoogleTap,
     required this.onFacebookTap,
+    this.isDisabled = false,
+    this.loadingProvider,
   });
 
   final VoidCallback onGoogleTap;
   final VoidCallback onFacebookTap;
+  final bool isDisabled;
+  final String? loadingProvider; // 'google' | 'facebook'
 
   @override
   Widget build(BuildContext context) {
@@ -29,9 +33,12 @@ class SocialAuthButtons extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SocialButtonTile(
+          key: const Key('social_google_button'),
           label: 'المتابعة باستخدام Google',
           bgColor: bgColor,
           borderColor: borderColor,
+          isLoading: loadingProvider == 'google',
+          isDisabled: isDisabled,
           leadingIcon: const SizedBox(
             width: 20,
             height: 20,
@@ -41,9 +48,12 @@ class SocialAuthButtons extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _SocialButtonTile(
+          key: const Key('social_facebook_button'),
           label: 'المتابعة باستخدام Facebook',
           bgColor: bgColor,
           borderColor: borderColor,
+          isLoading: loadingProvider == 'facebook',
+          isDisabled: isDisabled,
           leadingIcon: const Icon(
             Icons.facebook,
             size: 22,
@@ -58,11 +68,14 @@ class SocialAuthButtons extends StatelessWidget {
 
 class _SocialButtonTile extends StatelessWidget {
   const _SocialButtonTile({
+    super.key,
     required this.label,
     required this.bgColor,
     required this.borderColor,
     required this.leadingIcon,
     required this.onTap,
+    this.isLoading = false,
+    this.isDisabled = false,
   });
 
   final String label;
@@ -70,6 +83,8 @@ class _SocialButtonTile extends StatelessWidget {
   final Color borderColor;
   final Widget leadingIcon;
   final VoidCallback onTap;
+  final bool isLoading;
+  final bool isDisabled;
 
   @override
   Widget build(BuildContext context) {
@@ -78,28 +93,38 @@ class _SocialButtonTile extends StatelessWidget {
       color: bgColor,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: onTap,
+        onTap: (isDisabled || isLoading) ? null : onTap,
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor, width: 1),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              leadingIcon,
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: AppTextStyles.labelMd.copyWith(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
+        child: Opacity(
+          opacity: (isDisabled && !isLoading) ? 0.6 : 1.0,
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: borderColor, width: 1),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (isLoading)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  leadingIcon,
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

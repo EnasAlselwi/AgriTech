@@ -1,11 +1,15 @@
-/// Named route constants for all 15 approved Google Stitch screens.
+import '../core/auth/auth_user.dart';
+
+/// Named route constants for all 15 approved Farmer Google Stitch screens,
+/// all 13 integrated Administrator screens, and the authenticated Buyer view.
 abstract final class AppRoutes {
   // Authentication Screens (No Bottom Navigation Bar)
   static const String login = '/login';
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
+  static const String buyerHome = '/buyer/home';
 
-  // Main Application Screens (With 5-Tab Bottom Navigation Bar)
+  // Farmer Application Screens (With Farmer 5-Tab Bottom Navigation Bar)
   static const String home = '/home';
   static const String monitoring = '/monitoring';
   static const String sensorDetails = '/sensor-details';
@@ -20,4 +24,63 @@ abstract final class AppRoutes {
   // Settings Screens (No Bottom Navigation Bar)
   static const String settings = '/settings';
   static const String generalSettings = '/general-settings';
+
+  // Administrator Screens (With Admin 5-Tab Bottom Navigation Bar)
+  static const String adminDashboard = '/admin/dashboard';
+  static const String adminFarmers = '/admin/farmers';
+  static const String adminDiseases = '/admin/diseases';
+  static const String adminTreatments = '/admin/treatments';
+  static const String adminRules = '/admin/rules';
+  static const String adminContent = '/admin/content';
+  static const String adminDiagnosisHistory = '/admin/diagnosis-history';
+  static const String adminSystemSettings = '/admin/system-settings';
+  static const String adminProducts = '/admin/products';
+  static const String adminProductDetails = '/admin/product-details';
+  static const String adminReports = '/admin/reports';
+  static const String adminDevices = '/admin/devices';
+  static const String adminAccount = '/admin/account';
+
+  static const Set<String> adminOnlyRoutes = {
+    adminDashboard,
+    adminFarmers,
+    adminDiseases,
+    adminTreatments,
+    adminRules,
+    adminContent,
+    adminDiagnosisHistory,
+    adminSystemSettings,
+    adminProducts,
+    adminProductDetails,
+    adminReports,
+    adminDevices,
+    adminAccount,
+  };
+
+  static const Set<String> farmerOnlyRoutes = {
+    home,
+    monitoring,
+    sensorDetails,
+    diagnosis,
+    diagnosisResult,
+    diagnosisHistory,
+    recommendations,
+    myFarms,
+    myProducts,
+    myAccount,
+  };
+
+  static bool isAdminRoute(String route) => adminOnlyRoutes.contains(route);
+  static bool isFarmerRoute(String route) => farmerOnlyRoutes.contains(route);
+  static bool isBuyerRoute(String route) => route == buyerHome;
+
+  static String homeRouteForRole(UserRole role) {
+    switch (role) {
+      case UserRole.admin:
+        return adminDashboard;
+      case UserRole.buyer:
+        return buyerHome;
+      case UserRole.farmer:
+        return home;
+    }
+  }
 }

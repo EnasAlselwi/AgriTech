@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Allow HTTP cleartext traffic ONLY in debug builds for local Laravel development servers
+         (e.g., http://10.0.2.2:8000/api/v1 or http://PC_WIFI_IPV4:8000/api/v1). -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

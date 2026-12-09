@@ -1,0 +1,46 @@
+import 'package:flutter/foundation.dart';
+
+/// Centralized API configuration for connecting Flutter to the Laravel backend.
+///
+/// Base URL resolution order:
+/// 1. `--dart-define=API_BASE_URL=http://<HOST>:8000/api/v1` (recommended for
+///    physical Android devices via PC Wi-Fi IPv4 or staging environments).
+/// 2. Platform-aware local development defaults:
+///    - Android emulator: `http://10.0.2.2:8000/api/v1`
+///    - Windows / Desktop / iOS Simulator / Web: `http://127.0.0.1:8000/api/v1`
+abstract final class ApiConfig {
+  static const String _configuredBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '',
+  );
+
+  static const String androidEmulatorDefaultUrl = 'http://10.0.2.2:8000/api/v1';
+  static const String localHostDefaultUrl = 'http://127.0.0.1:8000/api/v1';
+
+  static String get baseUrl {
+    final trimmed = _configuredBaseUrl.trim();
+    if (trimmed.isNotEmpty) {
+      return trimmed.endsWith('/')
+          ? trimmed.substring(0, trimmed.length - 1)
+          : trimmed;
+    }
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return androidEmulatorDefaultUrl;
+    }
+
+    return localHostDefaultUrl;
+  }
+
+  static const Duration connectTimeout = Duration(seconds: 15);
+  static const Duration receiveTimeout = Duration(seconds: 20);
+  static const Duration sendTimeout = Duration(seconds: 15);
+
+  // OpenAPI v2.0.0 Authentication endpoints (relative to /api/v1)
+  static const String authLoginPath = '/auth/login';
+  static const String authRegisterPath = '/auth/register';
+  static const String authSocialPath = '/auth/social';
+  static const String authGooglePath = '/auth/google';
+  static const String authLogoutPath = '/auth/logout';
+  static const String authMePath = '/auth/me';
+}

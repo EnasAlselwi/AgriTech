@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>تفاصيل المنتج - AgriTech</title>
+<!-- Google Fonts: Cairo -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            primary: '#185004',
+            'primary-container': '#31691d',
+            agri: {
+              50: '#f2f7f0',
+              100: '#e1ede0',
+              200: '#c5ddc3',
+              500: '#418b2b',
+              600: '#31691d',
+              700: '#265417',
+              800: '#1e4213',
+              900: '#142c0c',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8faf5;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#f8faf5] text-slate-800 flex justify-center items-start min-h-screen p-0 m-0">
+<!-- Mobile Viewport Container (Max Width 430px / 390px native) -->
+<div class="w-full min-h-screen bg-[#f8faf5] relative flex flex-col shadow-2xl overflow-hidden pb-28 max-w-md mx-auto">
+<!-- Top Header with Misty Rural Hills SVG Background -->
+<header class="relative pt-6 pb-5 px-4 bg-gradient-to-b from-[#e8f1e5] to-[#f8faf5] overflow-hidden border-b border-agri-100">
+<!-- Background SVG Landscape Illustration -->
+<div class="absolute inset-0 pointer-events-none opacity-40 z-0">
+<svg class="w-full h-full object-cover" fill="none" preserveaspectratio="none" viewbox="0 0 430 140">
+<path d="M-20 90 C 80 50, 160 110, 260 70 C 340 40, 400 80, 460 60 L 460 140 L -20 140 Z" fill="#cde0ca"></path>
+<path d="M-10 105 C 90 75, 190 120, 310 90 C 370 70, 420 100, 450 85 L 450 140 L -10 140 Z" fill="#b9d6b5" opacity="0.6"></path>
+<rect fill="#a4c6a0" height="35" rx="8" width="16" x="365" y="55"></rect>
+<polygon fill="#93b98f" points="340,75 352,62 364,75"></polygon>
+<rect fill="#93b98f" height="15" width="20" x="342" y="75"></rect>
+</svg>
+</div>
+<!-- Top Row: Strict placement (Far Left: Logo, Far Right: Settings then Back adjacent) -->
+<!-- In RTL layout: flex-row has start on RIGHT, end on LEFT. We explicitly control visually: -->
+<div class="relative z-10 flex items-center justify-between mb-3">
+<!-- Far Right (RTL start): Settings & Back button immediately adjacent -->
+<div class="flex items-center gap-1.5">
+<button class="w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow-sm border border-slate-200 flex items-center justify-center text-[#185004] hover:bg-white active:scale-95 transition-all" title="الإعدادات">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+<button class="w-8 h-8 rounded-full bg-white/90 backdrop-blur shadow-sm border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-white active:scale-95 transition-all" onclick="goBack()" title="الرجوع">
+<svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" stroke-width="2.5" viewbox="0 0 24 24">
+<path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</button>
+</div>
+<!-- Far Left (RTL end): AgriTech Brand Logo -->
+<div class="flex items-center gap-1.5 flex-row-reverse">
+<div class="flex flex-col text-left">
+<span class="text-sm font-extrabold text-[#185004] tracking-tight leading-none">AgriTech</span>
+<span class="text-[9px] font-semibold text-slate-500 leading-none mt-0.5">نظام زراعي ذكي</span>
+</div>
+<div class="w-8 h-8 rounded-full bg-[#185004]/10 flex items-center justify-center p-1 border border-[#185004]/20">
+<svg class="w-5 h-5 text-[#185004]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
+<path d="M12 2a9 9 0 0 1 9 9c0 4.97-4.03 9-9 9A9 9 0 0 1 3 11a9 9 0 0 1 9-9z"></path>
+<path d="M12 12c-2-2.5-5-2.5-7 0 2 2.5 5 2.5 7 0z"></path>
+<path d="M12 12c2-2.5 5-2.5 7 0-2 2.5-5 2.5-7 0z"></path>
+<path d="M12 12v6"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Header Title & Subtitle in Center -->
+<div class="relative z-10 text-center mt-1">
+<h1 class="text-xl font-extrabold text-[#185004]">تفاصيل المنتج</h1>
+<p class="text-xs text-slate-600 font-medium mt-0.5">عرض كامل لبيانات المنتج وإجراءات المراجعة والنشر</p>
+</div>
+</header>
+<!-- Main Content Body -->
+<main class="flex-1 px-4 py-3 space-y-3.5">
+<!-- 1. Main Product Data Card (Split 2-Columns: Right=Photos, Left=Product Details) -->
+<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/90 relative">
+<div class="flex flex-row items-stretch gap-3">
+<!-- RIGHT SIDE: Product Photo Gallery (In RTL, this is the first child = Right side) -->
+<div class="w-[140px] flex-shrink-0 flex flex-col justify-between">
+<!-- Large Main Photo -->
+<div class="w-[140px] h-[140px] rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-100 relative group">
+<img alt="بن يمني فاخر" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" id="mainProductImg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCB29frpd-qEt9is4uzZm3OZRD392pw6YDUt77X33mwbTqw6YdH3C9_8IvjUGly8LbAh21d0Km9kSEmOYyJUhgv6-Penk0UJp6ggeZlpEAktjJwB0Rah85VMMk2RRkU74Ji73OuH-Y-I1CJ8uWtDovjWlzogPYpMC_UIYa14hYXwEyLeJTczWHhHRQn3K1Dgx7s5vM-KTlm7_RqicU1ogu3W3TvOwab1TOIHgWPzWw"/>
+<span class="absolute bottom-1.5 right-1.5 bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-1 shadow">
+<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span id="imgCounter">(1/4)</span>
+</span>
+</div>
+<!-- 3 Thumbnails Row Below Main Photo -->
+<div class="flex items-center justify-between w-full gap-1.5 mt-2">
+<button class="thumb-btn w-11 h-11 rounded-lg overflow-hidden border-2 border-[#185004] p-0.5 transition-all focus:outline-none shadow-sm flex-shrink-0" onclick="switchPhoto('https://lh3.googleusercontent.com/aida-public/AB6AXuAp5qo3jslb54r55jyPHGR4NVhMZY--KIYE4P8oeJXhYZtBbkB4RviACgSF-yR-PaAwvJMIatatNnRxo8qRJjXx4qbFhvYn7VyZcbmD0aA9I_hACc01eE61IClo-xAOJk6jdxT1wxgSqIkwurGd34HI25hf79Fm9khvAsgcVtozkt8eP98Cd3qHkOyetWb1oyW4jg8syx2DMZPA2xQzObvbIyvqaj4yuW09JVnwaR2G', '(2/4)', this)" type="button">
+<img alt="ثمار البن" class="w-full h-full object-cover rounded" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAp5qo3jslb54r55jyPHGR4NVhMZY--KIYE4P8oeJXhYZtBbkB4RviACgSF-yR-PaAwvJMIatatNnRxo8qRJjXx4qbFhvYn7VyZcbmD0aA9I_hACc01eE61IClo-xAOJk6jdxT1wxgSqIkwurGd34HI25hf79Fm9khvAsgcVtozkt8eP98Cd3qHkOyetWb1oyW4jg8syx2DMZPA2xQzObvbIyvqaj4yuW09JVnwaR2G"/>
+</button>
+<button class="thumb-btn w-11 h-11 rounded-lg overflow-hidden border border-gray-200 p-0.5 hover:border-[#185004]/60 transition-all focus:outline-none flex-shrink-0" onclick="switchPhoto('https://lh3.googleusercontent.com/aida-public/AB6AXuBQAWgFp6nFJnBDgdgb5oolV0p8jjU3zYc6n36peRdQ1kk9EBfJoI15TlN3fmoWlOxdn8z3IugzOScl3IkXiZ_0Egz7qGSOsXhhTh30TBTpEn5AMyCzaiv7CxAjIefdu1EKTMnzQrcZ1vmLG9VkLjih4-wc_S5br_xZIN1vhxpZ2hy-8g91uGSD66rllD8PGNql-rFzL3_I2CjzGhA99XWvOD562Ju6rFPkEsEPPP6G', '(3/4)', this)" type="button">
+<img alt="بن أخضر" class="w-full h-full object-cover rounded" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBQAWgFp6nFJnBDgdgb5oolV0p8jjU3zYc6n36peRdQ1kk9EBfJoI15TlN3fmoWlOxdn8z3IugzOScl3IkXiZ_0Egz7qGSOsXhhTh30TBTpEn5AMyCzaiv7CxAjIefdu1EKTMnzQrcZ1vmLG9VkLjih4-wc_S5br_xZIN1vhxpZ2hy-8g91uGSD66rllD8PGNql-rFzL3_I2CjzGhA99XWvOD562Ju6rFPkEsEPPP6G"/>
+</button>
+<button class="thumb-btn w-11 h-11 rounded-lg overflow-hidden border border-gray-200 p-0.5 hover:border-[#185004]/60 transition-all focus:outline-none flex-shrink-0" onclick="switchPhoto('https://lh3.googleusercontent.com/aida-public/AB6AXuDCB29frpd-qEt9is4uzZm3OZRD392pw6YDUt77X33mwbTqw6YdH3C9_8IvjUGly8LbAh21d0Km9kSEmOYyJUhgv6-Penk0UJp6ggeZlpEAktjJwB0Rah85VMMk2RRkU74Ji73OuH-Y-I1CJ8uWtDovjWlzogPYpMC_UIYa14hYXwEyLeJTczWHhHRQn3K1Dgx7s5vM-KTlm7_RqicU1ogu3W3TvOwab1TOIHgWPzWw', '(1/4)', this)" type="button">
+<img alt="بن محمص" class="w-full h-full object-cover rounded" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDCB29frpd-qEt9is4uzZm3OZRD392pw6YDUt77X33mwbTqw6YdH3C9_8IvjUGly8LbAh21d0Km9kSEmOYyJUhgv6-Penk0UJp6ggeZlpEAktjJwB0Rah85VMMk2RRkU74Ji73OuH-Y-I1CJ8uWtDovjWlzogPYpMC_UIYa14hYXwEyLeJTczWHhHRQn3K1Dgx7s5vM-KTlm7_RqicU1ogu3W3TvOwab1TOIHgWPzWw"/>
+</button>
+</div>
+</div>
+<!-- LEFT SIDE: Product Details (In RTL, this is the second child = Left side) -->
+<div class="flex-1 flex flex-col justify-between text-right">
+<div>
+<!-- Product Title & Verified Green Check Badge -->
+<div class="flex items-center gap-1.5 flex-wrap">
+<h2 class="text-base font-extrabold text-slate-900 leading-snug" id="dispName">بن يمني فاخر</h2>
+<span class="inline-flex items-center justify-center text-emerald-600 bg-emerald-50 rounded-full p-0.5" title="معتمد">
+<svg class="w-4 h-4" fill="currentColor" viewbox="0 0 20 20">
+<path clip-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" fill-rule="evenodd"></path>
+</svg>
+</span>
+</div>
+<!-- Product Code & Status Badge -->
+<div class="flex items-center gap-2 mt-1.5">
+<button class="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-[11px] font-bold rounded-md transition-all border border-slate-200" onclick="copyProductCode('PR116')" title="نسخ الكود">
+<span id="codeText">#PR116</span>
+<svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100/90 text-emerald-800 text-[11px] font-extrabold rounded-full border border-emerald-300" id="dispStatusBadge">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+<span id="dispStatusText">مفعل</span>
+</span>
+</div>
+</div>
+<!-- Detailed Specifications List -->
+<div class="mt-2 space-y-1 text-xs text-slate-700">
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-500 flex items-center gap-1">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                  الفئة:
+                </span>
+<span class="font-bold text-slate-800" id="dispCategory">بن يمني</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-500 flex items-center gap-1">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                  السعر:
+                </span>
+<span class="font-black text-[#185004]" id="dispPrice">40,000 ريال يمني</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-500 flex items-center gap-1">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                  الكمية:
+                </span>
+<span class="font-bold text-slate-800" id="dispQty">50 كجم</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-500 flex items-center gap-1">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                  المزارع:
+                </span>
+<span class="font-bold text-slate-800 truncate max-w-[100px]" id="dispFarm">مزرعة الجبل الأخضر</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="text-slate-500 flex items-center gap-1">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                  تاريخ الإضافة:
+                </span>
+<span class="font-semibold text-slate-600 text-[11px]">2026-11-20</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. Farm Details Card (Rounded-2xl white card: Right=Info, Left=Farm Terrace Photo) -->
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 text-right">
+<div class="flex items-center gap-2 mb-2.5 pb-1.5 border-b border-slate-100">
+<div class="w-6 h-6 rounded-lg bg-[#185004]/10 flex items-center justify-center text-[#185004]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h3 class="text-sm font-extrabold text-slate-800">تفاصيل المزرعة</h3>
+</div>
+<div class="flex flex-row items-center justify-between gap-3">
+<!-- Right Side: Farm Info Text -->
+<div class="flex-1 space-y-1.5 text-xs">
+<div class="flex items-center gap-1.5 font-bold text-slate-800">
+<svg class="w-3.5 h-3.5 text-[#185004] flex-shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>المزرعة:</span>
+<span class="text-[#185004] font-extrabold">مزرعة الجبل الأخضر</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<svg class="w-3.5 h-3.5 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>الموقع:</span>
+<span class="font-semibold text-slate-700">محافظة إب – مديرية ذي السفال</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<svg class="w-3.5 h-3.5 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>المساحة:</span>
+<span class="font-bold text-slate-800">5 هكتارات</span>
+</div>
+<div class="flex items-center gap-1.5 text-slate-600">
+<svg class="w-3.5 h-3.5 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+<span>نوع الزراعة:</span>
+<span class="font-bold text-[#185004]">بن يمني أصيل</span>
+</div>
+</div>
+<!-- Left Side: Real Photo of Mountain Terrace Farm -->
+<div class="w-24 h-24 rounded-xl overflow-hidden border border-slate-200 shadow-sm flex-shrink-0">
+<img alt="مزرعة الجبل الأخضر" class="w-24 h-24 object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDE03Z3stSr5eYxtuSJIYreYY_OZiSsLGDZpHkksOybxuwpyT10XZpWQ8J8rRq_wfHwaYen1kbJnzgycm3A0XDZZI7WYnpJD4W5JwTDQaJR5cIcWvth0htZ4vHcCjj-qmt1AanXD2NiY12Dc1mqllt6dozpsHr9YEO8ksZDOCLIYp-8VfjlSXHHft6bwBoZbifmFNVAvPpY5amSEBmW9jVJB6rwnKWQgxY3i0nfp04W"/>
+</div>
+</div>
+</div>
+<!-- 3. Product Description Card -->
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 text-right">
+<div class="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-100">
+<div class="w-6 h-6 rounded-lg bg-[#185004]/10 flex items-center justify-center text-[#185004]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h3 class="text-sm font-extrabold text-slate-800">وصف المنتج</h3>
+</div>
+<p class="text-xs text-slate-600 leading-relaxed font-normal" id="dispDesc">
+          بن يمني عالي الجودة من مزارع المرتفعات، يتميز بنكهته الغنية ورائحته العطرية وقيمته العالية، مناسب للاستهلاك المحلي والتصدير.
+        </p>
+</div>
+<!-- 4. Platform Publishing Info Card -->
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 text-right">
+<div class="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-100">
+<div class="w-6 h-6 rounded-lg bg-[#185004]/10 flex items-center justify-center text-[#185004]">
+<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h3 class="text-sm font-extrabold text-slate-800">معلومات النشر في المنصة</h3>
+</div>
+<div class="space-y-2 text-xs">
+<!-- Row 1: Visibility Status -->
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-600 flex items-center gap-1.5">
+<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+              حالة الظهور:
+            </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 font-extrabold rounded-full border border-emerald-200" id="dispVisibilityBadge">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+<span id="dispVisibilityText">ظاهر في المنصة</span>
+</span>
+</div>
+<!-- Row 2: Published Date -->
+<div class="flex items-center justify-between py-1 border-b border-slate-100">
+<span class="text-slate-600 flex items-center gap-1.5">
+<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+              تاريخ النشر:
+            </span>
+<span class="font-bold text-slate-700">2026-11-21</span>
+</div>
+<!-- Row 3: Views Count -->
+<div class="flex items-center justify-between pt-1">
+<span class="text-slate-600 flex items-center gap-1.5">
+<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+              عدد المشاهدات:
+            </span>
+<span class="font-extrabold text-[#185004] bg-agri-50 px-2 py-0.5 rounded border border-agri-100">1,248 مشاهدة</span>
+</div>
+</div>
+</div>
+<!-- 5. Product Action Buttons: 3 equal buttons side by side from right to left -->
+<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 text-right">
+<h3 class="text-sm font-extrabold text-slate-800 mb-3">إجراءات المنتج</h3>
+<div class="grid grid-cols-3 gap-2">
+<!-- 1. Right: تعديل البيانات (Green border/accent) -->
+<button class="flex items-center justify-center gap-1 py-2.5 px-2 bg-white text-[#185004] border-2 border-[#185004] hover:bg-[#185004]/5 active:scale-95 rounded-xl font-bold text-xs transition-all shadow-sm" onclick="openEditModal()">
+<svg class="w-3.5 h-3.5 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>تعديل البيانات</span>
+</button>
+<!-- 2. Center: إيقاف النشر (Orange/amber) -->
+<button class="flex items-center justify-center gap-1 py-2.5 px-2 bg-amber-50 text-amber-700 border-2 border-amber-400 hover:bg-amber-100 active:scale-95 rounded-xl font-bold text-xs transition-all shadow-sm" id="btnTogglePublish" onclick="openTogglePublishModal()">
+<svg class="w-3.5 h-3.5 text-amber-600" fill="none" id="iconTogglePublish" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span id="textTogglePublish">إيقاف النشر</span>
+</button>
+<!-- 3. Left: حذف المنتج (Red) -->
+<button class="flex items-center justify-center gap-1 py-2.5 px-2 bg-rose-50 text-rose-700 border-2 border-rose-300 hover:bg-rose-100 active:scale-95 rounded-xl font-bold text-xs transition-all shadow-sm" onclick="openDeleteModal()">
+<svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>حذف المنتج</span>
+</button>
+</div>
+</div>
+</main>
+<!-- 8. Fixed Bottom Navigation Bar (5-tabs from right to left: الرئيسية, المنتجات, التقارير, الأجهزة, حسابي) -->
+<nav class="fixed bottom-0 left-0 right-0 mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] rounded-t-[24px] px-3 py-2 z-40 max-w-md">
+<div class="flex items-center justify-around">
+<!-- 1. الرئيسية (Far Right in RTL) -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-slate-500 hover:text-[#185004] transition-colors" href="javascript:void(0)">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">الرئيسية</span>
+</a>
+<!-- 2. المنتجات (ACTIVE: Light-green pill highlight with dark green icon/text) -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-3 py-1 bg-[#e8f2e6] text-[#185004] rounded-xl transition-all" href="javascript:void(0)">
+<svg class="w-5 h-5 text-[#185004]" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24">
+<path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-black">المنتجات</span>
+</a>
+<!-- 3. التقارير -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-slate-500 hover:text-[#185004] transition-colors" href="javascript:void(0)">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">التقارير</span>
+</a>
+<!-- 4. الأجهزة -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-slate-500 hover:text-[#185004] transition-colors" href="javascript:void(0)">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">الأجهزة</span>
+</a>
+<!-- 5. حسابي (Far Left in RTL) -->
+<a class="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-slate-500 hover:text-[#185004] transition-colors" href="javascript:void(0)">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span class="text-[10px] font-semibold">حسابي</span>
+</a>
+</div>
+</nav>
+<!-- ================= MODALS & DIALOGS ================= -->
+<!-- A. Confirm Delete Modal -->
+<div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="deleteModal">
+<div class="bg-white rounded-2xl max-w-xs w-full p-5 text-center shadow-2xl border border-slate-100">
+<div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center mb-3">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h4 class="text-base font-extrabold text-slate-900 mb-1">تأكيد حذف المنتج</h4>
+<p class="text-xs text-slate-600 mb-4">هل أنت متأكد من رغبتك في حذف هذا المنتج نهائياً من المنصة وقاعدة البيانات؟</p>
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95" onclick="confirmDelete()">
+            تأكيد الحذف
+          </button>
+<button class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all" onclick="closeModal('deleteModal')">
+            إلغاء
+          </button>
+</div>
+</div>
+</div>
+<!-- B. Confirm Toggle Publish Modal -->
+<div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="togglePublishModal">
+<div class="bg-white rounded-2xl max-w-xs w-full p-5 text-center shadow-2xl border border-slate-100">
+<div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 mx-auto flex items-center justify-center mb-3">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<h4 class="text-base font-extrabold text-slate-900 mb-1" id="toggleModalTitle">تأكيد إيقاف النشر</h4>
+<p class="text-xs text-slate-600 mb-4" id="toggleModalMsg">سيتم إخفاء هذا المنتج مؤقتاً من سوق المنصة ولن يتمكن الزبائن من رؤيته حتى تتم إعادة تفعيله.</p>
+<div class="flex items-center gap-2">
+<button class="flex-1 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95" onclick="confirmTogglePublish()">
+            تأكيد الإجراء
+          </button>
+<button class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all" onclick="closeModal('togglePublishModal')">
+            إلغاء
+          </button>
+</div>
+</div>
+</div>
+<!-- C. Edit Product Form Modal -->
+<div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" id="editModal">
+<div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-sm w-full p-5 text-right shadow-2xl border border-slate-100 max-h-[85vh] overflow-y-auto">
+<div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+<h4 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+<svg class="w-4 h-4 text-[#185004]" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+            تعديل بيانات المنتج
+          </h4>
+<button class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center" onclick="closeModal('editModal')">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</button>
+</div>
+<form class="space-y-3 text-xs" id="editProductForm" onsubmit="saveEdit(event)">
+<div>
+<label class="block font-bold text-slate-700 mb-1">اسم المنتج</label>
+<input class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-[#185004] focus:bg-white outline-none" id="inputName" type="text" value="بن يمني فاخر"/>
+</div>
+<div class="grid grid-cols-2 gap-2">
+<div>
+<label class="block font-bold text-slate-700 mb-1">السعر (ر.ي)</label>
+<input class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-[#185004] focus:bg-white outline-none" id="inputPrice" type="text" value="40,000"/>
+</div>
+<div>
+<label class="block font-bold text-slate-700 mb-1">الكمية المتاحة</label>
+<input class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-[#185004] focus:bg-white outline-none" id="inputQty" type="text" value="50 كجم"/>
+</div>
+</div>
+<div>
+<label class="block font-bold text-slate-700 mb-1">الفئة</label>
+<select class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-[#185004] focus:bg-white outline-none" id="inputCategory">
+<option selected="" value="بن يمني">بن يمني</option>
+<option value="شتلات زراعية">شتلات زراعية</option>
+<option value="أسمدة عضوية">أسمدة عضوية</option>
+<option value="مبيدات طبيعية">مبيدات طبيعية</option>
+</select>
+</div>
+<div>
+<label class="block font-bold text-slate-700 mb-1">الوصف التفصيلي</label>
+<textarea class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:border-[#185004] focus:bg-white outline-none" id="inputDesc" rows="3">بن يمني عالي الجودة من مزارع المرتفعات، يتميز بنكهته الغنية ورائحته العطرية وقيمته العالية، مناسب للاستهلاك المحلي والتصدير.</textarea>
+</div>
+<div class="pt-2 flex items-center gap-2">
+<button class="flex-1 py-2.5 bg-[#185004] hover:bg-[#142c0c] text-white font-bold rounded-xl shadow-md transition-all active:scale-95" type="submit">
+              حفظ التعديلات
+            </button>
+<button class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all" onclick="closeModal('editModal')" type="button">
+              إلغاء
+            </button>
+</div>
+</form>
+</div>
+</div>
+<!-- D. Toast Alert Notification -->
+<div class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg z-50 hidden transition-all duration-300" id="toastAlert">
+      تم نسخ كود المنتج بنجاح!
+    </div>
+</div>
+<!-- Interactive JavaScript Logic -->
+<script>
+    let isPublished = true;
+
+    // Switch photo dynamically
+    function switchPhoto(url, badgeText, btnElement) {
+      document.getElementById('mainProductImg').src = url;
+      document.getElementById('imgCounter').innerText = badgeText;
+      
+      document.querySelectorAll('.thumb-btn').forEach(b => {
+        b.classList.remove('border-[#185004]', 'border-2');
+        b.classList.add('border-gray-200', 'border');
+      });
+      btnElement.classList.remove('border-gray-200', 'border');
+      btnElement.classList.add('border-[#185004]', 'border-2');
+    }
+
+    // Copy Product Code
+    function copyProductCode(code) {
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('تم نسخ كود المنتج ' + code + ' بنجاح!');
+      }).catch(() => {
+        showToast('كود المنتج: ' + code);
+      });
+    }
+
+    // Modal Handlers
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    function openDeleteModal() {
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function confirmDelete() {
+      closeModal('deleteModal');
+      showToast('تم حذف المنتج PR116 بنجاح');
+    }
+
+    function openTogglePublishModal() {
+      const modalTitle = document.getElementById('toggleModalTitle');
+      const modalMsg = document.getElementById('toggleModalMsg');
+      if (isPublished) {
+        modalTitle.innerText = 'تأكيد إيقاف النشر';
+        modalMsg.innerText = 'سيتم إخفاء هذا المنتج مؤقتاً من المنصة حتى تتم إعادة تفعيله لاحقاً.';
+      } else {
+        modalTitle.innerText = 'تأكيد إعادة تفعيل النشر';
+        modalMsg.innerText = 'سيصبح هذا المنتج ظاهراً لجميع الزوار والمزارعين على المنصة فوراً.';
+      }
+      document.getElementById('togglePublishModal').classList.remove('hidden');
+    }
+
+    function confirmTogglePublish() {
+      closeModal('togglePublishModal');
+      isPublished = !isPublished;
+      
+      const btn = document.getElementById('btnTogglePublish');
+      const btnText = document.getElementById('textTogglePublish');
+      const badgeVis = document.getElementById('dispVisibilityBadge');
+      const textVis = document.getElementById('dispVisibilityText');
+      const statusBadge = document.getElementById('dispStatusBadge');
+      const statusText = document.getElementById('dispStatusText');
+
+      if (isPublished) {
+        btnText.innerText = 'إيقاف النشر';
+        btn.className = 'flex items-center justify-center gap-1 py-2.5 px-2 bg-amber-50 text-amber-700 border-2 border-amber-400 hover:bg-amber-100 active:scale-95 rounded-xl font-bold text-xs transition-all shadow-sm';
+        
+        badgeVis.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-700 font-extrabold rounded-full border border-emerald-200';
+        textVis.innerText = 'ظاهر في المنصة';
+
+        statusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100/90 text-emerald-800 text-[11px] font-extrabold rounded-full border border-emerald-300';
+        statusText.innerText = 'مفعل';
+
+        showToast('تمت إعادة تفعيل ونشر المنتج بنجاح');
+      } else {
+        btnText.innerText = 'إعادة النشر';
+        btn.className = 'flex items-center justify-center gap-1 py-2.5 px-2 bg-emerald-50 text-emerald-700 border-2 border-emerald-400 hover:bg-emerald-100 active:scale-95 rounded-xl font-bold text-xs transition-all shadow-sm';
+        
+        badgeVis.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 bg-slate-100 text-slate-600 font-extrabold rounded-full border border-slate-200';
+        textVis.innerText = 'مخفي من المنصة';
+
+        statusBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 bg-amber-100/90 text-amber-800 text-[11px] font-extrabold rounded-full border border-amber-300';
+        statusText.innerText = 'موقوف';
+
+        showToast('تم إيقاف نشر المنتج بنجاح');
+      }
+    }
+
+    function openEditModal() {
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEdit(e) {
+      e.preventDefault();
+      const newName = document.getElementById('inputName').value;
+      const newPrice = document.getElementById('inputPrice').value;
+      const newQty = document.getElementById('inputQty').value;
+      const newCat = document.getElementById('inputCategory').value;
+      const newDesc = document.getElementById('inputDesc').value;
+
+      document.getElementById('dispName').innerText = newName;
+      document.getElementById('dispPrice').innerText = newPrice + ' ريال يمني';
+      document.getElementById('dispQty').innerText = newQty;
+      document.getElementById('dispCategory').innerText = newCat;
+      document.getElementById('dispDesc').innerText = newDesc;
+
+      closeModal('editModal');
+      showToast('تم حفظ تعديلات المنتج بنجاح');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastAlert');
+      toast.innerText = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2500);
+    }
+
+    function goBack() {
+      showToast('العودة إلى شاشة إدارة المنصة والمنتجات...');
+    }
+  </script>
+</body></html>

@@ -1,0 +1,136 @@
+import '../../../core/auth/auth_user.dart';
+import '../../../core/config/api_config.dart';
+import '../../../core/errors/api_exception.dart';
+import '../../../services/network/api_client.dart';
+
+/// Low-level HTTP service implementing the Laravel OpenAPI v2.0.0 authentication
+/// endpoints (`/api/v1/auth/*`).
+class AuthService {
+  const AuthService({required ApiClient apiClient}) : _apiClient = apiClient;
+
+  final ApiClient _apiClient;
+
+  /// `POST /api/v1/auth/login`
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+  }) async {
+    final response = await _apiClient.post(
+      ApiConfig.authLoginPath,
+      requiresAuth: false,
+      data: {'email': email.trim().toLowerCase(), 'password': password},
+    );
+    return _parseSession(response);
+  }
+
+  /// `POST /api/v1/auth/register`
+  ///
+  /// Matches `RegisterRequest`: `username`, `first_name`, `last_name`, `email`,
+  /// `password`, optional `phone`, and `role` (`farmer` or `buyer`; never `admin`).
+  Future<AuthSession> register({
+    required String username,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String password,
+    String? phone,
+    required UserRole role,
+  }) async {
+    if (role == UserRole.admin) {
+      throw const ApiException(
+        type: ApiErrorType.forbidden,
+        userMessageAr: 'لا يمكن تسجيل حساب مسؤول نظام من التطبيق.',
+      );
+    }
+
+    final payload = <String, dynamic>{
+      'username': username.trim(),
+      'first_name': firstName.trim(),
+      'last_name': lastName.trim(),
+      'email': email.trim().toLowerCase(),
+      'password': password,
+      'role': role.apiValue,
+    };
+
+    final trimmedPhone = phone?.trim();
+    if (trimmedPhone != null && trimmedPhone.isNotEmpty) {
+      payload['phone'] = trimmedPhone;
+    }
+
+    final response = await _apiClient.post(
+      ApiConfig.authRegisterPath,
+      requiresAuth: false,
+      data: payload,
+    );
+    return _parseSession(response);
+  }
+
+  /// `POST /api/v1/auth/social`
+  ///
+  /// Unified buyer-only social login/registration endpoint for `google` and
+  /// `facebook`. Sends ONLY `{ provider, id_token }`; Laravel verifies the
+  /// Firebase ID Token server-side and returns a Sanctum Bearer token.
+  Future<AuthSession> socialLogin({
+    required SocialAuthProvider provider,
+    required String firebaseIdToken,
+  }) async {
+    final response = await _apiClient.post(
+      ApiConfig.authSocialPath,
+      requiresAuth: false,
+      data: {'provider': provider.apiValue, 'id_token': firebaseIdToken},
+    );
+    return _parseSession(response);
+  }
+
+  /// `POST /api/v1/auth/google` (preserved alias if explicitly needed).
+  Future<AuthSession> googleLogin({required String firebaseIdToken}) async {
+    final response = await _apiClient.post(
+      ApiConfig.authGooglePath,
+      requiresAuth: false,
+      data: {'id_token': firebaseIdToken},
+    );
+    return _parseSession(response);
+  }
+
+  /// `GET /api/v1/auth/me`
+  Future<AuthUser> fetchCurrentUser({
+    bool skipUnauthorizedCallback = false,
+  }) async {
+    final response = await _apiClient.get(
+      ApiConfig.authMePath,
+      requiresAuth: true,
+      skipUnauthorizedCallback: skipUnauthorizedCallback,
+    );
+    final rawData = response['data'];
+    if (rawData is Map<String, dynamic>) {
+      return AuthUser.fromJson(rawData);
+    }
+    if (rawData is Map) {
+      return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
+    }
+    throw const ApiException(
+      type: ApiErrorType.unknown,
+      userMessageAr: 'تعذر قراءة بيانات المستخدم من الخادم.',
+    );
+  }
+
+  /// `POST /api/v1/auth/logout`
+  Future<void> logout() async {
+    await _apiClient.post(
+      ApiConfig.authLogoutPath,
+      requiresAuth: true,
+      skipUnauthorizedCallback: true,
+    );
+  }
+
+  AuthSession _parseSession(Map<String, dynamic> response) {
+    try {
+      return AuthSession.fromEnvelopeJson(response);
+    } on FormatException {
+      throw const ApiException(
+        type: ApiErrorType.unknown,
+        userMessageAr: 'استجابة المصادقة من الخادم غير مكتملة.',
+      );
+    }
+  }
+}
