@@ -1,0 +1,467 @@
+{
+  "info": {
+    "_postman_id": "agritech-api-v2-collection",
+    "name": "AgriTech API v2.0.0",
+    "description": "End-to-end Postman collection for AgriTech Laravel REST API v2.0.0 (Authentication, Farmer, IoT ESP32, Agricultural Intelligence, AgriMarket, Buyer Cart & Multi-Farmer Reservations, Shared Features, and Admin Operations). Uses environment variables only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register Farmer or Buyer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"new_farmer_01\",\n  \"first_name\": \"Ali\",\n  \"last_name\": \"Saleh\",\n  \"email\": \"new.farmer@example.com\",\n  \"password\": \"CHANGE_ME_MIN_8_CHARS\",\n  \"phone\": \"+967700000101\",\n  \"role\": \"farmer\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login by Email & Password (Populate Token Variable Manually)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"farmer@agritech.local\",\n  \"password\": \"ENTER_LOCAL_SEEDED_PASSWORD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Social Sign-In — Facebook (Buyer Only via Firebase ID Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/social",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"facebook\",\n  \"id_token\": \"PASTE_FIREBASE_FACEBOOK_ID_TOKEN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Social Sign-In — Google (Unified Endpoint)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/social",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"google\",\n  \"id_token\": \"PASTE_FIREBASE_GOOGLE_ID_TOKEN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Google Sign-In (Legacy Alias — Buyer Only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/google",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"PASTE_FIREBASE_GOOGLE_ID_TOKEN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Farmer & Farm Management",
+      "item": [
+        {
+          "name": "List My Farms",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/farms"
+          }
+        },
+        {
+          "name": "Create Farm",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/farms",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_name\": \"Haraz Terrace Farm\",\n  \"governorate\": \"Sanaa\",\n  \"district\": \"Haraz\",\n  \"address\": \"Upper Valley\",\n  \"crop_type\": \"Yemeni Coffee\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Field in Farm",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/farms/{{farm_id}}/fields",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"field_name\": \"North Plot\",\n  \"area_value\": 1.5,\n  \"area_unit\": \"hectare\",\n  \"crop_type\": \"Coffee\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. IoT (ESP32 & Sensors)",
+      "item": [
+        {
+          "name": "Admin Register ESP32 Board",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/devices",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_code\": \"ESP32-HARAZ-001\",\n  \"device_name\": \"North Field Controller\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin Issue Board Key (Save plain_key to device_key)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/devices/{{device_id}}/keys",
+            "body": { "mode": "raw", "raw": "{}" }
+          }
+        },
+        {
+          "name": "Farmer Register Sensor Under Field & ESP32 Board",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/fields/{{field_id}}/sensors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": 1,\n  \"serial_number\": \"SNS-DHT22-001\",\n  \"sensor_type\": \"DHT22\",\n  \"unit_of_measure\": \"C / %\"\n}"
+            }
+          }
+        },
+        {
+          "name": "ESP32 Ingest Sensor Reading (X-Device-Key)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "X-Device-Key", "value": "{{device_key}}" }],
+            "url": "{{base_url}}/device/readings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serial_number\": \"SNS-DHT22-001\",\n  \"client_event_id\": \"evt-demo-0001\",\n  \"temperature\": 38.2,\n  \"air_humidity\": 31.5,\n  \"soil_humidity\": 18.0\n}"
+            }
+          }
+        },
+        {
+          "name": "Farmer Get Latest Farm Readings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/farms/{{farm_id}}/readings/latest"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Agricultural Intelligence",
+      "item": [
+        {
+          "name": "List Agricultural Rules (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/agricultural-rules"
+          }
+        },
+        {
+          "name": "Get Farm Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/farms/{{farm_id}}/recommendations"
+          }
+        },
+        {
+          "name": "List Diseases Catalog (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/diseases"
+          }
+        },
+        {
+          "name": "Store Plant AI Diagnosis",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/diagnoses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_id\": 1,\n  \"disease_id\": null,\n  \"confidence_score\": 0.94,\n  \"predicted_label\": \"Healthy\",\n  \"model_version\": \"tflite-v1.0\",\n  \"client_event_id\": \"diag-demo-0001\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. AgriMarket Products & Moderation",
+      "item": [
+        {
+          "name": "Get Current Exchange Rate (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/settings/exchange-rate"
+          }
+        },
+        {
+          "name": "List Public Approved Products (Dual USD/YER Display)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/products"
+          }
+        },
+        {
+          "name": "Farmer Create Product (Starts Pending)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"farm_id\": 1,\n  \"product_name\": \"Harazi Natural Coffee\",\n  \"description\": \"Sun-dried specialty lot\",\n  \"price\": 1500,\n  \"currency\": \"USD\",\n  \"available_quantity\": 10000,\n  \"unit_of_measure\": \"kg\",\n  \"processing_method\": \"Natural\",\n  \"agricultural_region\": \"Haraz\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin Approve Product",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/products/{{product_id}}/moderation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publication_status\": \"approved\",\n  \"moderation_note\": \"Verified product listing\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Farmer Add Direct Product Image",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/products/{{product_id}}/images",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"image_url\": \"https://storage.googleapis.com/your-bucket/products/1/cover.jpg\",\n  \"is_primary\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Buyer Cart, Reservation Orders & Reviews",
+      "item": [
+        {
+          "name": "Buyer Add Product to Cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/cart/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"quantity\": 2000\n}"
+            }
+          }
+        },
+        {
+          "name": "Buyer View Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/cart"
+          }
+        },
+        {
+          "name": "Buyer Create Reservation Order from Cart (Phone Required If Missing)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/reservation-orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_expires_at\": \"2026-12-10T18:00:00Z\",\n  \"description\": \"Buyer pickup request\",\n  \"phone\": \"+967771234567\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Farmer Confirm Own Order Item (Decrements Stock)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/order-details/{{order_detail_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_status\": \"confirmed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Farmer Complete Own Order Item",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{farmer_token}}" }],
+            "url": "{{base_url}}/order-details/{{order_detail_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_status\": \"completed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Buyer Review Completed Order Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/products/{{product_id}}/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservation_order_id\": 1,\n  \"rating_stars\": 5,\n  \"comment\": \"Fresh harvest\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Shared (Tickets, Notifications, FCM)",
+      "item": [
+        {
+          "name": "Create Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/support-tickets",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issue_type\": \"reservation_order\",\n  \"issue_details\": \"Question regarding reservation confirmation.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/notifications"
+          }
+        },
+        {
+          "name": "Register FCM Device Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{buyer_token}}" }],
+            "url": "{{base_url}}/device-tokens",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"REPLACE_WITH_CLIENT_FCM_TOKEN\",\n  \"platform\": \"web\",\n  \"device_name\": \"Chrome Desktop\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Admin Dashboard, Directory, Reports & Settings",
+      "item": [
+        {
+          "name": "Admin Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/dashboard/summary"
+          }
+        },
+        {
+          "name": "Admin Users Directory (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/users?per_page=20"
+          }
+        },
+        {
+          "name": "Admin Farmers Directory (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/farmers?per_page=20"
+          }
+        },
+        {
+          "name": "Admin Report — Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/reports/overview"
+          }
+        },
+        {
+          "name": "Admin Report — Products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/reports/products"
+          }
+        },
+        {
+          "name": "Admin Report — Diagnoses",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/reports/diagnoses"
+          }
+        },
+        {
+          "name": "Admin Report — Devices",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/reports/devices"
+          }
+        },
+        {
+          "name": "Admin Update Exchange Rate (Scaled x10,000)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": "{{base_url}}/admin/settings/exchange-rate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchange_rate_usd_to_yer\": 2500000\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

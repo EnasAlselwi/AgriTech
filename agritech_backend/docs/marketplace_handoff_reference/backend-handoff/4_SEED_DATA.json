@@ -1,0 +1,821 @@
+{
+  "categories": [
+    {
+      "id": "all",
+      "name": "الكل",
+      "name_en": "All"
+    },
+    {
+      "id": "roasted",
+      "name": "بن محمص مختص",
+      "name_en": "Specialty Roasted"
+    },
+    {
+      "id": "green",
+      "name": "بن أخضر خام",
+      "name_en": "Raw Green Coffee"
+    },
+    {
+      "id": "blends",
+      "name": "خلطات خاصة",
+      "name_en": "Special Blends"
+    },
+    {
+      "id": "haraz",
+      "name": "محاصيل حراز",
+      "name_en": "Haraz Origins"
+    },
+    {
+      "id": "matari",
+      "name": "محاصيل مطري",
+      "name_en": "Matari Origins"
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "name": "بن حراز مجفف طبيعي",
+      "name_en": "Harazi Natural Sun-Dried",
+      "category": "roasted",
+      "price": 22,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص متوسط",
+      "roast_level_en": "Medium Roast",
+      "origin": "حراز - اليمن",
+      "origin_en": "Haraz - Yemen",
+      "description": "محصول فاخر من أعالي قمم جبال حراز، مجفف بطريقة طبيعية تحت أشعة الشمس الجبلية ليمنح إيحاءات التوت البري والشوكولاتة الداكنة والعسل الجبلي.",
+      "description_en": "A premier microlot from the peaks of Haraz, naturally dried under mountain sunshine to reveal notes of wild berries, dark chocolate, and highland honey.",
+      "image_url": "/images/coffee-1.jpg",
+      "badge": "محاصيل مختصة",
+      "badge_en": "Specialty Lot",
+      "is_reservable": true,
+      "farmer_name": "مزرعة الجبل",
+      "farmer_name_en": "Al-Jabal Mountain Farm",
+      "freshness_tag": "محصول طازج 2026",
+      "freshness_tag_en": "Fresh Harvest 2026",
+      "subtitle": "250 جرام • تحميص متوسط",
+      "subtitle_en": "250g • Medium Roast",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "حراز - 2200م",
+          "value_en": "Haraz - 2200m"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "مجفف طبيعي هوائي",
+          "value_en": "Natural Sun-Dried"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "عديني أصيل",
+          "value_en": "Heirloom Udaini"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 22
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 41
+        },
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 78
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (غير مطحون)",
+            "label_en": "Whole Beans"
+          },
+          {
+            "id": "filter",
+            "label": "طحن فلتر وترشيح (V60)",
+            "label_en": "Filter / V60"
+          },
+          {
+            "id": "espresso",
+            "label": "طحن ناعم / إسبريسو",
+            "label_en": "Fine / Espresso"
+          },
+          {
+            "id": "arabic",
+            "label": "طحن دلة قهوة عربية",
+            "label_en": "Traditional Arabic Pot"
+          }
+        ]
+      },
+      "subscription_discount": 15,
+      "usage_guide": {
+        "title": "دليل التحضير الموصى به",
+        "title_en": "Brewing Guide",
+        "steps": [
+          {
+            "label": "نسبة التحضير",
+            "label_en": "Ratio",
+            "value": "1:15"
+          },
+          {
+            "label": "حرارة الماء",
+            "label_en": "Water Temp",
+            "value": "92°C"
+          },
+          {
+            "label": "وقت الاستخلاص",
+            "label_en": "Brew Time",
+            "value": "2:45 د"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "name": "بن مطري إكسترا تحميص هوائي",
+      "name_en": "Matari Extra Air-Roasted",
+      "category": "matari",
+      "price": 26.5,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص متوسط خفيف",
+      "roast_level_en": "Light-Medium Roast",
+      "origin": "بني مطر - صنعاء",
+      "origin_en": "Bani Matar - Sana'a",
+      "description": "أحد أعرق أصناف البن اليمني من وديان بني مطر التاريخية. قوام ممتلئ غني وحمضية فاكهية متوازنة مع نوتات التين المجفف والكراميل.",
+      "description_en": "One of the most historic Yemeni coffee varieties from Bani Matar valleys. Full-bodied richness and balanced fruity acidity with dried fig and caramel notes.",
+      "image_url": "/images/coffee-2.jpg",
+      "badge": "الأكثر طلباً",
+      "badge_en": "Best Seller",
+      "is_reservable": true,
+      "farmer_name": "مزارع وادي السيل",
+      "farmer_name_en": "Wadi Al-Sayl Farms",
+      "freshness_tag": "الأعلى طلباً هذا الموسم",
+      "freshness_tag_en": "Top Seller This Season",
+      "subtitle": "250 جرام • تحميص متوسط خفيف",
+      "subtitle_en": "250g • Light-Medium Roast",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "بني مطر - 2100م",
+          "value_en": "Bani Matar - 2100m"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "مجفف شمسي تقليدي",
+          "value_en": "Sun-Dried Natural"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "مطري تاريخي",
+          "value_en": "Heirloom Matari"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 26.5
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 49
+        },
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 92
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (غير مطحون)",
+            "label_en": "Whole Beans"
+          },
+          {
+            "id": "filter",
+            "label": "طحن فلتر وترشيح (V60)",
+            "label_en": "Filter / V60"
+          },
+          {
+            "id": "espresso",
+            "label": "طحن ناعم / إسبريسو",
+            "label_en": "Fine / Espresso"
+          }
+        ]
+      },
+      "subscription_discount": 10,
+      "usage_guide": {
+        "title": "دليل التحضير الموصى به",
+        "title_en": "Brewing Guide",
+        "steps": [
+          {
+            "label": "نسبة التحضير",
+            "label_en": "Ratio",
+            "value": "1:16"
+          },
+          {
+            "label": "حرارة الماء",
+            "label_en": "Water Temp",
+            "value": "90°C"
+          },
+          {
+            "label": "وقت الاستخلاص",
+            "label_en": "Brew Time",
+            "value": "3:00 د"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "name": "بن يافعي أخضر نيء كرزي",
+      "name_en": "Yafai Raw Green Cherry",
+      "category": "green",
+      "price": 34,
+      "weight": "1 كجم",
+      "weight_en": "1 kg",
+      "roast_level": "أخضر نيء (غير محمص)",
+      "roast_level_en": "Raw Green (Unroasted)",
+      "origin": "يافع - لحج",
+      "origin_en": "Yafa - Lahj",
+      "description": "حبوب بن يافعي خضراء نقية 100% مختارة بعناية فائقة من مدرجات يافع المرتفعة، معدة للمحامص والمختصين الراغبين في التحميص الطازج.",
+      "description_en": "100% pure green Yafai beans handpicked from high-altitude terraces, prepared for specialty roasters seeking the freshest green stock.",
+      "image_url": "/images/coffee-3.jpg",
+      "badge": "بن أخضر فاخر",
+      "badge_en": "Premium Green",
+      "is_reservable": false,
+      "farmer_name": "تعاونية حمومة الزراعية",
+      "farmer_name_en": "Hamouma Farm Cooperative",
+      "freshness_tag": "محصول خام للمحامص",
+      "freshness_tag_en": "Raw Green Microlot",
+      "subtitle": "1 كجم • حبوب خضراء نقية",
+      "subtitle_en": "1 kg • Pure Green Beans",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "يافع - 2300م",
+          "value_en": "Yafa - 2300m"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "فرز يدوي نخب أول",
+          "value_en": "Grade 1 Hand-Sorted"
+        },
+        {
+          "label": "نسبة الرطوبة",
+          "label_en": "Moisture",
+          "value": "11.2%",
+          "value_en": "11.2%"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "يافعي كرزي",
+          "value_en": "Yafai Cherry"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 34
+        },
+        {
+          "id": "v-5kg",
+          "label": "5 كجم (كيس مزارع)",
+          "label_en": "5 kg (Farm Bag)",
+          "price": 155
+        },
+        {
+          "id": "v-20kg",
+          "label": "20 كجم (خيشة معتمدة)",
+          "label_en": "20 kg (Jute Sack)",
+          "price": 580
+        }
+      ],
+      "custom_options": null,
+      "subscription_discount": 0,
+      "usage_guide": null
+    },
+    {
+      "id": 4,
+      "name": "خلطة الأصالة التراثية الفاخرة",
+      "name_en": "Heritage Reserve Blend",
+      "category": "blends",
+      "price": 19.5,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص داكن",
+      "roast_level_en": "Dark Roast",
+      "origin": "مزيج حرازي ومطري",
+      "origin_en": "Haraz & Matar Blend",
+      "description": "توليفة متناغمة تجمع بين نكهات البن الحرازي الغني وقوام البن المطري الفاخر، مثالية لتحضير القهوة العربية والاسبريسو.",
+      "description_en": "A harmonious marriage of deep Harazi flavors and elegant Matari body, crafted for classic Arabic coffee pots and rich espresso.",
+      "image_url": "/images/coffee-4.jpg",
+      "badge": "خلطة مميزة",
+      "badge_en": "Signature Blend",
+      "is_reservable": false,
+      "farmer_name": "اتحاد المزارعين المستقلين",
+      "farmer_name_en": "Independent Growers Guild",
+      "freshness_tag": "تحميص أسبوعي طازج",
+      "freshness_tag_en": "Weekly Fresh Batch",
+      "subtitle": "250 جرام • تحميص داكن متوازن",
+      "subtitle_en": "250g • Dark Roast Blend",
+      "specs": [
+        {
+          "label": "التركيبة",
+          "label_en": "Composition",
+          "value": "حرازي ومطري",
+          "value_en": "Haraz & Matar"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "توليفة مجففة مختارة",
+          "value_en": "Selected Natural Blend"
+        },
+        {
+          "label": "القوام",
+          "label_en": "Body",
+          "value": "ممتلئ وغني",
+          "value_en": "Full & Syrupy"
+        },
+        {
+          "label": "الإيحاءات",
+          "label_en": "Notes",
+          "value": "شوكولاتة داكنة وبهارات",
+          "value_en": "Dark Cocoa & Spices"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 19.5
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 36
+        },
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 68
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (غير مطحون)",
+            "label_en": "Whole Beans"
+          },
+          {
+            "id": "arabic",
+            "label": "طحن قهوة عربية ناعم",
+            "label_en": "Fine Arabic Pot"
+          },
+          {
+            "id": "espresso",
+            "label": "طحن إسبريسو",
+            "label_en": "Espresso"
+          }
+        ]
+      },
+      "subscription_discount": 10,
+      "usage_guide": {
+        "title": "طريقة إعداد الدلة التراثية",
+        "title_en": "Traditional Pot Preparation",
+        "steps": [
+          {
+            "label": "المقدار",
+            "label_en": "Dose",
+            "value": "3 ملاعق لكل لتر"
+          },
+          {
+            "label": "الغليان",
+            "label_en": "Boiling",
+            "value": "10 دقائق هادئة"
+          },
+          {
+            "label": "الإضافات",
+            "label_en": "Additions",
+            "value": "هيل وزنجبيل حسب الرغبة"
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "بن حرازي لاهابي معالجة لاهوائية",
+      "name_en": "Harazi Lahabi Anaerobic Microlot",
+      "category": "haraz",
+      "price": 30,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص خفيف فلتر",
+      "roast_level_en": "Light Filter Roast",
+      "origin": "حراز - قرية اللاهاب",
+      "origin_en": "Haraz - Al-Lahab Village",
+      "description": "محصول تجريبي نادر خضع لتخمير لاهوائي دقيق في براميل محكمة الإغلاق، يبرز نكهات الفراولة المجففة وحلوى المشمش والياسمين.",
+      "description_en": "A rare experimental microlot undergoing airtight anaerobic fermentation, showcasing candied apricots, dried strawberries, and jasmine aroma.",
+      "image_url": "/images/coffee-5.jpg",
+      "badge": "إصدار محدود",
+      "badge_en": "Limited Edition",
+      "is_reservable": true,
+      "farmer_name": "مزرعة الشيخ صالح",
+      "farmer_name_en": "Sheikh Saleh Estate",
+      "freshness_tag": "إصدار ميكرولوت محدود",
+      "freshness_tag_en": "Limited Microlot",
+      "subtitle": "250 جرام • تحميص خفيف فلتر",
+      "subtitle_en": "250g • Light Filter Roast",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "حراز - قرية اللاهاب",
+          "value_en": "Haraz - Al-Lahab"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "تخمير لاهوائي 96 ساعة",
+          "value_en": "96h Anaerobic"
+        },
+        {
+          "label": "الارتفاع",
+          "label_en": "Elevation",
+          "value": "2350م",
+          "value_en": "2350m"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 30
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 56
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (موصى به)",
+            "label_en": "Whole Beans (Recommended)"
+          },
+          {
+            "id": "filter",
+            "label": "طحن فلتر وترشيح (V60)",
+            "label_en": "Filter / V60"
+          }
+        ]
+      },
+      "subscription_discount": 12,
+      "usage_guide": {
+        "title": "دليل الترشيح للقهوة المقطرة",
+        "title_en": "Pour-Over Filter Guide",
+        "steps": [
+          {
+            "label": "نسبة التحضير",
+            "label_en": "Ratio",
+            "value": "1:15"
+          },
+          {
+            "label": "حرارة الماء",
+            "label_en": "Water Temp",
+            "value": "91°C"
+          },
+          {
+            "label": "وقت الترطيب",
+            "label_en": "Bloom Time",
+            "value": "45 ثانية"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "name": "بن آنسي أخضر نخب أول",
+      "name_en": "Anisi Prime Grade Green",
+      "category": "green",
+      "price": 31,
+      "weight": "1 كجم",
+      "weight_en": "1 kg",
+      "roast_level": "أخضر نيء (غير محمص)",
+      "roast_level_en": "Raw Green (Unroasted)",
+      "origin": "آنس - ذمار",
+      "origin_en": "Anis - Dhamar",
+      "description": "حبوب بن خضراء منتقاة حبة حبة من مزارع بلاد آنس الخصبة، رطوبة متزنة ومعالجة عسلية نظيفة تضمن نتائج تحميص استثنائية.",
+      "description_en": "Sorted bean-by-bean from fertile Anisi highlands with balanced moisture and clean honey processing, delivering exceptional roasting profiles.",
+      "image_url": "/images/coffee-6.jpg",
+      "badge": "محصول جديد",
+      "badge_en": "New Harvest",
+      "is_reservable": true,
+      "farmer_name": "مزارع مدرجات آنس",
+      "farmer_name_en": "Anis Terrace Plantations",
+      "freshness_tag": "قطاف الموسم الحالي",
+      "freshness_tag_en": "Current Season Crop",
+      "subtitle": "1 كجم • حبوب خضراء نقية",
+      "subtitle_en": "1 kg • Clean Green Beans",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "آنس - ذمار 2000م",
+          "value_en": "Anis - Dhamar 2000m"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "عسلية نظيفة",
+          "value_en": "Clean Honey Process"
+        },
+        {
+          "label": "نسبة الرطوبة",
+          "label_en": "Moisture",
+          "value": "10.8%",
+          "value_en": "10.8%"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "دوائري عتيق",
+          "value_en": "Dawairi Heirloom"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 31
+        },
+        {
+          "id": "v-5kg",
+          "label": "5 كجم",
+          "label_en": "5 kg",
+          "price": 142
+        },
+        {
+          "id": "v-20kg",
+          "label": "20 كجم",
+          "label_en": "20 kg",
+          "price": 530
+        }
+      ],
+      "custom_options": null,
+      "subscription_discount": 0,
+      "usage_guide": null
+    },
+    {
+      "id": 7,
+      "name": "بن برعي تحميص أومني فلتر واسبريسو",
+      "name_en": "Bura'i Omni Roast (Filter & Espresso)",
+      "category": "roasted",
+      "price": 24,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص متوسط",
+      "roast_level_en": "Medium Omni Roast",
+      "origin": "جبل برع - الحديدة",
+      "origin_en": "Mount Bura'a - Hodeidah",
+      "description": "من محمية جبل برع الطبيعية على ارتفاعات شاهقة وسط الضباب الدائم. مذاق معتدل وحلاوة سكر بني واضحة مع لمسات التوابل الخفيفة.",
+      "description_en": "From the mist-shrouded nature reserve of Mount Bura'a. Smooth balance, distinct brown sugar sweetness, and subtle baking spice notes.",
+      "image_url": "/images/coffee-7.jpg",
+      "badge": "عضوي معتمد",
+      "badge_en": "Certified Organic",
+      "is_reservable": false,
+      "farmer_name": "جمعية برع الحرفية",
+      "farmer_name_en": "Bura'a Artisan Society",
+      "freshness_tag": "عضوي معتمد من المحمية",
+      "freshness_tag_en": "Reserve Certified Organic",
+      "subtitle": "250 جرام • تحميص متوسط أومني",
+      "subtitle_en": "250g • Medium Omni Roast",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "محمية جبل برع",
+          "value_en": "Mount Bura'a Reserve"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "مجفف بالظل الجبلي",
+          "value_en": "Mountain Shade-Dried"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "تفاحي جبلي",
+          "value_en": "Tuffahi Heirloom"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 24
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 44
+        },
+        {
+          "id": "v-1kg",
+          "label": "1 كجم",
+          "label_en": "1 kg",
+          "price": 82
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (غير مطحون)",
+            "label_en": "Whole Beans"
+          },
+          {
+            "id": "omni",
+            "label": "طحن متعدد الاستخدام",
+            "label_en": "Omni Purpose"
+          },
+          {
+            "id": "espresso",
+            "label": "طحن إسبريسو",
+            "label_en": "Espresso"
+          }
+        ]
+      },
+      "subscription_discount": 10,
+      "usage_guide": {
+        "title": "دليل التحضير للإسبريسو والفلتر",
+        "title_en": "Espresso & Filter Guide",
+        "steps": [
+          {
+            "label": "الجرعة",
+            "label_en": "Dose",
+            "value": "18 جرام"
+          },
+          {
+            "label": "الاستخلاص",
+            "label_en": "Yield",
+            "value": "36 جرام"
+          },
+          {
+            "label": "الوقت",
+            "label_en": "Time",
+            "value": "28 ثانية"
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "name": "بن إسمعيلي مطري مسلوبي",
+      "name_en": "Ismaili Matari Masloobi",
+      "category": "matari",
+      "price": 28,
+      "weight": "250 جرام",
+      "weight_en": "250g",
+      "roast_level": "تحميص خفيف فلتر",
+      "roast_level_en": "Light Filter Roast",
+      "origin": "بني مطر - حقل المسلوب",
+      "origin_en": "Bani Matar - Masloob Parcel",
+      "description": "سلالة إسماعيلية نادرة ومعالجة مجففة نقية، تمنح حمضية زهرية عطرية أنيقة وإيحاءات الخوخ والبرغموت لرواد القهوة المختصة المقطرة.",
+      "description_en": "Heirloom Ismaili botanical variety, purely natural processed, presenting refined floral acidity, white peach, and bergamot for pour-over connoisseurs.",
+      "image_url": "/images/coffee-8.jpg",
+      "badge": "نادر ومختص",
+      "badge_en": "Rare Specialty",
+      "is_reservable": true,
+      "farmer_name": "مزرعة الحاج قاسم",
+      "farmer_name_en": "Hajj Qasim Family Farm",
+      "freshness_tag": "سلالة إسماعيلية نادرة",
+      "freshness_tag_en": "Rare Heirloom Lot",
+      "subtitle": "250 جرام • تحميص خفيف فلتر",
+      "subtitle_en": "250g • Light Filter Roast",
+      "specs": [
+        {
+          "label": "المنطقة",
+          "label_en": "Origin",
+          "value": "بني مطر - حقل المسلوب",
+          "value_en": "Bani Matar - Masloob"
+        },
+        {
+          "label": "المعالجة",
+          "label_en": "Process",
+          "value": "مجفف طبيعي بطيء",
+          "value_en": "Slow Natural Dried"
+        },
+        {
+          "label": "السلالة",
+          "label_en": "Variety",
+          "value": "إسماعيلي أصيل",
+          "value_en": "Ismaili Botanical"
+        }
+      ],
+      "variants": [
+        {
+          "id": "v-250g",
+          "label": "250 جرام",
+          "label_en": "250g",
+          "price": 28
+        },
+        {
+          "id": "v-500g",
+          "label": "500 جرام",
+          "label_en": "500g",
+          "price": 52
+        }
+      ],
+      "custom_options": {
+        "title": "نوع الطحن والتجهيز",
+        "title_en": "Grind & Preparation",
+        "choices": [
+          {
+            "id": "whole_beans",
+            "label": "حبوب كاملة (موصى به)",
+            "label_en": "Whole Beans (Recommended)"
+          },
+          {
+            "id": "filter",
+            "label": "طحن فلتر وترشيح (V60)",
+            "label_en": "Filter / V60"
+          }
+        ]
+      },
+      "subscription_discount": 15,
+      "usage_guide": {
+        "title": "دليل الترشيح للقهوة المقطرة",
+        "title_en": "Pour-Over Guide",
+        "steps": [
+          {
+            "label": "نسبة التحضير",
+            "label_en": "Ratio",
+            "value": "1:16"
+          },
+          {
+            "label": "حرارة الماء",
+            "label_en": "Water Temp",
+            "value": "93°C"
+          },
+          {
+            "label": "وقت الاستخلاص",
+            "label_en": "Brew Time",
+            "value": "2:50 د"
+          }
+        ]
+      }
+    }
+  ]
+}

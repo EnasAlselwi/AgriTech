@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\DeviceKey;
+use App\Models\Esp32Device;
+use App\Models\Sensor;
+use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+
+class Esp32AuthService
+{
+    /**
+     * Issue a new board-level credential. Returns the plain key once and stores only its SHA-256 hash.
+     * Supports overlapping active keys for controlled rotation grace periods.
+     *
+     * @return array{device_key: DeviceKey, plain_key: string}
+     */
+    public function issueKey(User $admin, Esp32Device $device, ?Carbon $expiresAt = null): array
+    {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Only administrators may issue ESP32 device keys.');
+        }
+
+        $plainKey = 'esp32_'.Str::random(48);
+        $now = Carbon::now();
+
+        $deviceKey = DeviceKey::query()->create([
+            'device_id' => $device->device_id,
+            'key_hash' => hash('sha256', $plainKey),
+            'issued_at' => $now->toDateTimeString(),
+            'expires_at' => $expiresAt?->toDateTimeString(),
+            'revoked' => false,
+        ]);
+
+        return [
+            'device_key' => $deviceKey,
+            'plain_key' => $plainKey,
+        ];
+    }
+
+    public function revokeKey(User $admin, DeviceKey $key): DeviceKey
+    {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Only administrators may revoke ESP32 device keys.');
+        }
+
+        $key->revoked = true;
+        $key->revoked_at = Carbon::now();
+        $key->save();
+
+        return $key->refresh();
+    }
+
+    /**
+     * Validate a board-level X-Device-Key and verify that the submitted sensor belongs to that board.
+     *
+     * @return array{device: Esp32Device, device_key: DeviceKey, sensor: Sensor}
+     */
+    public function authenticateSensorReading(string $plainKey, string $sensorSerialNumber): array
+    {
+        $hash = hash('sha256', $plainKey);
+
+        $deviceKey = DeviceKey::query()
+            ->with('device')
+            ->where('key_hash', $hash)
+            ->first();
+
+        if (! $deviceKey || $deviceKey->revoked) {
+            throw new AuthorizationException('Invalid or revoked ESP32 device key.');
+        }
+
+        if ($deviceKey->expires_at !== null && $deviceKey->expires_at->lte(Carbon::now())) {
+            throw new AuthorizationException('ESP32 device key has expired.');
+        }
+
+        $device = $deviceKey->device;
+
+        if (! $device || $device->status !== 'active') {
+            throw new AuthorizationException('ESP32 board is not active.');
+        }
+
+        $sensor = Sensor::query()
+            ->where('serial_number', $sensorSerialNumber)
+            ->first();
+
+        if (! $sensor || $sensor->device_id !== $device->device_id) {
+            throw new AuthorizationException('Sensor is not associated with the authenticated ESP32 board.');
+        }
+
+        if ($sensor->status !== 'active') {
+            throw new AuthorizationException('Sensor is not active.');
+        }
+
+        $deviceKey->last_used_at = Carbon::now();
+        $deviceKey->save();
+
+        return [
+            'device' => $device,
+            'device_key' => $deviceKey,
+            'sensor' => $sensor,
+        ];
+    }
+}

@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Requests\Farm;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreFarmRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->isFarmer() === true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'farm_name' => ['required', 'string', 'max:150'],
+            'governorate' => ['required', 'string', 'max:100'],
+            'district' => ['required', 'string', 'max:100'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'crop_type' => ['nullable', 'string', 'max:100'],
+        ];
+    }
+}

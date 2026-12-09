@@ -1,0 +1,800 @@
+openapi: 3.0.3
+info:
+  title: AgriTech REST API
+  version: 2.0.0
+  description: >
+    Complete Laravel 13 REST API aligned 1:1 with AgriTech Final Database Design v6.
+    Supports Flutter (farmers & admins) and AgriMarket React web (buyers & admins).
+    Display-only USD/YER conversion via admin-configured exchange rate scaled by 10,000.
+    No payment gateway or online payment functionality.
+servers:
+  - url: /api/v1
+security:
+  - sanctumBearer: []
+
+components:
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+    esp32DeviceKey:
+      type: apiKey
+      in: header
+      name: X-Device-Key
+
+  schemas:
+    Currency:
+      type: string
+      enum: [USD, YER]
+    UnitOfMeasure:
+      type: string
+      enum: [kg, g, liter, box, unit]
+    OrderItemStatus:
+      type: string
+      enum: [pending, confirmed, completed, cancelled, expired]
+    RegisterRequest:
+      type: object
+      required: [username, first_name, last_name, email, password]
+      properties:
+        username: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        email: { type: string, format: email, description: "Normalized lowercase email; must be unique" }
+        password: { type: string, minLength: 8 }
+        phone: { type: string, nullable: true, description: "Optional at registration; unique when provided; required for buyers before reservation checkout" }
+        role: { type: string, enum: [farmer, buyer], default: buyer, description: "Public registration never allows admin" }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, description: "Primary login identifier (normalized lowercase); phone login is not accepted" }
+        password: { type: string }
+    SocialAuthRequest:
+      type: object
+      required: [provider, id_token]
+      properties:
+        provider: { type: string, enum: [google, facebook], description: "Social authentication provider; must match the verified Firebase ID token firebase.sign_in_provider claim (google.com or facebook.com)" }
+        id_token: { type: string, description: "Firebase Authentication ID Token verified server-side; client-supplied email/uid/role values are ignored" }
+    GoogleAuthRequest:
+      type: object
+      required: [id_token]
+      properties:
+        id_token: { type: string, description: "Firebase Authentication ID Token (google.com) verified server-side; client-supplied email/uid/role values are ignored" }
+    AuthSessionResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            token: { type: string, description: "Laravel Sanctum bearer token" }
+            token_type: { type: string, example: Bearer }
+            provider: { type: string, enum: [google, facebook], nullable: true, description: "Present on social authentication responses" }
+            user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      properties:
+        user_id: { type: integer }
+        username: { type: string }
+        first_name: { type: string }
+        last_name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string, nullable: true, description: "Nullable for Google-registered buyers until checkout; unique across non-null values" }
+        role: { type: string, enum: [admin, farmer, buyer] }
+        account_status: { type: string, enum: [active, suspended, deactivated] }
+        registration_date: { type: string, format: date-time }
+    FarmerProfile:
+      type: object
+      properties:
+        farmer_id: { type: integer }
+        user_id: { type: integer }
+        full_name: { type: string }
+    BuyerProfile:
+      type: object
+      properties:
+        buyer_id: { type: integer }
+        user_id: { type: integer }
+        buyer_name: { type: string }
+        profile_status: { type: string, enum: [incomplete, complete] }
+    FarmWrite:
+      type: object
+      required: [farm_name, governorate, district]
+      properties:
+        farm_name: { type: string }
+        governorate: { type: string }
+        district: { type: string }
+        address: { type: string, nullable: true }
+        crop_type: { type: string, nullable: true }
+    FieldWrite:
+      type: object
+      required: [field_name]
+      properties:
+        field_name: { type: string }
+        area_value: { type: number, nullable: true }
+        area_unit: { type: string, enum: [m2, hectare, acre], nullable: true }
+        crop_type: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+    Esp32DeviceWrite:
+      type: object
+      required: [device_code]
+      properties:
+        device_code: { type: string }
+        device_name: { type: string, nullable: true }
+        status: { type: string, enum: [active, inactive, maintenance, retired] }
+    SensorWrite:
+      type: object
+      required: [device_id, serial_number, sensor_type, unit_of_measure]
+      properties:
+        device_id: { type: integer }
+        serial_number: { type: string }
+        sensor_type: { type: string }
+        description: { type: string, nullable: true }
+        unit_of_measure: { type: string }
+        status: { type: string, enum: [active, inactive, maintenance, error] }
+        installation_date: { type: string, format: date, nullable: true }
+    ReadingIngest:
+      type: object
+      required: [serial_number]
+      properties:
+        client_event_id: { type: string, nullable: true }
+        serial_number: { type: string }
+        temperature: { type: number, nullable: true }
+        air_humidity: { type: number, nullable: true }
+        soil_humidity: { type: number, nullable: true }
+        reading_timestamp: { type: string, format: date-time }
+    BatchReadingIngest:
+      type: object
+      required: [readings]
+      properties:
+        readings:
+          type: array
+          items: { $ref: '#/components/schemas/ReadingIngest' }
+    AgriculturalRuleWrite:
+      type: object
+      required: [rule_name, metric_type, min_threshold, max_threshold]
+      properties:
+        rule_name: { type: string }
+        metric_type: { type: string }
+        min_threshold: { type: number }
+        max_threshold: { type: number }
+    ReferenceWrite:
+      type: object
+      required: [title, reference_type]
+      properties:
+        title: { type: string }
+        publisher: { type: string, nullable: true }
+        source_url: { type: string, format: uri, nullable: true }
+        publication_year: { type: integer, minimum: 1900, maximum: 2200, nullable: true }
+        reference_type: { type: string, enum: [disease, treatment, general] }
+        notes: { type: string, nullable: true }
+        is_active: { type: boolean }
+    DiseaseWrite:
+      type: object
+      required: [name_ar]
+      properties:
+        name_ar: { type: string }
+        name_en: { type: string, nullable: true }
+        scientific_name: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        reference_id: { type: integer, nullable: true }
+    TreatmentWrite:
+      type: object
+      required: [treatment_name, treatment_type]
+      properties:
+        treatment_name: { type: string }
+        treatment_type: { type: string, enum: [chemical, organic, biological, preventive, cultural] }
+        reference_id: { type: integer, nullable: true }
+        disease_ids:
+          type: array
+          items: { type: integer }
+    DiagnosisWrite:
+      type: object
+      required: [farm_id, confidence_score]
+      properties:
+        farm_id: { type: integer }
+        disease_id: { type: integer, nullable: true }
+        detected_at: { type: string, format: date-time, nullable: true }
+        confidence_score: { type: number, minimum: 0, maximum: 1 }
+        image_url: { type: string, nullable: true }
+        client_event_id: { type: string, nullable: true }
+        predicted_label: { type: string, nullable: true }
+        model_version: { type: string, nullable: true }
+    ProductWrite:
+      type: object
+      required: [farm_id, product_name, price, currency, available_quantity, unit_of_measure]
+      properties:
+        farm_id: { type: integer }
+        product_name: { type: string }
+        description: { type: string, nullable: true }
+        price: { type: integer, minimum: 0, description: "Minor units (x100)" }
+        currency: { $ref: '#/components/schemas/Currency' }
+        available_quantity: { type: integer, minimum: 0, description: "Scaled milli-units (x1000)" }
+        unit_of_measure: { $ref: '#/components/schemas/UnitOfMeasure' }
+        processing_method: { type: string, nullable: true }
+        agricultural_region: { type: string, nullable: true }
+    ProductModerationWrite:
+      type: object
+      required: [publication_status]
+      properties:
+        publication_status: { type: string, enum: [approved, rejected, suspended] }
+        moderation_note: { type: string, nullable: true }
+    ProductImageWrite:
+      type: object
+      required: [image_url]
+      properties:
+        image_url: { type: string }
+        is_primary: { type: boolean }
+    CartItemWrite:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id: { type: integer }
+        quantity: { type: integer, minimum: 1, description: "Scaled milli-units (x1000)" }
+    ReservationOrderCreate:
+      type: object
+      required: [reservation_expires_at]
+      properties:
+        reservation_expires_at: { type: string, format: date-time }
+        description: { type: string, nullable: true }
+        phone: { type: string, nullable: true, description: "Required when the authenticated buyer has no saved phone number; validated for uniqueness and saved to users.phone atomically inside the checkout transaction" }
+    OrderItemStatusWrite:
+      type: object
+      required: [item_status]
+      properties:
+        item_status: { $ref: '#/components/schemas/OrderItemStatus' }
+    ReviewWrite:
+      type: object
+      required: [reservation_order_id, rating_stars]
+      properties:
+        reservation_order_id: { type: integer }
+        rating_stars: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true }
+    SupportTicketWrite:
+      type: object
+      required: [issue_type, issue_details]
+      properties:
+        issue_type: { type: string, enum: [technical, account, sensor, farm_management, marketplace, product, reservation_order, other] }
+        issue_details: { type: string }
+    SupportTicketStatusWrite:
+      type: object
+      required: [ticket_status]
+      properties:
+        ticket_status: { type: string, enum: [open, in_progress, resolved, closed] }
+    DeviceTokenWrite:
+      type: object
+      required: [fcm_token, platform]
+      properties:
+        fcm_token: { type: string }
+        platform: { type: string, enum: [android, ios, web] }
+        device_name: { type: string, nullable: true }
+    ExchangeRateUpdate:
+      type: object
+      required: [exchange_rate_usd_to_yer]
+      properties:
+        exchange_rate_usd_to_yer: { type: integer, minimum: 1, description: "YER per 1 USD scaled x10,000" }
+
+paths:
+  # 1. Authentication & Profiles
+  /auth/register:
+    post:
+      summary: Register a farmer or buyer account with email and password (never admin; phone optional)
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegisterRequest' } } }
+      responses:
+        '201':
+          description: Registered with Sanctum bearer token
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '422': { description: Validation error (duplicate email/username/phone, invalid role, or weak password) }
+  /auth/login:
+    post:
+      summary: Authenticate user by email and password and return Sanctum bearer token
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } }
+      responses:
+        '200':
+          description: Authenticated
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '401': { description: Invalid credentials or passwordless Google-only account }
+        '403': { description: Account suspended or deactivated }
+        '422': { description: Validation error }
+  /auth/social:
+    post:
+      summary: Authenticate or auto-register a buyer via Firebase Google or Facebook ID Token
+      description: >
+        Unified social authentication endpoint supporting Google (`google` -> `google.com`) and Facebook (`facebook` -> `facebook.com`).
+        Verifies the Firebase ID Token server-side (RS256 signature, issuer, audience, expiration, subject, sign_in_provider, verified email).
+        Buyers only: links verified-email buyer accounts, rejects farmer/admin accounts (403), rejects unverified or missing emails (403),
+        and auto-creates new buyer accounts with NULL password_hash and NULL phone.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SocialAuthRequest' } } }
+      responses:
+        '200':
+          description: Existing or newly linked buyer authenticated with Sanctum bearer token
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '201':
+          description: New buyer account created and authenticated with Sanctum bearer token
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '401': { description: Invalid, expired, malformed, or provider-mismatched Firebase ID Token }
+        '403': { description: Missing/unverified email, non-buyer account (admin/farmer), or suspended/deactivated account }
+        '409': { description: Conflicting Firebase UID / email link }
+        '422': { description: Validation error (e.g. unsupported provider or missing id_token) }
+        '503': { description: Firebase project ID not configured on server }
+  /auth/google:
+    post:
+      summary: Authenticate or auto-register a buyer using a server-verified Firebase Google ID Token (reuses unified social auth service)
+      description: >
+        Verifies the Firebase ID Token server-side (RS256 signature, issuer, audience, expiration, verified email).
+        Buyers only: links to existing verified-email buyer accounts, rejects farmer/admin accounts (403), and
+        auto-creates new buyer accounts with NULL password_hash and NULL phone without requiring a phone number during registration.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GoogleAuthRequest' } } }
+      responses:
+        '200':
+          description: Existing or newly linked buyer authenticated with Sanctum bearer token
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '201':
+          description: New buyer account created and authenticated with Sanctum bearer token
+          content: { application/json: { schema: { $ref: '#/components/schemas/AuthSessionResponse' } } }
+        '401': { description: Invalid, expired, or malformed Firebase ID Token }
+        '403': { description: Unverified email, non-buyer account (admin/farmer), or suspended/deactivated account }
+        '409': { description: Conflicting Firebase UID / email link }
+        '503': { description: Firebase project ID not configured on server }
+  /auth/logout:
+    post:
+      summary: Revoke current Sanctum access token
+      responses: { '200': { description: Logged out } }
+  /auth/me:
+    get:
+      summary: Get authenticated user with farmer/buyer profile
+      responses: { '200': { description: Current user } }
+  /users/me:
+    patch:
+      summary: Update authenticated user basic profile (username, first_name, last_name, phone)
+      responses: { '200': { description: User updated } }
+  /farmers/me:
+    get:
+      summary: Get current farmer profile (farmer role)
+      responses: { '200': { description: Farmer profile } }
+    patch:
+      summary: Update current farmer profile
+      responses: { '200': { description: Farmer profile updated } }
+  /buyers/me:
+    get:
+      summary: Get current buyer profile (buyer role)
+      responses: { '200': { description: Buyer profile } }
+    patch:
+      summary: Update current buyer profile (buyer_name, profile_status)
+      responses: { '200': { description: Buyer profile updated } }
+
+  # 2. Farms & Fields
+  /farms:
+    get:
+      summary: List farms owned by farmer (or all farms for admin)
+      responses: { '200': { description: Farms list } }
+    post:
+      summary: Create farm (farmer role)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FarmWrite' } } }
+      responses: { '201': { description: Farm created } }
+  /farms/{farm}:
+    get:
+      summary: Get farm details (owner or admin)
+      responses: { '200': { description: Farm detail } }
+    patch:
+      summary: Update farm (owner or admin)
+      responses: { '200': { description: Farm updated } }
+    delete:
+      summary: Delete farm (owner or admin)
+      responses: { '200': { description: Farm deleted } }
+  /farms/{farm}/fields:
+    get:
+      summary: List fields in farm (owner or admin)
+      responses: { '200': { description: Fields list } }
+    post:
+      summary: Create field in farm (owner or admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/FieldWrite' } } }
+      responses: { '201': { description: Field created } }
+  /fields/{field}:
+    get:
+      summary: Get field details with sensors (owner or admin)
+      responses: { '200': { description: Field detail } }
+    patch:
+      summary: Update field (owner or admin)
+      responses: { '200': { description: Field updated } }
+    delete:
+      summary: Delete field (owner or admin)
+      responses: { '200': { description: Field deleted } }
+
+  # 3. IoT Sensors & Readings
+  /fields/{field}/sensors:
+    get:
+      summary: List sensors belonging to a field
+      responses: { '200': { description: Sensors list } }
+    post:
+      summary: Register sensor under field and ESP32 board
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SensorWrite' } } }
+      responses: { '201': { description: Sensor registered } }
+  /sensors/{sensor}:
+    get:
+      summary: Get sensor details (owner or admin)
+      responses: { '200': { description: Sensor detail } }
+    patch:
+      summary: Update sensor (owner or admin)
+      responses: { '200': { description: Sensor updated } }
+    delete:
+      summary: Delete sensor (owner or admin)
+      responses: { '200': { description: Sensor deleted } }
+  /device/readings:
+    post:
+      summary: Ingest reading authenticated by ESP32 board X-Device-Key (with client_event_id dedup and multi-rule evaluation)
+      security: [ { esp32DeviceKey: [] } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReadingIngest' } } }
+      responses: { '201': { description: Reading persisted }, '200': { description: Deduplicated } }
+  /sensor-readings/batch:
+    post:
+      summary: Batch offline sync ingestion authenticated by X-Device-Key
+      security: [ { esp32DeviceKey: [] } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BatchReadingIngest' } } }
+      responses: { '201': { description: Batch processed } }
+  /sensors/{sensor}/readings:
+    get:
+      summary: Paginated reading history for a sensor (owner or admin)
+      responses: { '200': { description: Readings list } }
+  /farms/{farm}/readings/latest:
+    get:
+      summary: Latest reading per sensor across all fields of a farm (owner or admin)
+      responses: { '200': { description: Latest farm readings } }
+
+  # 4. Agricultural Intelligence
+  /agricultural-rules:
+    get:
+      summary: List agricultural threshold rules (public)
+      security: []
+      responses: { '200': { description: Rules list } }
+  /farms/{farm}/recommendations:
+    get:
+      summary: Paginated generated recommendations for a farm (owner or admin)
+      responses: { '200': { description: Recommendations list } }
+  /diseases:
+    get:
+      summary: List diseases catalog with treatments (public)
+      security: []
+      responses: { '200': { description: Diseases list } }
+  /diseases/{disease}:
+    get:
+      summary: Get disease detail with treatments and references (public)
+      security: []
+      responses: { '200': { description: Disease detail } }
+  /diagnoses:
+    get:
+      summary: List diagnosis history (farmer own farms or admin all)
+      responses: { '200': { description: Diagnoses list } }
+    post:
+      summary: Store AI plant diagnosis result with offline client_event_id dedup (farmer role)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DiagnosisWrite' } } }
+      responses: { '201': { description: Diagnosis stored }, '200': { description: Deduplicated } }
+  /diagnoses/{caseLog}:
+    get:
+      summary: Get diagnosis detail (owner or admin)
+      responses: { '200': { description: Diagnosis detail } }
+    delete:
+      summary: Delete diagnosis record (owner or admin)
+      responses: { '200': { description: Diagnosis deleted } }
+
+  # 5. AgriMarket Products, Images & Exchange Rate
+  /settings/exchange-rate:
+    get:
+      summary: Get current display-only USD to YER exchange rate scaled x10,000 (public)
+      security: []
+      responses: { '200': { description: Exchange rate } }
+  /products:
+    get:
+      summary: Public approved AgriMarket catalog with dual USD and YER display prices
+      security: []
+      responses: { '200': { description: Approved products } }
+    post:
+      summary: Farmer creates new product (defaults to pending approval)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProductWrite' } } }
+      responses: { '201': { description: Pending product created } }
+  /products/{product}:
+    get:
+      summary: Public approved product detail with dual USD/YER display prices
+      security: []
+      responses: { '200': { description: Product detail }, '404': { description: Not approved/found } }
+    patch:
+      summary: Farmer updates own product (substantive edit resets approved product to pending)
+      responses: { '200': { description: Product updated } }
+    delete:
+      summary: Delete product (owner or admin)
+      responses: { '200': { description: Product deleted } }
+  /farmer/products:
+    get:
+      summary: List all products owned by authenticated farmer (including pending/rejected)
+      responses: { '200': { description: Farmer products } }
+  /products/{product}/images:
+    post:
+      summary: Add direct product image (owner farmer; handles primary swap)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProductImageWrite' } } }
+      responses: { '201': { description: Image created } }
+  /products/{product}/images/{image}:
+    delete:
+      summary: Delete direct product image (owner farmer)
+      responses: { '200': { description: Image deleted } }
+
+  # 6. Buyer Cart, Reservation Orders & Reviews
+  /cart:
+    get:
+      summary: Get buyer persistent multi-farmer cart with live USD/YER display totals
+      responses: { '200': { description: Buyer cart } }
+  /cart/items:
+    post:
+      summary: Add product to cart (rejects mixing USD and YER original currencies)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/CartItemWrite' } } }
+      responses: { '201': { description: Item added }, '422': { description: Currency mismatch or invalid stock } }
+    delete:
+      summary: Clear all items from buyer cart
+      responses: { '200': { description: Cart cleared } }
+  /cart/items/{cartItem}:
+    patch:
+      summary: Update cart item scaled quantity
+      responses: { '200': { description: Item updated } }
+    delete:
+      summary: Remove single item from cart
+      responses: { '200': { description: Item removed } }
+  /reservation-orders:
+    get:
+      summary: List reservation orders with snapshotted display totals (buyer own or admin all)
+      responses: { '200': { description: Orders list } }
+    post:
+      summary: Convert buyer cart into single-currency multi-farmer reservation order with snapshotted exchange rate (requires phone if buyer profile has none)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReservationOrderCreate' } } }
+      responses:
+        '201': { description: Reservation order created }
+        '422': { description: Missing/duplicate phone when required, empty cart, mixed currency, or insufficient stock }
+  /reservation-orders/{order}:
+    get:
+      summary: Get single reservation order detail with snapshotted exchange rate
+      responses: { '200': { description: Order detail } }
+  /reservation-orders/from-cart:
+    post:
+      summary: Legacy alias for POST /reservation-orders converting buyer cart into a reservation order
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReservationOrderCreate' } } }
+      responses: { '201': { description: Reservation order created } }
+  /farmer/order-details:
+    get:
+      summary: List incoming reservation order line items isolated to authenticated farmer
+      responses: { '200': { description: Farmer order details } }
+  /order-details/{orderDetail}/status:
+    patch:
+      summary: Transition item_status transactionally with stock update and 7-rule header recomputation
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OrderItemStatusWrite' } } }
+      responses: { '200': { description: Item and order status updated } }
+  /products/{product}/reviews:
+    get:
+      summary: List product reviews (public)
+      security: []
+      responses: { '200': { description: Reviews list } }
+    post:
+      summary: Submit review for product in completed order detail (1 per order per product)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReviewWrite' } } }
+      responses: { '201': { description: Review created } }
+  /products/{product}/reviews/{review}:
+    delete:
+      summary: Delete product review (owner buyer or admin)
+      responses: { '200': { description: Review deleted } }
+
+  # 7. Shared Features
+  /support-tickets:
+    get:
+      summary: List authenticated user support tickets
+      responses: { '200': { description: Tickets list } }
+    post:
+      summary: Create support ticket (Flutter or AgriMarket)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SupportTicketWrite' } } }
+      responses: { '201': { description: Ticket created } }
+  /support-tickets/{ticket}:
+    get:
+      summary: Get ticket detail (owner or admin)
+      responses: { '200': { description: Ticket detail } }
+  /notifications:
+    get:
+      summary: List authenticated user notifications
+      responses: { '200': { description: Notifications list } }
+  /notifications/{notification}/read:
+    patch:
+      summary: Mark notification as read (owner only)
+      responses: { '200': { description: Notification marked read } }
+  /device-tokens:
+    post:
+      summary: Register or refresh FCM device token (android, ios, web)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DeviceTokenWrite' } } }
+      responses: { '200': { description: Token stored } }
+    delete:
+      summary: Deactivate FCM token on logout (is_active = 0)
+      responses: { '200': { description: Token deactivated } }
+
+  # 8. Admin Management & Reports (Admin Role Required)
+  /admin/dashboard/summary:
+    get:
+      summary: Admin KPI summary dashboard
+      responses: { '200': { description: Dashboard summary } }
+  /admin/users:
+    get:
+      summary: Paginated user directory with role, account_status, and search filters
+      responses: { '200': { description: Users page } }
+  /admin/users/{user}:
+    get:
+      summary: Single user details with linked farmer/buyer profile
+      responses: { '200': { description: User detail } }
+  /admin/farmers:
+    get:
+      summary: Paginated farmer directory with search and governorate filters
+      responses: { '200': { description: Farmers page } }
+  /admin/farmers/{farmer}:
+    get:
+      summary: Single farmer details with farms and fields
+      responses: { '200': { description: Farmer detail } }
+  /admin/reports/overview:
+    get:
+      summary: Platform overview report with optional date range filters
+      responses: { '200': { description: Overview metrics } }
+  /admin/reports/products:
+    get:
+      summary: Product moderation & stock report with optional date range and currency filters
+      responses: { '200': { description: Product metrics } }
+  /admin/reports/diagnoses:
+    get:
+      summary: Plant diagnosis aggregation report with optional date range and farm_id filters
+      responses: { '200': { description: Diagnosis metrics } }
+  /admin/reports/devices:
+    get:
+      summary: ESP32 boards, sensors, keys, and reading telemetry report with optional date range
+      responses: { '200': { description: Device metrics } }
+  /admin/devices:
+    get:
+      summary: List ESP32 boards with sensors and keys
+      responses: { '200': { description: Devices list } }
+    post:
+      summary: Register physical ESP32 board
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Esp32DeviceWrite' } } }
+      responses: { '201': { description: Board created } }
+  /admin/devices/{device}/keys:
+    post:
+      summary: Issue board-level ESP32 key (supports overlapping rotation grace period)
+      responses: { '201': { description: Plain key returned once } }
+  /admin/device-keys/{deviceKey}:
+    delete:
+      summary: Revoke ESP32 board key
+      responses: { '200': { description: Key revoked } }
+  /admin/agricultural-rules:
+    post:
+      summary: Create agricultural threshold rule
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AgriculturalRuleWrite' } } }
+      responses: { '201': { description: Rule created } }
+  /admin/agricultural-rules/{rule}:
+    patch:
+      summary: Update agricultural threshold rule
+      responses: { '200': { description: Rule updated } }
+  /admin/references:
+    get:
+      summary: List scientific references (diseases/treatments/general)
+      responses: { '200': { description: References list } }
+    post:
+      summary: Create scientific reference
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReferenceWrite' } } }
+      responses: { '201': { description: Reference created } }
+  /admin/references/{reference}:
+    patch:
+      summary: Update scientific reference
+      responses: { '200': { description: Reference updated } }
+    delete:
+      summary: Delete scientific reference
+      responses: { '200': { description: Reference deleted } }
+  /admin/diseases:
+    post:
+      summary: Create disease entry
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/DiseaseWrite' } } }
+      responses: { '201': { description: Disease created } }
+  /admin/diseases/{disease}:
+    patch:
+      summary: Update disease entry
+      responses: { '200': { description: Disease updated } }
+    delete:
+      summary: Delete disease entry
+      responses: { '200': { description: Disease deleted } }
+  /admin/treatments:
+    get:
+      summary: List treatments with linked diseases
+      responses: { '200': { description: Treatments list } }
+    post:
+      summary: Create treatment and attach disease_ids
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TreatmentWrite' } } }
+      responses: { '201': { description: Treatment created } }
+  /admin/treatments/{treatment}:
+    patch:
+      summary: Update treatment and sync disease_ids
+      responses: { '200': { description: Treatment updated } }
+    delete:
+      summary: Delete treatment
+      responses: { '200': { description: Treatment deleted } }
+  /admin/products/{product}/moderation:
+    patch:
+      summary: Approve, reject, or suspend product (approval sets published_at)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ProductModerationWrite' } } }
+      responses: { '200': { description: Product moderated } }
+  /admin/support-tickets:
+    get:
+      summary: List all support tickets across Flutter and AgriMarket
+      responses: { '200': { description: All support tickets } }
+  /admin/support-tickets/{ticket}/status:
+    patch:
+      summary: Update support ticket status (open, in_progress, resolved, closed)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SupportTicketStatusWrite' } } }
+      responses: { '200': { description: Status updated } }
+  /admin/settings:
+    get:
+      summary: List all system settings
+      responses: { '200': { description: Settings list } }
+    put:
+      summary: Bulk upsert system settings (enforces positive integer validation on exchange rate)
+      responses: { '200': { description: Settings updated } }
+  /admin/settings/exchange-rate:
+    put:
+      summary: Update current USD-to-YER exchange rate scaled x10,000
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ExchangeRateUpdate' } } }
+      responses: { '200': { description: Exchange rate updated } }

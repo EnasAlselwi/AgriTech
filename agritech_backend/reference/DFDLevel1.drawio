@@ -1,0 +1,529 @@
+<mxfile host="Electron" modified="2026-10-13T20:12:51.929Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/22.0.3 Chrome/114.0.5735.289 Electron/25.8.4 Safari/537.36" etag="KIbucPV25DqI71v-RBZ_" version="22.0.3" type="device">
+  <diagram name="Page-1" id="gL0FVFD8aOsMSdlVMWsv">
+    <mxGraphModel dx="2873" dy="629" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="2336" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-6" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;D1&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span&gt;&lt;font color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;المستخدم&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(User)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="562" y="990" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-90" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-7" target="qaMHtfpnS0kmbEd98ob1-15">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-7" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;D2&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;المزرعة&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span&gt;&lt;font color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(Farm)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="562" y="730" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-8" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;D3&amp;nbsp; &amp;nbsp; &amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span&gt;&lt;font color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;المستشعرات&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(Sensors)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="392" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-111" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-52" target="qaMHtfpnS0kmbEd98ob1-21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="220" y="820" />
+              <mxPoint x="-62" y="820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-9" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;&quot;&gt;&lt;font style=&quot;font-size: 14px;&quot;&gt;D4&lt;/font&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;قراءة&amp;nbsp;&lt;/span&gt;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;font-size: 10px;&quot;&gt;&lt;font style=&quot;font-size: 10px;&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;المستشعر&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(SensorReading)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="182" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-10" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;D5&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span&gt;&lt;font color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;المرض&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(Disease)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-28" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-11" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;D6&amp;nbsp; &amp;nbsp; &amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span&gt;&lt;font color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;التشخيص&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: initial;&quot;&gt;(Diagnosis)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-239" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-12" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;D7&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;العلاج&amp;nbsp;&lt;span style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;(Treatment)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;br&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-448" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-13" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;D8&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; المنتج&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&amp;nbsp;&lt;span style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;(Product)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;&lt;br&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-660" y="620" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-14" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 12px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;D10&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 12px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); font-size: 12px;&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;التوصية الزراعية&amp;nbsp;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-828" y="910" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-15" value="1.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="362" y="840" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-16" value="&lt;span style=&quot;border-color: var(--border-color); font-family: quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, &amp;quot;Segoe UI&amp;quot;, Roboto, Oxygen, Ubuntu, Cantarell, &amp;quot;Open Sans&amp;quot;, &amp;quot;Helvetica Neue&amp;quot;, sans-serif; font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;&amp;nbsp;&lt;/font&gt;إدارة&amp;nbsp;&lt;span style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;المستخدمين&lt;br&gt;&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;والمصادقة&lt;/span&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-15">
+          <mxGeometry y="30" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-55" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.427;entryY=0.011;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" target="qaMHtfpnS0kmbEd98ob1-25">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="252" y="922" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="252" y="980" />
+              <mxPoint x="453" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-116" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-17" target="qaMHtfpnS0kmbEd98ob1-8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="317" y="730" />
+              <mxPoint x="492" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-17" value="2.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="212" y="840" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-18" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;&amp;nbsp;&lt;/font&gt;&lt;/font&gt;مراقبة المزارع &lt;br&gt;والحساسات&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-17">
+          <mxGeometry y="30" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-61" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.429;exitY=0;exitDx=0;exitDy=0;entryX=0.424;entryY=1.034;entryDx=0;entryDy=0;entryPerimeter=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-19" target="qaMHtfpnS0kmbEd98ob1-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-19" value="3.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="62" y="840" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-20" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;&amp;nbsp;&lt;/font&gt;&lt;/font&gt;حالات الأمراض&lt;br&gt;&amp;nbsp;&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-19">
+          <mxGeometry y="30" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-102" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.184;exitY=1.012;exitDx=0;exitDy=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-22" target="qaMHtfpnS0kmbEd98ob1-14">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-71" y="950" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-114" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.25;entryDx=0;entryDy=0;fontStyle=1" edge="1" parent="1" target="qaMHtfpnS0kmbEd98ob1-25">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="10" y="923" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="10" y="923" />
+              <mxPoint x="10" y="950" />
+              <mxPoint x="150" y="950" />
+              <mxPoint x="150" y="1080" />
+              <mxPoint x="390" y="1080" />
+              <mxPoint x="390" y="1103" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-21" value="4.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="-98" y="840" width="145" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-22" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-family: Helvetica;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;&amp;nbsp;&lt;/font&gt;&lt;/font&gt;إدارة القواعد&lt;br&gt;&amp;nbsp;&amp;nbsp;&lt;/font&gt;&lt;/span&gt;&amp;nbsp;والتوصيات الزراعية&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-21">
+          <mxGeometry y="30" width="145" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-162" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-23" target="qaMHtfpnS0kmbEd98ob1-157">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-223" y="680" />
+              <mxPoint x="-840" y="680" />
+              <mxPoint x="-840" y="855" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-164" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=0.937;exitY=1.02;exitDx=0;exitDy=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-24" target="qaMHtfpnS0kmbEd98ob1-13">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-120" y="930" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="-120" y="1230" />
+              <mxPoint x="-850" y="1230" />
+              <mxPoint x="-850" y="645" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-166" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-23" target="qaMHtfpnS0kmbEd98ob1-25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-270" y="860" />
+              <mxPoint x="-270" y="1250" />
+              <mxPoint x="492" y="1250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-168" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.86;exitY=0.983;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-24" target="qaMHtfpnS0kmbEd98ob1-27">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-132" y="1260" />
+              <mxPoint x="-448" y="1260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-23" value="5.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="-260" y="840" width="149" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-24" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot;&gt;&amp;nbsp;&lt;/font&gt;&lt;/font&gt;&amp;nbsp;إدارة المنتجات &lt;br&gt;والمبيعات&lt;br&gt;&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-23">
+          <mxGeometry y="30" width="149" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-25" value="&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;المزارع&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;(Farmer)&lt;/font&gt;&lt;/span&gt;" style="html=1;dashed=0;whiteSpace=wrap;fillColor=#60a917;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="402" y="1090" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-26" value="&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;المسؤول&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;(Admin)&lt;/font&gt;&lt;/span&gt;" style="html=1;dashed=0;whiteSpace=wrap;fillColor=#60a917;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="112" y="1090" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-27" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 14px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;المشتري&lt;br&gt;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); font-size: 14px;&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;(Buyer/Guest)&lt;/font&gt;&lt;/span&gt;&lt;/font&gt;" style="html=1;dashed=0;whiteSpace=wrap;fillColor=#60a917;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-448" y="1090" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-28" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;font-size: 14px;&quot;&gt;&lt;span&gt;ESP32&lt;/span&gt;&lt;/span&gt;&lt;/font&gt;" style="html=1;dashed=0;whiteSpace=wrap;fillColor=#60a917;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-103" y="1090" width="120" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-30" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات التسجيل والدخول&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=90;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="422" y="1010" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontStyle=1" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="487" y="1089" as="sourcePoint" />
+            <mxPoint x="487" y="920" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="487" y="1089" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-26">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="475" y="918" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-33" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات الدخول&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="222" y="980" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-36" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المستخدم&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="522" y="830" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-38" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات الحساب&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="532" y="880" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-42" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المزرعة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="447" y="780" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-44" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;&amp;nbsp;بيانات المزرعة المسجلة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="412" y="730" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-46" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;قراءات الحساسات&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-33" y="960" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-48" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المستشعر&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="290" y="690" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-50" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;&amp;nbsp;بيانات المستشعر المسجلة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="277" y="670" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-52" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;القراءات المستلمة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=-90;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="150" y="740" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-54" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المحفوظة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=-90;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="222" y="740" width="110" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-57" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات حالة الحقل&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="222" y="950" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-59" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;صورة ورقة البن وطلب التشخيص&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="182" y="1040" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-62" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;نتيجة حالة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-103" y="730" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-63" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.357;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-11" target="qaMHtfpnS0kmbEd98ob1-19">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-139" y="730" />
+              <mxPoint x="112" y="730" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-64" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;سجلات حالة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-103" y="700" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-66" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات الأمراض&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=90;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="90" y="750" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-67" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-12">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="100" y="840" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-348" y="790" />
+              <mxPoint x="100" y="790" />
+              <mxPoint x="100" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-68" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات العلاجات المناسبة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-239" y="760" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-69" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.737;exitY=1.027;exitDx=0;exitDy=0;entryX=0.117;entryY=-0.013;entryDx=0;entryDy=0;entryPerimeter=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-20" target="qaMHtfpnS0kmbEd98ob1-25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="1040" />
+              <mxPoint x="416" y="1040" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-70" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;نتيجة التشخيص والتوصية العلاجية والجرعة المحددة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="172" y="1010" width="288" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-127" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-73">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-628" y="770" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-355" y="770" />
+              <mxPoint x="-628" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-147" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.867;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-74">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="190" y="1140" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-300" y="1190" />
+              <mxPoint x="190" y="1190" />
+              <mxPoint x="190" y="1142" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-153" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.721;exitY=1.048;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.399;entryY=1.063;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-74" target="qaMHtfpnS0kmbEd98ob1-25">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-440" y="1140" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-320" y="922" />
+              <mxPoint x="-320" y="1200" />
+              <mxPoint x="-460" y="1200" />
+              <mxPoint x="-460" y="1280" />
+              <mxPoint x="450" y="1280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-73" value="6.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="-430" y="840" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-74" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&amp;nbsp;إدارة دعم فني&amp;nbsp;&lt;br&gt;&amp;nbsp;وتذاكر&lt;br&gt;&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-73">
+          <mxGeometry y="30" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-81" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.836;entryY=-0.004;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-15" target="qaMHtfpnS0kmbEd98ob1-6">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="612" y="860" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-83" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontStyle=1" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="280" y="670" as="sourcePoint" />
+            <mxPoint x="290" y="839" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="290" y="670" />
+              <mxPoint x="290" y="839" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-84" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontStyle=1" edge="1" parent="1" target="qaMHtfpnS0kmbEd98ob1-17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="440" y="670" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="440" y="700" />
+              <mxPoint x="260" y="700" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-88" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.557;entryY=1.061;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-25" target="qaMHtfpnS0kmbEd98ob1-20">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="432" y="1070" />
+              <mxPoint x="140" y="1070" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-91" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.189;entryY=1.016;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-15" target="qaMHtfpnS0kmbEd98ob1-7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-92" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.899;exitY=0.005;exitDx=0;exitDy=0;entryX=1.002;entryY=0.738;entryDx=0;entryDy=0;entryPerimeter=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-6" target="qaMHtfpnS0kmbEd98ob1-16">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="742" y="907" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-93" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;D9&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; size=&quot;1&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&amp;nbsp; &amp;nbsp; تذاكر الدعم الفني&lt;/span&gt;&lt;/font&gt;&lt;br&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-828" y="755" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-99" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;قراءات الحساسات&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-80" y="790" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-103" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;font-size: 13px;&quot;&gt;التوصيات الناتجة&lt;/span&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-508" y="920" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-104" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 12px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;D11&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 12px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); font-size: 12px;&quot; color=&quot;#ffffff&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;القواعد الزراعية&amp;nbsp;&lt;/font&gt;&lt;/span&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-828" y="990" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-109" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-17">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="231.6199999999999" y="840" as="sourcePoint" />
+            <mxPoint x="247" y="670" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="247" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-110" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontStyle=1" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="160" y="671" as="sourcePoint" />
+            <mxPoint x="160" y="840" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="160" y="840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-112" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.274;entryY=1.024;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" target="qaMHtfpnS0kmbEd98ob1-22">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-650" y="990" as="sourcePoint" />
+            <mxPoint x="-148" y="923" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-650" y="980" />
+              <mxPoint x="-58" y="980" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-115" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;font-size: 13px;&quot;&gt;التوصيات الزراعية&lt;/span&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-20" y="920" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-134" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.304;exitY=1.039;exitDx=0;exitDy=0;exitPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-119">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="1090" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-552" y="1040" />
+              <mxPoint x="120" y="1040" />
+              <mxPoint x="120" y="1090" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-118" value="7.0" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=30;fillColor=#ffffff;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;swimlaneFillColor=none;strokeWidth=2;strokeColor=#008a00;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="-598" y="840" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-119" value="&lt;span style=&quot;border-color: var(--border-color); font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color);&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;إدارة النظام والتقارير&lt;br&gt;&lt;br&gt;&lt;/font&gt;&lt;/span&gt;" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontStyle=1" vertex="1" parent="qaMHtfpnS0kmbEd98ob1-118">
+          <mxGeometry y="30" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-121" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.137;entryY=1.054;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-28" target="qaMHtfpnS0kmbEd98ob1-18">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-43" y="990" />
+              <mxPoint x="231" y="990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-122" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-23">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-570" y="670" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="-185" y="830" />
+              <mxPoint x="-570" y="830" />
+              <mxPoint x="-570" y="675" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-123" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.687;entryY=-0.029;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-13" target="qaMHtfpnS0kmbEd98ob1-23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-560" y="800" />
+              <mxPoint x="-158" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-124" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المنتجات المسجَّلة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-530" y="770" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-125" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المنتجات المضافة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-530" y="800" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-129" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تسجيل بيانات التذكرة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-530" y="740" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-132" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.39;entryY=1.024;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" target="qaMHtfpnS0kmbEd98ob1-119">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="1090" as="sourcePoint" />
+            <Array as="points">
+              <mxPoint x="130" y="1010" />
+              <mxPoint x="-540" y="1010" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-133" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;طلبات الإدارة والتقارير&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-530" y="980" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-135" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تقارير ونتائج الإدارة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-303" y="1010" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-136" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.451;entryY=1.039;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-6" target="qaMHtfpnS0kmbEd98ob1-119">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-137" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المستخدم&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="490" y="930" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-139" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-7" target="qaMHtfpnS0kmbEd98ob1-119">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="782" y="755" />
+              <mxPoint x="782" y="1160" />
+              <mxPoint x="-580" y="1160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-140" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;بيانات المزارع&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-598" y="1120" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-148" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;عرض التذاكر المفتوحة وبلاغات الأعطال&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-60" y="1160" width="220" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-149" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.78;entryY=1.005;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-25" target="qaMHtfpnS0kmbEd98ob1-74">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="462" y="1220" />
+              <mxPoint x="-313" y="1220" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-150" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تذكرة دعم&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-18" y="1190" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-151" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.729;entryY=-0.009;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-73" target="qaMHtfpnS0kmbEd98ob1-93">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-317" y="710" />
+              <mxPoint x="-682" y="710" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-152" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تحديث حالة التذكرة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-540" y="680" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-157" value="&lt;div style=&quot;text-align: center; font-size: 14px;&quot;&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 14px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;D9&amp;nbsp;&amp;nbsp;&lt;/span&gt;&lt;/font&gt;&lt;font style=&quot;border-color: var(--border-color); background-color: initial; font-size: 14px;&quot; face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; color=&quot;#ffffff&quot;&gt;&lt;span style=&quot;border-color: var(--border-color);&quot;&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp; طلبات الحجز&lt;/span&gt;&lt;/font&gt;&lt;br&gt;&lt;/div&gt;" style="html=1;dashed=0;whiteSpace=wrap;shape=mxgraph.dfd.dataStoreID;align=left;spacingLeft=3;points=[[0,0],[0.5,0],[1,0],[0,0.5],[1,0.5],[0,1],[0.5,1],[1,1]];fillColor=#008a00;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-828" y="830" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-158" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;font-size: 13px;&quot;&gt;القواعد الزراعية&lt;/span&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-303" y="950" width="170" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-160" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.979;entryY=1.006;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-27" target="qaMHtfpnS0kmbEd98ob1-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-161" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;font-size: 13px;&quot;&gt;بيانات طلب الحجز&lt;/span&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-303" y="1080" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-163" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot;&gt;&lt;span style=&quot;font-size: 13px;&quot;&gt;حفظ بيانات الطلب&lt;/span&gt;&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-370" y="680" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-165" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تحديث الكمية المتاحة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1200" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-167" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;إشعار بطلب حجز جديد&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-20" y="1220" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-169" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;تأكيد إستلام الطلب و رقم الحجز&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-448" y="1230" width="180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-171" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.624;entryY=1.029;entryDx=0;entryDy=0;entryPerimeter=0;fontStyle=1" edge="1" parent="1" source="qaMHtfpnS0kmbEd98ob1-26" target="qaMHtfpnS0kmbEd98ob1-74">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="142" y="1080" />
+              <mxPoint x="-336" y="1080" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-172" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;إرسال الدعم الفني ودعم الحالة&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-70" y="1010" width="220" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="qaMHtfpnS0kmbEd98ob1-173" value="&lt;font face=&quot;quote-cjk-patch, Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu, Cantarell, Open Sans, Helvetica Neue, sans-serif&quot; style=&quot;font-size: 13px;&quot;&gt;إشعار بحال التذكرة والرد&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;rotation=0;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="-18" y="1250" width="180" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

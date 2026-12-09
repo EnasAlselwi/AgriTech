@@ -1,0 +1,1485 @@
+﻿
+
+========================================
+FILE: 0001_01_01_000000_create_users_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE users (
+                user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                username TEXT NOT NULL UNIQUE,
+
+                first_name TEXT NOT NULL,
+                last_name TEXT NOT NULL,
+
+                email TEXT COLLATE NOCASE NOT NULL UNIQUE,
+
+                password_hash TEXT NOT NULL,
+
+                phone TEXT NOT NULL UNIQUE,
+
+                role TEXT NOT NULL DEFAULT 'farmer'
+                    CHECK(role IN ('admin', 'farmer', 'buyer')),
+
+                account_status TEXT NOT NULL DEFAULT 'active'
+                    CHECK(account_status IN ('active', 'suspended', 'deactivated')),
+
+                registration_date TEXT NOT NULL DEFAULT (datetime('now')),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+        ");
+
+        Schema::create('password_reset_tokens', function ($table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('sessions', function ($table) {
+            $table->string('id')->primary();
+            $table->unsignedBigInteger('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('users');
+    }
+};
+
+
+========================================
+FILE: 0001_01_01_000001_create_cache_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('cache', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->mediumText('value');
+            $table->bigInteger('expiration')->index();
+        });
+
+        Schema::create('cache_locks', function (Blueprint $table) {
+            $table->string('key')->primary();
+            $table->string('owner');
+            $table->bigInteger('expiration')->index();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('cache');
+        Schema::dropIfExists('cache_locks');
+    }
+};
+
+
+========================================
+FILE: 0001_01_01_000002_create_jobs_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('queue')->index();
+            $table->longText('payload');
+            $table->unsignedSmallInteger('attempts');
+            $table->unsignedInteger('reserved_at')->nullable();
+            $table->unsignedInteger('available_at');
+            $table->unsignedInteger('created_at');
+        });
+
+        Schema::create('job_batches', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->string('name');
+            $table->integer('total_jobs');
+            $table->integer('pending_jobs');
+            $table->integer('failed_jobs');
+            $table->longText('failed_job_ids');
+            $table->mediumText('options')->nullable();
+            $table->integer('cancelled_at')->nullable();
+            $table->integer('created_at');
+            $table->integer('finished_at')->nullable();
+        });
+
+        Schema::create('failed_jobs', function (Blueprint $table) {
+            $table->id();
+            $table->string('uuid')->unique();
+            $table->string('connection');
+            $table->string('queue');
+            $table->longText('payload');
+            $table->longText('exception');
+            $table->timestamp('failed_at')->useCurrent();
+
+            $table->index(['connection', 'queue', 'failed_at']);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('job_batches');
+        Schema::dropIfExists('failed_jobs');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_150155_create_personal_access_tokens_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('personal_access_tokens', function (Blueprint $table) {
+            $table->id();
+            $table->morphs('tokenable');
+            $table->text('name');
+            $table->string('token', 64)->unique();
+            $table->text('abilities')->nullable();
+            $table->timestamp('last_used_at')->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('personal_access_tokens');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_165210_create_farmers_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('farmers', function (Blueprint $table) {
+            $table->id('farmer_id');
+
+            $table->foreignId('user_id')
+                ->unique()
+                ->constrained('users', 'user_id')
+                ->cascadeOnDelete()
+                ->cascadeOnUpdate();
+
+            $table->string('full_name');
+
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('farmers');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_165708_create_farms_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('farms', function (Blueprint $table) {
+            $table->id('farm_id');
+
+            // ط±ط¨ط· ط§ظ„ظ…ط²ط±ط¹ط© ط¨ظ…ظ„ظپ ط§ظ„ظ…ط²ط§ط±ط¹
+            $table->foreignId('farmer_id')
+                ->constrained('farmers', 'farmer_id')
+                ->cascadeOnUpdate()
+                ->restrictOnDelete();
+
+            $table->string('farm_name');
+            $table->string('governorate');
+            $table->string('district');
+
+            $table->text('address')->nullable();
+            $table->string('crop_type')->nullable();
+
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('farms');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_170259_create_fields_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE fields (
+                field_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                farm_id INTEGER NOT NULL,
+
+                field_name TEXT NOT NULL,
+
+                area_value REAL
+                    CHECK(area_value IS NULL OR area_value > 0),
+
+                area_unit TEXT
+                    CHECK(
+                        area_unit IS NULL
+                        OR area_unit IN ('m2', 'hectare', 'acre')
+                    ),
+
+                crop_type TEXT,
+                notes TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                CONSTRAINT uq_field_name_per_farm
+                    UNIQUE(farm_id, field_name),
+
+                CONSTRAINT uq_field_farm_pair
+                    UNIQUE(field_id, farm_id),
+
+                FOREIGN KEY (farm_id)
+                    REFERENCES farms(farm_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('fields');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_171729_create_sensors_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE sensors (
+                sensor_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                farm_id INTEGER NOT NULL,
+
+                field_id INTEGER,
+
+                serial_number TEXT NOT NULL UNIQUE,
+
+                sensor_type TEXT NOT NULL,
+
+                description TEXT,
+
+                unit_of_measure TEXT NOT NULL,
+
+                status TEXT NOT NULL DEFAULT 'active'
+                    CHECK(
+                        status IN (
+                            'active',
+                            'inactive',
+                            'maintenance',
+                            'error'
+                        )
+                    ),
+
+                installation_date TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (farm_id)
+                    REFERENCES farms(farm_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (field_id, farm_id)
+                    REFERENCES fields(field_id, farm_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sensors');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_172215_create_device_keys_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE device_keys (
+                key_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                sensor_id INTEGER NOT NULL,
+
+                key_hash TEXT NOT NULL UNIQUE,
+
+                issued_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                expires_at TEXT,
+
+                revoked INTEGER NOT NULL DEFAULT 0
+                    CHECK(revoked IN (0, 1)),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (sensor_id)
+                    REFERENCES sensors(sensor_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('device_keys');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_172423_create_agricultural_rules_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE agricultural_rules (
+                rule_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                rule_name TEXT NOT NULL,
+
+                metric_type TEXT NOT NULL,
+
+                min_threshold REAL NOT NULL,
+
+                max_threshold REAL NOT NULL,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                CONSTRAINT chk_threshold_order
+                    CHECK(min_threshold <= max_threshold)
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('agricultural_rules');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_174810_create_sensor_readings_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE sensor_readings (
+                reading_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                sensor_id INTEGER NOT NULL,
+
+                rule_id INTEGER,
+
+                temperature REAL,
+
+                air_humidity REAL,
+
+                soil_humidity REAL,
+
+                reading_timestamp TEXT NOT NULL
+                    DEFAULT (datetime('now')),
+
+                sync_status TEXT NOT NULL DEFAULT 'synced'
+                    CHECK(
+                        sync_status IN ('synced', 'pending', 'failed')
+                    ),
+
+                client_event_id TEXT UNIQUE,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (sensor_id)
+                    REFERENCES sensors(sensor_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (rule_id)
+                    REFERENCES agricultural_rules(rule_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('sensor_readings');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_175154_create_agricultural_recommendations_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE agricultural_recommendations (
+                recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                reading_id INTEGER NOT NULL,
+
+                rule_id INTEGER,
+
+                recommendation_text TEXT NOT NULL,
+
+                recommended_at TEXT NOT NULL
+                    DEFAULT (datetime('now')),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (reading_id)
+                    REFERENCES sensor_readings(reading_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (rule_id)
+                    REFERENCES agricultural_rules(rule_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('agricultural_recommendations');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_195159_create_agricultural_references_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE agricultural_references (
+                reference_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                title TEXT NOT NULL,
+
+                publisher TEXT,
+
+                source_url TEXT,
+
+                publication_year INTEGER
+                    CHECK (
+                        publication_year IS NULL
+                        OR publication_year BETWEEN 1900 AND 2200
+                    ),
+
+                reference_type TEXT NOT NULL
+                    CHECK (
+                        reference_type IN (
+                            'disease',
+                            'treatment',
+                            'rule',
+                            'general'
+                        )
+                    ),
+
+                notes TEXT,
+
+                is_active INTEGER NOT NULL DEFAULT 1
+                    CHECK (is_active IN (0, 1)),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('agricultural_references');
+    }
+};
+
+
+========================================
+FILE: 2026_11_28_200000_create_agricultural_rule_recommendations_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE agricultural_rule_recommendations (
+                recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                rule_id INTEGER NOT NULL,
+
+                recommendation_text TEXT NOT NULL,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (rule_id)
+                    REFERENCES agricultural_rules(rule_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('agricultural_rule_recommendations');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_080724_create_diseases_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE diseases (
+                disease_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                name_ar TEXT NOT NULL,
+
+                name_en TEXT,
+
+                scientific_name TEXT,
+
+                description TEXT,
+
+                reference_id INTEGER,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (reference_id)
+                    REFERENCES agricultural_references(reference_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('diseases');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_081310_create_treatments_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE treatments (
+                treatment_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                treatment_name TEXT NOT NULL,
+
+                treatment_type TEXT NOT NULL
+                    CHECK (
+                        treatment_type IN (
+                            'chemical',
+                            'organic',
+                            'biological',
+                            'preventive',
+                            'cultural'
+                        )
+                    ),
+
+                reference_id INTEGER,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (reference_id)
+                    REFERENCES agricultural_references(reference_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('treatments');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_082006_create_disease_treatments_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE disease_treatments (
+                disease_id INTEGER NOT NULL,
+
+                treatment_id INTEGER NOT NULL,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                PRIMARY KEY (disease_id, treatment_id),
+
+                FOREIGN KEY (disease_id)
+                    REFERENCES diseases(disease_id)
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (treatment_id)
+                    REFERENCES treatments(treatment_id)
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('disease_treatments');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_082248_create_disease_case_logs_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE disease_case_logs (
+                case_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                farm_id INTEGER NOT NULL,
+
+                disease_id INTEGER,
+
+                detected_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                confidence_score REAL
+                    CHECK (
+                        confidence_score IS NULL
+                        OR confidence_score BETWEEN 0 AND 1
+                    ),
+
+                image_url TEXT,
+
+                client_event_id TEXT UNIQUE,
+
+                predicted_label TEXT,
+
+                model_version TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (farm_id)
+                    REFERENCES farms(farm_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (disease_id)
+                    REFERENCES diseases(disease_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('disease_case_logs');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_082535_create_products_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE products (
+                product_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                farm_id INTEGER NOT NULL,
+
+                product_name TEXT NOT NULL,
+
+                description TEXT,
+
+                price REAL NOT NULL
+                    CHECK (price >= 0),
+
+                available_quantity REAL NOT NULL DEFAULT 0
+                    CHECK (available_quantity >= 0),
+
+                published_at TEXT,
+
+                publication_status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (
+                        publication_status IN (
+                            'pending',
+                            'approved',
+                            'rejected',
+                            'suspended'
+                        )
+                    ),
+
+                moderation_note TEXT,
+
+                moderated_by INTEGER,
+
+                moderated_at TEXT,
+
+                processing_method TEXT,
+
+                agricultural_region TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (farm_id)
+                    REFERENCES farms(farm_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (moderated_by)
+                    REFERENCES users(user_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('products');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_082916_create_product_varieties_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE product_varieties (
+                variety_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                product_id INTEGER NOT NULL,
+
+                variety_name TEXT NOT NULL,
+
+                variety_description TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                CONSTRAINT uq_variety_product_pair
+                    UNIQUE (variety_id, product_id),
+
+                FOREIGN KEY (product_id)
+                    REFERENCES products(product_id)
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('product_varieties');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_083122_create_product_images_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE product_images (
+                image_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                product_id INTEGER NOT NULL,
+
+                variety_id INTEGER,
+
+                image_url TEXT NOT NULL,
+
+                is_primary INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_primary IN (0, 1)),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (product_id)
+                    REFERENCES products(product_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (variety_id, product_id)
+                    REFERENCES product_varieties(variety_id, product_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+
+        DB::statement("
+            CREATE UNIQUE INDEX uq_product_primary_image
+            ON product_images(product_id)
+            WHERE is_primary = 1
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('product_images');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_083351_create_buyers_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE buyers (
+                buyer_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                user_id INTEGER NOT NULL UNIQUE,
+
+                buyer_name TEXT NOT NULL,
+
+                profile_status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK (
+                        profile_status IN (
+                            'pending',
+                            'active',
+                            'suspended'
+                        )
+                    ),
+
+                preferred_product_id INTEGER,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (user_id)
+                    REFERENCES users(user_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (preferred_product_id)
+                    REFERENCES products(product_id)
+                    ON DELETE SET NULL
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('buyers');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_084402_create_notifications_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE notifications (
+                notification_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                user_id INTEGER NOT NULL,
+
+                title TEXT NOT NULL,
+
+                message TEXT NOT NULL,
+
+                notification_type TEXT NOT NULL
+                    CHECK (
+                        notification_type IN (
+                            'inquiry',
+                            'reservation_order',
+                            'sensor_alert',
+                            'disease_alert',
+                            'system'
+                        )
+                    ),
+
+                read_status TEXT NOT NULL DEFAULT 'unread'
+                    CHECK (
+                        read_status IN ('read', 'unread')
+                    ),
+
+                notification_timestamp TEXT NOT NULL
+                    DEFAULT (datetime('now')),
+
+                reference_id INTEGER,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (user_id)
+                    REFERENCES users(user_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('notifications');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_084632_create_reservation_orders_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // ظ„ط§ ظ†ظ†ط´ط¦ ط¬ط¯ظˆظ„ ط§ظ„ط·ظ„ط¨ط§طھط› ط§ظ„ط§طھظپط§ظ‚ ط§ظ„طھط¬ط§ط±ظٹ ظٹطھظ… ط¹ط¨ط± ظˆط§طھط³ط§ط¨.
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('reservation_orders');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_085034_create_order_details_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        // ظ„ط§ ظ†ظ†ط´ط¦ ط¬ط¯ظˆظ„ طھظپط§طµظٹظ„ ط§ظ„ط·ظ„ط¨ط§طھ.
+        // ط§ظ„ظ…ظ†طھط¬ط§طھ ظˆط§ظ„ظƒظ…ظٹط§طھ طھظڈط­ظپط¸ ظپظٹ cart_items.
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('order_details');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_085259_create_product_reviews_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE product_reviews (
+                review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                product_id INTEGER NOT NULL,
+                buyer_id INTEGER NOT NULL,
+
+                rating_stars INTEGER NOT NULL
+                    CHECK (rating_stars BETWEEN 1 AND 5),
+
+                comment TEXT,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                CONSTRAINT uq_product_buyer_review
+                    UNIQUE (product_id, buyer_id),
+
+                FOREIGN KEY (product_id)
+                    REFERENCES products(product_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (buyer_id)
+                    REFERENCES buyers(buyer_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('product_reviews');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_085535_create_support_tickets_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE support_tickets (
+                ticket_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                user_id INTEGER NOT NULL,
+
+                issue_type TEXT NOT NULL
+                    CHECK (
+                        issue_type IN (
+                            'technical',
+                            'billing',
+                            'sensor',
+                            'farm_management',
+                            'other'
+                        )
+                    ),
+
+                issue_details TEXT NOT NULL,
+
+                ticket_status TEXT NOT NULL DEFAULT 'open'
+                    CHECK (
+                        ticket_status IN (
+                            'open',
+                            'in_progress',
+                            'resolved',
+                            'closed',
+                            'cancelled'
+                        )
+                    ),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (user_id)
+                    REFERENCES users(user_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('support_tickets');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_094136_create_settings_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE settings (
+                setting_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                setting_key TEXT NOT NULL UNIQUE,
+
+                setting_value TEXT,
+
+                value_type TEXT NOT NULL DEFAULT 'string'
+                    CHECK (
+                        value_type IN (
+                            'string',
+                            'number',
+                            'boolean',
+                            'json'
+                        )
+                    ),
+
+                description TEXT,
+
+                is_public INTEGER NOT NULL DEFAULT 0
+                    CHECK (is_public IN (0, 1)),
+
+                updated_by INTEGER,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (updated_by)
+                    REFERENCES users(user_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('settings');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_144106_create_carts_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE carts (
+                cart_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                buyer_id INTEGER NOT NULL UNIQUE,
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                FOREIGN KEY (buyer_id)
+                    REFERENCES buyers(buyer_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('carts');
+    }
+};
+
+
+========================================
+FILE: 2026_11_29_144220_create_cart_items_table.php
+========================================
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::statement("
+            CREATE TABLE cart_items (
+                cart_item_id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+                cart_id INTEGER NOT NULL,
+                product_id INTEGER NOT NULL,
+
+                quantity REAL NOT NULL
+                    CHECK (quantity > 0),
+
+                created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+
+                CONSTRAINT uq_cart_product
+                    UNIQUE (cart_id, product_id),
+
+                FOREIGN KEY (cart_id)
+                    REFERENCES carts(cart_id)
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE,
+
+                FOREIGN KEY (product_id)
+                    REFERENCES products(product_id)
+                    ON DELETE RESTRICT
+                    ON UPDATE CASCADE
+            )
+        ");
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('cart_items');
+    }
+};
