@@ -23,6 +23,10 @@ class DiseaseCaseLog extends Model
         'client_event_id',
         'predicted_label',
         'model_version',
+        'verification_status',
+        'verified_by',
+        'verified_at',
+        'verification_note',
     ];
 
     protected function casts(): array
@@ -30,6 +34,7 @@ class DiseaseCaseLog extends Model
         return [
             'confidence_score' => 'float',
             'detected_at' => 'datetime',
+            'verified_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

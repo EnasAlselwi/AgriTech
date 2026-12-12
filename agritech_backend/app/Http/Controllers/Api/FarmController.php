@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Farm\StoreFarmRequest;
 use App\Http\Requests\Farm\UpdateFarmRequest;
 use App\Models\Farm;
+use App\Services\FarmImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,14 +31,19 @@ class FarmController extends Controller
         ]);
     }
 
-    public function store(StoreFarmRequest $request): JsonResponse
+    public function store(StoreFarmRequest $request, FarmImageService $imageService): JsonResponse
     {
         Gate::authorize('create', Farm::class);
 
         $farmer = $request->user()->farmer()->firstOrFail();
+        $data = collect($request->validated())->except(['image'])->all();
+
+        if ($request->hasFile('image')) {
+            $data['image_url'] = $imageService->storeCompressed($request->file('image'));
+        }
 
         $farm = Farm::query()->create([
-            ...$request->validated(),
+            ...$data,
             'farmer_id' => $farmer->farmer_id,
         ]);
 
@@ -57,11 +63,21 @@ class FarmController extends Controller
         ]);
     }
 
-    public function update(UpdateFarmRequest $request, Farm $farm): JsonResponse
+    public function update(UpdateFarmRequest $request, Farm $farm, FarmImageService $imageService): JsonResponse
     {
         Gate::authorize('update', $farm);
 
-        $farm->fill($request->validated());
+        $data = collect($request->validated())->except(['image', 'remove_image'])->all();
+
+        if ($request->hasFile('image')) {
+            $imageService->deleteByUrl($farm->image_url);
+            $data['image_url'] = $imageService->storeCompressed($request->file('image'));
+        } elseif ($request->boolean('remove_image')) {
+            $imageService->deleteByUrl($farm->image_url);
+            $data['image_url'] = null;
+        }
+
+        $farm->fill($data);
         $farm->save();
 
         return response()->json([
@@ -70,11 +86,13 @@ class FarmController extends Controller
         ]);
     }
 
-    public function destroy(Farm $farm): JsonResponse
+    public function destroy(Farm $farm, FarmImageService $imageService): JsonResponse
     {
         Gate::authorize('delete', $farm);
 
+        $oldImageUrl = $farm->image_url;
         $farm->delete();
+        $imageService->deleteByUrl($oldImageUrl);
 
         return response()->json([
             'success' => true,

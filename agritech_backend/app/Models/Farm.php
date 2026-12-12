@@ -21,7 +21,7 @@ class Farm extends Model
         'governorate',
         'district',
         'address',
-        'crop_type',
+        'image_url',
     ];
 
     protected function casts(): array

@@ -134,6 +134,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/dashboard/summary', [AdminReportController::class, 'dashboardSummary']);
             Route::get('/users', [AdminDirectoryController::class, 'users']);
             Route::get('/users/{user}', [AdminDirectoryController::class, 'showUser']);
+            Route::patch('/users/{user}/status', [AdminDirectoryController::class, 'updateUserStatus']);
             Route::get('/farmers', [AdminDirectoryController::class, 'farmers']);
             Route::get('/farmers/{farmer}', [AdminDirectoryController::class, 'showFarmer']);
 
@@ -144,11 +145,13 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/devices', [Esp32DeviceController::class, 'index']);
             Route::post('/devices', [Esp32DeviceController::class, 'store']);
+            Route::patch('/devices/{device}', [Esp32DeviceController::class, 'update']);
             Route::post('/devices/{device}/keys', [Esp32DeviceController::class, 'issueKey']);
             Route::delete('/device-keys/{deviceKey}', [Esp32DeviceController::class, 'revokeKey']);
 
             Route::post('/agricultural-rules', [AgriculturalRuleController::class, 'store']);
             Route::patch('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'update']);
+            Route::delete('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'destroy']);
 
             Route::get('/references', [AgriculturalReferenceController::class, 'index']);
             Route::post('/references', [AgriculturalReferenceController::class, 'store']);
@@ -164,7 +167,9 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/treatments/{treatment}', [TreatmentController::class, 'update']);
             Route::delete('/treatments/{treatment}', [TreatmentController::class, 'destroy']);
 
+            Route::get('/products', [ProductController::class, 'indexAdmin']);
             Route::patch('/products/{product}/moderation', [ProductController::class, 'moderate']);
+            Route::patch('/diagnoses/{caseLog}/verify', [DiagnosisController::class, 'verify']);
 
             Route::get('/support-tickets', [SupportTicketController::class, 'adminIndex']);
             Route::patch('/support-tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);

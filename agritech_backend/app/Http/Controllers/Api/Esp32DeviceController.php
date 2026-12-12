@@ -9,8 +9,10 @@ use App\Models\DeviceKey;
 use App\Models\Esp32Device;
 use App\Services\Esp32AuthService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class Esp32DeviceController extends Controller
 {
@@ -38,6 +40,24 @@ class Esp32DeviceController extends Controller
             'success' => true,
             'data' => $device,
         ], 201);
+    }
+
+    public function update(Request $request, Esp32Device $device): JsonResponse
+    {
+        Gate::authorize('admin');
+
+        $validated = $request->validate([
+            'device_name' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'status' => ['sometimes', 'string', Rule::in(['active', 'inactive', 'maintenance', 'retired'])],
+        ]);
+
+        $device->fill($validated);
+        $device->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => $device->refresh()->load(['sensors', 'deviceKeys']),
+        ]);
     }
 
     public function issueKey(IssueDeviceKeyRequest $request, Esp32Device $device): JsonResponse

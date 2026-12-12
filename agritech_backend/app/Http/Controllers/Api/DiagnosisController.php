@@ -9,6 +9,7 @@ use App\Models\Farm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class DiagnosisController extends Controller
 {
@@ -69,6 +70,27 @@ class DiagnosisController extends Controller
         return response()->json([
             'success' => true,
             'data' => $caseLog->load(['farm', 'disease.treatments']),
+        ]);
+    }
+
+    public function verify(Request $request, DiseaseCaseLog $caseLog): JsonResponse
+    {
+        Gate::authorize('admin');
+
+        $validated = $request->validate([
+            'verification_status' => ['required', 'string', Rule::in(['pending', 'verified', 'rejected'])],
+            'verification_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $caseLog->verification_status = $validated['verification_status'];
+        $caseLog->verification_note = $validated['verification_note'] ?? $caseLog->verification_note;
+        $caseLog->verified_by = $request->user()->user_id;
+        $caseLog->verified_at = now();
+        $caseLog->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => $caseLog->refresh()->load(['farm', 'disease.treatments']),
         ]);
     }
 

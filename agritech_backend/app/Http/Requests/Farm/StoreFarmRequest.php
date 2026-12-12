@@ -18,7 +18,7 @@ class StoreFarmRequest extends FormRequest
             'governorate' => ['required', 'string', 'max:100'],
             'district' => ['required', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:255'],
-            'crop_type' => ['nullable', 'string', 'max:100'],
+            'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ];
     }
 }

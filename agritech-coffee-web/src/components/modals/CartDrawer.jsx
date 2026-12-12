@@ -1,0 +1,572 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ShoppingBag,
+  X,
+  Trash2,
+  ShieldCheck,
+  Lock,
+  ArrowRight,
+  User,
+  MapPin,
+  AlertCircle,
+  Loader2,
+  FileText,
+} from 'lucide-react';
+import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useSettings } from '../../context/SettingsContext';
+import { mockProducts, mockOrders } from '../../data/mockData';
+import { openWhatsApp } from '../../services/whatsapp';
+import { USE_MOCK_API, ordersApi } from '../../services/api';
+import WhatsAppIcon from '../icons/WhatsAppIcon';
+
+// مكوّن السلة الجانبية المنبثقة مع فرض تسجيل الدخول عند تأكيد الطلب وحفظ المعاملة
+export default function CartDrawer({ onBrowseProducts }) {
+  const {
+    cartItems,
+    isCartOpen,
+    closeCart,
+    updateQuantity,
+    removeFromCart,
+    clearCart,
+    totalPrice,
+    totalCount,
+  } = useCart();
+
+  const { user, openAuthModal } = useAuth();
+  const { t, isEnglish } = useSettings();
+
+  // بيانات استلام الطلب السريعة لربطها برسالة واتساب
+  const [customBuyerName, setCustomBuyerName] = useState('');
+  const defaultBuyerName = user?.name || (isEnglish ? 'Website Guest' : 'زائر عبر الموقع');
+  const resolvedBuyerName = customBuyerName.trim() || defaultBuyerName;
+  const [buyerAddress, setBuyerAddress] = useState(user?.address || user?.city || '');
+  const [orderNotes, setOrderNotes] = useState('');
+
+  // مزامنة العنوان تلقائياً عند توفر بيانات في حساب المستخدم
+  useEffect(() => {
+    if (user?.address || user?.city) {
+      setBuyerAddress(user.address || user.city);
+    }
+  }, [user]);
+
+  // حالة جاري الإرسال وحالة الخطأ للطلب في الوضع الحي
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  // مسح رسالة الخطأ عند إغلاق أو فتح السلة
+  useEffect(() => {
+    if (!isCartOpen) {
+      setSubmitError('');
+    }
+  }, [isCartOpen]);
+
+  // إغلاق السلة الجانبية عند الضغط على زر الهروب
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isCartOpen) {
+        closeCart();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCartOpen, closeCart]);
+
+  // معالجة النقر على زر تصفح المحاصيل مع إغلاق السلة والتمرير لقسم المحاصيل
+  const handleBrowseClick = () => {
+    closeCart();
+    if (onBrowseProducts) {
+      onBrowseProducts();
+    } else {
+      setTimeout(() => {
+        const cropsSection = document.getElementById('coffee-products');
+        if (cropsSection) {
+          cropsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 120);
+    }
+  };
+
+  // دالة تأكيد الطلب مع الربط المباشر بـ Laravel في الوضع الحي
+  const handleCheckoutWhatsApp = async () => {
+    if (cartItems.length === 0 || isSubmitting) return;
+
+    // 1. إذا كان المستخدم غير مسجل، يتم إغلاق السلة وفتح نافذة المصادقة مع رسالة إرشادية وتفادي واتساب تماماً
+    if (!user) {
+      closeCart();
+      openAuthModal(t('auth.orderLoginPrompt'));
+      return;
+    }
+
+    setSubmitError('');
+
+    // 2. في الوضع الحي (!USE_MOCK_API): إرسال الطلب أولاً إلى خادم Laravel مع معالجة الأخطاء
+    if (!USE_MOCK_API) {
+      setIsSubmitting(true);
+      try {
+        const apiItems = cartItems.map((item) => ({
+          product_id: Number(item.product_id || item.id),
+          quantity: Number(item.quantity) || 1,
+        }));
+
+        // تجهيز الملاحظات الاختيارية بما لا يتجاوز 1000 حرف
+        const noteParts = [];
+        if (buyerAddress.trim()) noteParts.push(`العنوان: ${buyerAddress.trim()}`);
+        if (orderNotes.trim()) noteParts.push(`ملاحظات: ${orderNotes.trim()}`);
+        const itemNotes = cartItems.map((i) => i.notes).filter(Boolean);
+        if (itemNotes.length > 0 && !orderNotes.trim()) {
+          noteParts.push(`ملاحظات المحاصيل: ${itemNotes.join(' | ')}`);
+        }
+        const finalNotes = noteParts.length > 0 ? noteParts.join(' - ').slice(0, 1000) : null;
+
+        // استدعاء خدمة إنشاء الطلب وحجب أي أسعار أو معرفات مستخدم
+        const res = await ordersApi.create({
+          type: 'purchase',
+          items: apiItems,
+          notes: finalNotes,
+        });
+
+        const apiOrderData = res?.data || res;
+        const returnedOrderId = apiOrderData?.order_id || apiOrderData?.id;
+        const finalOrderId = returnedOrderId ? `ORD-${returnedOrderId}` : `ORD-2026-${Date.now().toString().slice(-4)}`;
+
+        const confirmedOrder = {
+          id: finalOrderId,
+          order_id: returnedOrderId,
+          type: apiOrderData?.type || 'order',
+          status: apiOrderData?.order_status || 'confirmed',
+          total_price: Number(apiOrderData?.total_price || totalPrice),
+          created_at: apiOrderData?.order_date ? apiOrderData.order_date.split('T')[0] : new Date().toISOString().split('T')[0],
+          items: cartItems.map((item) => {
+            const matched = mockProducts.find((p) => p.id === item.id);
+            const baseName = isEnglish
+              ? (item.name_en || matched?.name_en || item.name)
+              : (item.name || matched?.name);
+
+            const variantText = item.selectedVariant
+              ? ` (${isEnglish ? (item.selectedVariant.label_en || item.selectedVariant.label) : item.selectedVariant.label})`
+              : '';
+
+            return {
+              product_id: item.id,
+              name: `${baseName}${variantText}`,
+              quantity: item.quantity,
+              price: item.price,
+              notes: item.notes || null,
+              selectedVariant: item.selectedVariant,
+            };
+          }),
+        };
+
+        // إشعار سياق لوحة المشتري بتحديث الطلبات الحية
+        window.dispatchEvent(new Event('orders_updated'));
+
+        // تفريغ السلة بالكامل وإغلاق النافذة فور نجاح الطلب
+        clearCart();
+        closeCart();
+
+        // فتح محادثة واتساب موثقة برقم الطلب الحقيقي وبيانات العميل الرسمية
+        openWhatsApp(confirmedOrder, {
+          name: resolvedBuyerName,
+          phone: user?.phone || user?.emailOrPhone || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+          city: buyerAddress.trim() || user?.address || user?.city || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+          isEnglish,
+        });
+      } catch (err) {
+        const errorMsg = err?.message || (isEnglish ? 'Failed to process order. Please check quantity or try again.' : 'تعذر إتمام الطلب في الخادم. يرجى التحقق من توفر الكمية أو إعادة المحاولة.');
+        setSubmitError(errorMsg);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // 3. في الوضع التجريبي (USE_MOCK_API === true): توليد رقم الطلب محلياً وحفظه وتوجيهه لواتساب
+    const newOrderId = `ORD-2026-${Date.now().toString().slice(-4)}`;
+    const newOrder = {
+      id: newOrderId,
+      type: 'order',
+      status: 'confirmed',
+      total_price: totalPrice,
+      created_at: new Date().toISOString().split('T')[0],
+      items: cartItems.map((item) => {
+        const matched = mockProducts.find((p) => p.id === item.id);
+        const baseName = isEnglish
+          ? (item.name_en || matched?.name_en || item.name)
+          : (item.name || matched?.name);
+
+        const variantText = item.selectedVariant
+          ? ` (${isEnglish ? (item.selectedVariant.label_en || item.selectedVariant.label) : item.selectedVariant.label})`
+          : '';
+
+        return {
+          product_id: item.id,
+          name: `${baseName}${variantText}`,
+          quantity: item.quantity,
+          price: item.price,
+          notes: item.notes || null,
+          selectedVariant: item.selectedVariant,
+        };
+      }),
+    };
+
+    // حفظ الطلب الجديد في التخزين المحلي ليظهر فوراً في لوحة حساب المشتري
+    try {
+      const storedOrders = localStorage.getItem('agritech_coffee_orders');
+      const orderList = storedOrders ? JSON.parse(storedOrders) : [...mockOrders];
+      const updatedList = [newOrder, ...orderList];
+      localStorage.setItem('agritech_coffee_orders', JSON.stringify(updatedList));
+      window.dispatchEvent(new Event('orders_updated'));
+    } catch (error) {
+      console.error('فشل في حفظ الطلب في سجل المشتري محلياً:', error);
+    }
+
+    // تفريغ السلة بالكامل وإغلاق النافذة
+    clearCart();
+    closeCart();
+
+    // فتح محادثة واتساب موثقة برقم الطلب واسم المشتري والتفاصيل الرسمية
+    openWhatsApp(newOrder, {
+      name: resolvedBuyerName,
+      phone: user?.phone || user?.emailOrPhone || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+      city: buyerAddress.trim() || user?.address || user?.city || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+      isEnglish,
+    });
+  };
+
+  // احتساب المقابل بالريال اليمني
+  const totalPriceYer = Math.round(totalPrice * 250).toLocaleString();
+
+  return (
+    <AnimatePresence>
+      {isCartOpen && (
+        <div className="fixed inset-0 z-[110] flex">
+          {/* الخلفية الضبابية المعتمة */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={closeCart}
+            className="fixed inset-0 z-[110] bg-black/45 backdrop-blur-sm"
+          />
+
+          {/* لوحة السلة المنزلقة */}
+          <motion.aside
+            initial={{ x: isEnglish ? '100%' : '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: isEnglish ? '100%' : '-100%' }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            aria-label={t('cart.title')}
+            className="relative rtl:mr-auto ltr:ml-auto h-full w-full sm:w-[480px] max-w-full bg-surface shadow-2xl flex flex-col border-r border-surface-container overflow-hidden z-[111] text-start"
+          >
+            {/* 1. رأس السلة الجانبية */}
+            <div className="p-5 border-b border-surface-container bg-surface-container-low flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-[#E9F2E4] text-emerald-900 border border-[#31691D]/20 dark:bg-[#31691D]/30 dark:text-[#7BC662] dark:border-[#7BC662]/25 flex items-center justify-center shadow-sm">
+                  <ShoppingBag className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-headline-sm text-headline-sm text-on-surface font-bold">
+                      {t('cart.title')}
+                    </h2>
+                    <span className="px-2.5 py-0.5 rounded-full bg-primary text-white dark:bg-[#31691D] dark:text-white border border-transparent font-label-sm text-label-sm font-bold shadow-xs">
+                      {totalCount} {totalCount === 1 ? t('cart.cropSingular') : t('cart.cropPlural')}
+                    </span>
+                  </div>
+                  <p className="font-body-sm text-body-sm text-secondary font-medium mt-0.5 flex items-center gap-1">
+                    <ShieldCheck className="w-4 h-4 text-primary" />
+                    <span>{t('cart.subtitle')}</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* زر إغلاق السلة */}
+              <button
+                type="button"
+                onClick={closeCart}
+                aria-label={t('cart.removeItem')}
+                className="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* 2. محتوى قائمة المنتجات أو الحالة الفارغة */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {cartItems.length === 0 ? (
+                /* حالة السلة الفارغة بتصميم أنيق */
+                <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
+                  <div className="w-20 h-20 rounded-3xl bg-surface-container-low flex items-center justify-center text-outline">
+                    <ShoppingBag className="w-10 h-10" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-headline-sm text-on-surface font-bold">
+                      {t('cart.emptyTitle')}
+                    </h3>
+                    <p className="font-body-sm text-xs text-on-surface-variant max-w-xs leading-relaxed">
+                      {t('cart.emptyDesc')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleBrowseClick}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-md font-bold hover:bg-[#204613] transition-all shadow-sm cursor-pointer"
+                  >
+                    <span>{t('cart.browseNow')}</span>
+                    <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {/* قائمة بطاقات المنتجات المضافة مع عرض الخيارات الديناميكية المحددة */}
+                  {cartItems.map((item) => {
+                    const matched = mockProducts.find((p) => p.id === item.id);
+                    const itemKey = item.cartItemId || item.id;
+                    const itemName = isEnglish
+                      ? (item.name_en || matched?.name_en || item.name)
+                      : (item.name || matched?.name);
+                    const itemTotalUsd = (item.price * item.quantity).toFixed(2);
+                    const itemTotalYer = Math.round(item.price * item.quantity * 250).toLocaleString();
+
+                    return (
+                      <div
+                        key={itemKey}
+                        className="flex items-start gap-3.5 p-3.5 bg-surface-container-lowest border border-surface-container rounded-2xl shadow-xs hover:border-primary/30 transition-all text-start"
+                      >
+                        {/* صورة المنتج */}
+                        <img
+                          src={item.image_url || matched?.image_url}
+                          alt={itemName}
+                          className="w-20 h-20 rounded-xl object-cover flex-shrink-0 bg-surface-container-low border border-surface-container"
+                        />
+
+                        {/* معلومات المحصول والخيارات والكمية والتحكم */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between gap-1">
+                            <h4 className="font-headline-sm text-[15px] font-bold text-on-surface leading-tight truncate">
+                              {itemName}
+                            </h4>
+                            {/* زر حذف المنتج من السلة */}
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(itemKey)}
+                              aria-label={t('cart.removeItem')}
+                              className="text-on-surface-variant hover:text-error p-1 rounded-lg hover:bg-error-container/60 transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          {/* تفاصيل الحجم إن وجدت أو الملاحظات أو السطر الفرعي */}
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            {item.selectedVariant && (
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface">
+                                {isEnglish ? (item.selectedVariant.label_en || item.selectedVariant.label) : item.selectedVariant.label}
+                              </span>
+                            )}
+                            {item.notes && (
+                              <span className="text-[11px] text-on-surface-variant truncate max-w-[200px] block">
+                                {item.notes}
+                              </span>
+                            )}
+                            {!item.selectedVariant && !item.notes && (
+                              <span className="font-body-sm text-[12px] text-secondary font-medium truncate block">
+                                {isEnglish
+                                  ? (item.subtitle_en || matched?.subtitle_en || item.subtitle || '')
+                                  : (item.subtitle || matched?.subtitle || '')}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* عداد الكمية والسعر */}
+                          <div className="flex items-center justify-between mt-3 pt-2 border-t border-surface-container">
+                            <div className="flex items-center gap-2 bg-surface-container-low rounded-lg p-1">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(itemKey, item.quantity - 1)}
+                                aria-label="إنقاص الكمية"
+                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="font-label-md text-label-md font-bold px-2 text-on-surface min-w-[20px] text-center">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(itemKey, item.quantity + 1)}
+                                aria-label="زيادة الكمية"
+                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+
+                            <div className="text-end">
+                              <div className="font-headline-sm text-[15px] text-primary font-bold">
+                                ${itemTotalUsd}
+                              </div>
+                              <div className="font-body-sm text-[11px] text-on-surface-variant">
+                                ({itemTotalYer} {t('product.yerUnit')})
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {/* حقول بيانات استلام الطلب السريعة */}
+                  <div className="p-4 rounded-2xl bg-surface-container-lowest border border-surface-container space-y-3.5 shadow-xs text-start">
+                    <div className="flex items-center justify-between border-b border-surface-container pb-2">
+                      <span className="font-headline-sm text-[14px] text-on-surface font-bold flex items-center gap-1.5">
+                        <User className="w-4 h-4 text-primary" />
+                        <span>{t('cart.deliveryInfoTitle')}</span>
+                      </span>
+                      <span className="font-label-sm text-[11px] text-secondary font-medium">
+                        {t('cart.quickFill')}
+                      </span>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="buyer-name"
+                        className="block font-label-md text-xs text-on-surface font-semibold mb-1"
+                      >
+                        {t('cart.buyerNameLabel')}
+                      </label>
+                      <input
+                        id="buyer-name"
+                        type="text"
+                        value={customBuyerName !== '' ? customBuyerName : (user?.name || '')}
+                        onChange={(e) => setCustomBuyerName(e.target.value)}
+                        placeholder={user?.name || t('cart.buyerNamePlaceholder')}
+                        className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md"
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="buyer-address"
+                        className="block font-label-md text-xs text-on-surface font-semibold mb-1 flex items-center gap-1"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-primary" />
+                        <span>{t('cart.buyerAddressLabel')}</span>
+                      </label>
+                      <input
+                        id="buyer-address"
+                        type="text"
+                        value={buyerAddress}
+                        onChange={(e) => setBuyerAddress(e.target.value)}
+                        placeholder={t('cart.buyerAddressPlaceholder')}
+                        className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label
+                          htmlFor="order-notes"
+                          className="block font-label-md text-xs text-on-surface font-semibold flex items-center gap-1"
+                        >
+                          <FileText className="w-3.5 h-3.5 text-primary" />
+                          <span>{isEnglish ? 'Special Notes (Optional)' : 'ملاحظات إضافية على الطلب (اختياري)'}</span>
+                        </label>
+                        <span className="text-[10px] text-on-surface-variant font-mono">
+                          {orderNotes.length}/1000
+                        </span>
+                      </div>
+                      <textarea
+                        id="order-notes"
+                        rows={2}
+                        maxLength={1000}
+                        value={orderNotes}
+                        onChange={(e) => setOrderNotes(e.target.value.slice(0, 1000))}
+                        placeholder={
+                          isEnglish
+                            ? 'Special instructions or delivery notes...'
+                            : 'أي تعليمات خاصة بالتسليم أو الملاحظات...'
+                        }
+                        className="w-full text-sm px-3.5 py-2 rounded-xl border border-outline-variant bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md resize-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* 3. أسفل السلة: الإجماليات وزر المتابعة عبر واتساب بعد التحقق من تسجيل الدخول */}
+            {cartItems.length > 0 && (
+              <div className="p-5 border-t border-surface-container bg-surface-container-low/70 dark:bg-[#141715] dark:border-t dark:border-white/10 space-y-3.5 text-start">
+                <div className="space-y-1.5 px-1">
+                  <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
+                    <span>{t('cart.subtotal')}</span>
+                    <span className="font-bold text-on-surface dark:text-white">${totalPrice.toFixed(2)}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
+                    <span>{t('cart.delivery')}</span>
+                    <span className="text-primary font-bold">{t('cart.freeDelivery')}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-surface-container dark:border-white/10">
+                    <span className="font-headline-sm text-headline-sm text-on-surface dark:text-white font-bold">
+                      {t('cart.total')}
+                    </span>
+                    <div className="text-end">
+                      <div className="font-headline-lg text-headline-lg text-primary font-bold">
+                        ${totalPrice.toFixed(2)}
+                      </div>
+                      <div className="font-body-sm text-body-sm text-secondary font-semibold">
+                        ({totalPriceYer} {t('product.yerUnit')})
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* إشعار خلو المنصة من بوابات الدفع الإلكتروني */}
+                <div className="p-3 rounded-xl bg-surface-container-lowest dark:bg-[#191d1a] border border-primary/20 dark:border-white/10 text-on-surface dark:text-neutral-300 text-[12px] leading-relaxed flex items-start gap-2 shadow-xs">
+                  <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                  <span>
+                    {t('cart.noGatewayNotice')}
+                  </span>
+                </div>
+
+                {/* رسالة الخطأ عند تعذر إتمام الطلب في الوضع الحي */}
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-800 dark:text-red-200 text-xs font-semibold flex items-start gap-2 text-start">
+                    <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                {/* زر تأكيد الطلب مع التحقق الصارم من تسجيل الدخول ومنع النقر المكرر */}
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={handleCheckoutWhatsApp}
+                  className="w-full py-3.5 px-4 rounded-xl bg-primary hover:bg-[#204613] text-white hover:shadow-xl active:scale-[0.98] transform transition-all duration-200 flex items-center justify-center gap-2.5 font-label-lg text-label-lg font-bold shadow-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                  )}
+                  <span>{isSubmitting ? (isEnglish ? 'Submitting order...' : 'جاري تأكيد الطلب...') : t('cart.confirmWhatsApp')}</span>
+                </button>
+
+                <div className="text-center font-label-sm text-xs text-on-surface-variant dark:text-neutral-400 flex items-center justify-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-primary" />
+                  <span>{t('cart.trustBanner')}</span>
+                </div>
+              </div>
+            )}
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

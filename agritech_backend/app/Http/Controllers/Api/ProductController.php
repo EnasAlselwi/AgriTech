@@ -51,6 +51,39 @@ class ProductController extends Controller
         ]);
     }
 
+    public function indexAdmin(Request $request): JsonResponse
+    {
+        Gate::authorize('admin');
+
+        $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
+
+        $query = Product::query()->with(['farm.farmer', 'images']);
+
+        $status = $request->query('publication_status');
+        if (is_string($status) && in_array($status, ['pending', 'approved', 'rejected', 'suspended'], true)) {
+            $query->where('publication_status', $status);
+        }
+
+        $search = $request->query('search');
+        if (is_string($search) && trim($search) !== '') {
+            $term = '%'.trim($search).'%';
+            $query->where(function ($q) use ($term): void {
+                $q->where('product_name', 'like', $term)
+                    ->orWhere('agricultural_region', 'like', $term);
+            });
+        }
+
+        $products = $query
+            ->orderByDesc('product_id')
+            ->get()
+            ->map(fn (Product $p): array => $this->formatProduct($p, $rate));
+
+        return response()->json([
+            'success' => true,
+            'data' => $products,
+        ]);
+    }
+
     public function indexFarmer(Request $request): JsonResponse
     {
         Gate::authorize('farmer');

@@ -76,5 +76,9 @@ class DatabaseSeeder extends Seeder
                 'profile_status' => 'complete',
             ],
         );
+
+        $this->call([
+            BaselineDemoDataSeeder::class,
+        ]);
     }
 }
