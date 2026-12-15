@@ -67,27 +67,56 @@ class AgriTechAuthHeader extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Top Row: Settings Icon on the start side
+                // Top Row: Settings Icon on the start side + Language Toggle on end
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: IconButton(
-                      key: const Key('header_settings_button'),
-                      tooltip: strings.settingsTooltip,
-                      onPressed:
-                          onSettingsTap ??
-                          () => Navigator.of(
-                            context,
-                          ).pushNamed(AppRoutes.generalSettings),
-                      icon: Icon(
-                        Icons.settings_outlined,
-                        size: 24,
-                        color: isDark
-                            ? AppColors.inversePrimary
-                            : AppColors.tertiary,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        key: const Key('header_settings_button'),
+                        tooltip: strings.settingsTooltip,
+                        onPressed:
+                            onSettingsTap ??
+                            () => Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.generalSettings),
+                        icon: Icon(
+                          Icons.settings_outlined,
+                          size: 24,
+                          color: isDark
+                              ? AppColors.inversePrimary
+                              : AppColors.tertiary,
+                        ),
                       ),
-                    ),
+                      TextButton.icon(
+                        key: const Key('header_language_toggle'),
+                        onPressed: () {
+                          final appState = AppStateScope.maybeOf(context);
+                          if (appState != null) {
+                            appState.setLanguageCode(
+                              appState.isArabic ? 'en' : 'ar',
+                            );
+                          }
+                        },
+                        icon: Icon(
+                          Icons.language,
+                          size: 16,
+                          color: isDark
+                              ? AppColors.inversePrimary
+                              : AppColors.tertiary,
+                        ),
+                        label: Text(
+                          strings.isAr ? 'EN' : 'عربي',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: isDark
+                                ? AppColors.inversePrimary
+                                : AppColors.tertiary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 // Centered AgriTech Logo (h-24 = 92px)
@@ -100,7 +129,7 @@ class AgriTechAuthHeader extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
-                    title,
+                    strings.tr(title),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.headlineMd.copyWith(
                       fontSize: 24,
@@ -115,7 +144,7 @@ class AgriTechAuthHeader extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
-                    subtitle,
+                    strings.tr(subtitle),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMd.copyWith(
                       color: isDark
@@ -254,7 +283,7 @@ class AgriTechInternalHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  title,
+                  strings.tr(title),
                   textAlign: TextAlign.center,
                   style: AppTextStyles.headlineLg.copyWith(
                     fontSize: 25,
@@ -266,7 +295,7 @@ class AgriTechInternalHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  subtitle,
+                  strings.tr(subtitle),
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodySm.copyWith(
                     fontSize: 13,

@@ -233,26 +233,50 @@ class SettingsPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _SubSectionTitle(
-                        icon: Icons.cloud_sync_outlined,
-                        title: strings.syncAndConnectionTitle,
-                        textColor: textColor,
-                        isDark: isDark,
+                      Expanded(
+                        child: _SubSectionTitle(
+                          icon: Icons.cloud_sync_outlined,
+                          title: strings.syncAndConnectionTitle,
+                          textColor: textColor,
+                          isDark: isDark,
+                        ),
                       ),
                       TextButton.icon(
                         key: const Key('settings_sync_button'),
-                        onPressed: () {
-                          appState.triggerManualSync();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(strings.syncSuccessToast),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
-                        },
+                        onPressed: appState.syncStatus.isSyncing
+                            ? null
+                            : () async {
+                                if (appState.currentUser != null) {
+                                  final res = await appState.syncPendingNow(
+                                    ignoreBackoff: true,
+                                  );
+                                  if (!context.mounted) return;
+                                  final msg = !res.backendReachable
+                                      ? strings.apiUnreachableLabel
+                                      : (res.authPaused
+                                            ? strings.syncAuthPausedNotice
+                                            : strings.syncSuccessToast);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(msg),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                } else {
+                                  appState.triggerManualSync();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(strings.syncSuccessToast),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                                }
+                              },
                         icon: Icon(Icons.sync, size: 16, color: headingColor),
                         label: Text(
-                          strings.refreshAction,
+                          appState.syncStatus.isSyncing
+                              ? strings.syncingInProgressLabel
+                              : strings.refreshAction,
                           style: AppTextStyles.labelSm.copyWith(
                             color: headingColor,
                             fontWeight: FontWeight.w700,
@@ -271,41 +295,173 @@ class SettingsPage extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                shape: BoxShape.circle,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: (appState.currentUser == null ||
+                                          (!appState.isOfflineRestoredSession &&
+                                              appState.syncStatus.isBackendReachable))
+                                      ? AppColors.primaryContainer
+                                      : const Color(0xFFD97706),
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              strings.connectionStatusLabel,
-                              style: AppTextStyles.bodyMd.copyWith(
-                                color: textColor,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  strings.connectionStatusLabel,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodyMd.copyWith(
+                                    color: textColor,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              strings.connectedToServer,
+                              (appState.currentUser == null ||
+                                      (!appState.isOfflineRestoredSession &&
+                                          appState.syncStatus.isBackendReachable))
+                                  ? strings.connectedToServer
+                                  : strings.offlineModeLabel,
+                              key: const Key('settings_connection_status_text'),
                               style: AppTextStyles.labelMd.copyWith(
                                 color: headingColor,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(width: 6),
-                            Icon(Icons.wifi, size: 16, color: headingColor),
+                            Icon(
+                              (appState.currentUser == null ||
+                                      (!appState.isOfflineRestoredSession &&
+                                          appState.syncStatus.isBackendReachable))
+                                  ? Icons.wifi
+                                  : Icons.cloud_off_outlined,
+                              size: 16,
+                              color: headingColor,
+                            ),
                           ],
                         ),
                       ],
                     ),
                   ),
+                  if (appState.currentUser != null ||
+                      appState.syncStatus.totalUnsynced > 0 ||
+                      appState.syncStatus.syncedCount > 0 ||
+                      appState.syncStatus.authPaused) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      key: const Key('settings_sync_counts_breakdown'),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _SyncCountChip(
+                            key: const Key('settings_sync_pending_count'),
+                            label: strings.isAr
+                                ? 'معلقة: ${appState.syncStatus.pendingCount}'
+                                : 'Pending: ${appState.syncStatus.pendingCount}',
+                            bgColor: const Color(0xFFFEF3C7),
+                            fgColor: const Color(0xFF92400E),
+                          ),
+                          _SyncCountChip(
+                            key: const Key('settings_sync_syncing_count'),
+                            label: strings.isAr
+                                ? 'قيد المزامنة: ${appState.syncStatus.syncingCount}'
+                                : 'Syncing: ${appState.syncStatus.syncingCount}',
+                            bgColor: const Color(0xFFDBEAFE),
+                            fgColor: const Color(0xFF1E40AF),
+                          ),
+                          _SyncCountChip(
+                            key: const Key('settings_sync_synced_count'),
+                            label: strings.isAr
+                                ? 'متزامنة: ${appState.syncStatus.syncedCount}'
+                                : 'Synced: ${appState.syncStatus.syncedCount}',
+                            bgColor: const Color(0xFFDCFCE7),
+                            fgColor: const Color(0xFF166534),
+                          ),
+                          _SyncCountChip(
+                            key: const Key('settings_sync_failed_count'),
+                            label: strings.isAr
+                                ? 'فشلت: ${appState.syncStatus.failedCount}'
+                                : 'Failed: ${appState.syncStatus.failedCount}',
+                            bgColor: AppColors.errorSoftBackground,
+                            fgColor: AppColors.error,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (appState.syncStatus.totalUnsynced > 0 ||
+                      appState.syncStatus.authPaused) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      key: const Key('settings_sync_queue_summary'),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: appState.syncStatus.authPaused
+                            ? AppColors.errorSoftBackground
+                            : const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (appState.syncStatus.pendingCount > 0)
+                            Text(
+                              strings.pendingOperationsLabel(
+                                appState.syncStatus.pendingCount,
+                              ),
+                              style: AppTextStyles.labelMd.copyWith(
+                                color: const Color(0xFF92400E),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          if (appState.syncStatus.syncingCount > 0)
+                            Text(
+                              strings.isAr
+                                  ? 'عمليات قيد الإرسال الآن: ${appState.syncStatus.syncingCount}'
+                                  : 'Operations syncing now: ${appState.syncStatus.syncingCount}',
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: const Color(0xFF1E40AF),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          if (appState.syncStatus.failedCount > 0)
+                            Text(
+                              strings.failedOperationsLabel(
+                                appState.syncStatus.failedCount,
+                              ),
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: AppColors.error,
+                              ),
+                            ),
+                          if (appState.syncStatus.authPaused)
+                            Text(
+                              strings.syncAuthPausedNotice,
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: AppColors.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -316,18 +472,24 @@ class SettingsPage extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Icon(Icons.history, size: 18, color: subColor),
-                            const SizedBox(width: 8),
-                            Text(
-                              strings.lastFieldSyncLabel,
-                              style: AppTextStyles.bodyMd.copyWith(
-                                color: textColor,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(Icons.history, size: 18, color: subColor),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  strings.lastFieldSyncLabel,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.bodyMd.copyWith(
+                                    color: textColor,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -607,15 +769,49 @@ class _SubSectionTitle extends StatelessWidget {
           child: Icon(icon, size: 18, color: AppColors.primaryContainer),
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: AppTextStyles.headlineSm.copyWith(
-            color: textColor,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.headlineSm.copyWith(
+              color: textColor,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SyncCountChip extends StatelessWidget {
+  const _SyncCountChip({
+    super.key,
+    required this.label,
+    required this.bgColor,
+    required this.fgColor,
+  });
+
+  final String label;
+  final Color bgColor;
+  final Color fgColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.labelSm.copyWith(
+          color: fgColor,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }

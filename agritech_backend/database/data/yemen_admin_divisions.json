@@ -1,0 +1,2892 @@
+{
+    "metadata": {
+        "country": "Republic of Yemen",
+        "country_iso2": "YE",
+        "retrieved_at": "2026-12-15",
+        "sources": [
+            {
+                "name": "PCGN Yemen Toponymic Factfile (Updated September 2026)",
+                "url": "https:\/\/assets.publishing.service.gov.uk\/media\/6ab67f40734e2435f202f0e3\/Yemen_Toponymic_Factfile.pdf",
+                "role": "Authoritative verification of 21 governorates, 1 Amanat Al-Asimah (capital municipality), ISO 3166-2 codes, and 333 official districts."
+            },
+            {
+                "name": "Open Admin Data — Yemen Administrative Divisions",
+                "url": "https:\/\/github.com\/open-admin-data\/yemen-administrative-divisions",
+                "license": "CC-BY-4.0",
+                "role": "Machine-readable Admin-1\/Admin-2 P-codes (YE11-YE32, YE1101-YE3202) and bilingual labels; 2 non-official OCHA peri-urban outskirts units (YE1319, YE1324) excluded to reconcile strictly with the 333 official PCGN\/CSO districts."
+            }
+        ],
+        "counts": {
+            "governorates": 21,
+            "amanat_al_asimah": 1,
+            "total_first_level_units": 22,
+            "official_districts": 333
+        }
+    },
+    "admin1_units": [
+        {
+            "pcode": "YE23",
+            "iso_code": "YE-SN",
+            "admin_type": "governorate",
+            "code": "sanaa",
+            "name_ar": "صنعاء",
+            "name_en": "Sana'a",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE11",
+            "iso_code": "YE-IB",
+            "admin_type": "governorate",
+            "code": "ibb",
+            "name_ar": "إب",
+            "name_en": "Ibb",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE20",
+            "iso_code": "YE-DH",
+            "admin_type": "governorate",
+            "code": "dhamar",
+            "name_ar": "ذمار",
+            "name_en": "Dhamar",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE15",
+            "iso_code": "YE-TA",
+            "admin_type": "governorate",
+            "code": "taiz",
+            "name_ar": "تعز",
+            "name_en": "Taiz",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE18",
+            "iso_code": "YE-HU",
+            "admin_type": "governorate",
+            "code": "hodeidah",
+            "name_ar": "الحديدة",
+            "name_en": "Al Hudaydah",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE25",
+            "iso_code": "YE-LA",
+            "admin_type": "governorate",
+            "code": "lahj",
+            "name_ar": "لحج",
+            "name_en": "Lahj",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE13",
+            "iso_code": "YE-SA",
+            "admin_type": "capital_municipality",
+            "code": "amanat_al_asimah",
+            "name_ar": "أمانة العاصمة",
+            "name_en": "Amanat Al-Asimah",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE24",
+            "iso_code": "YE-AD",
+            "admin_type": "governorate",
+            "code": "aden",
+            "name_ar": "عدن",
+            "name_en": "Aden",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE12",
+            "iso_code": "YE-AB",
+            "admin_type": "governorate",
+            "code": "abyan",
+            "name_ar": "أبين",
+            "name_en": "Abyan",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE30",
+            "iso_code": "YE-DA",
+            "admin_type": "governorate",
+            "code": "ad_dali",
+            "name_ar": "الضالع",
+            "name_en": "Ad Dali'",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE14",
+            "iso_code": "YE-BA",
+            "admin_type": "governorate",
+            "code": "al_bayda",
+            "name_ar": "البيضاء",
+            "name_en": "Al Bayda'",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE16",
+            "iso_code": "YE-JA",
+            "admin_type": "governorate",
+            "code": "al_jawf",
+            "name_ar": "الجوف",
+            "name_en": "Al Jawf",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE28",
+            "iso_code": "YE-MR",
+            "admin_type": "governorate",
+            "code": "al_mahrah",
+            "name_ar": "المهرة",
+            "name_en": "Al Mahrah",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE27",
+            "iso_code": "YE-MW",
+            "admin_type": "governorate",
+            "code": "al_mahwit",
+            "name_ar": "المحويت",
+            "name_en": "Al Mahwit",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE29",
+            "iso_code": "YE-AM",
+            "admin_type": "governorate",
+            "code": "amran",
+            "name_ar": "عمران",
+            "name_en": "Amran",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE19",
+            "iso_code": "YE-HD",
+            "admin_type": "governorate",
+            "code": "hadramawt",
+            "name_ar": "حضرموت",
+            "name_en": "Hadramawt",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE17",
+            "iso_code": "YE-HJ",
+            "admin_type": "governorate",
+            "code": "hajjah",
+            "name_ar": "حجة",
+            "name_en": "Hajjah",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE26",
+            "iso_code": "YE-MA",
+            "admin_type": "governorate",
+            "code": "marib",
+            "name_ar": "مأرب",
+            "name_en": "Ma'rib",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE31",
+            "iso_code": "YE-RA",
+            "admin_type": "governorate",
+            "code": "raymah",
+            "name_ar": "ريمة",
+            "name_en": "Raymah",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE22",
+            "iso_code": "YE-SD",
+            "admin_type": "governorate",
+            "code": "sadah",
+            "name_ar": "صعدة",
+            "name_en": "Sa'dah",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE21",
+            "iso_code": "YE-SH",
+            "admin_type": "governorate",
+            "code": "shabwah",
+            "name_ar": "شبوة",
+            "name_en": "Shabwah",
+            "sort_order": 21
+        },
+        {
+            "pcode": "YE32",
+            "iso_code": "YE-SU",
+            "admin_type": "governorate",
+            "code": "socotra",
+            "name_ar": "أرخبيل سقطرى",
+            "name_en": "Socotra Archipelago",
+            "sort_order": 22
+        }
+    ],
+    "districts": [
+        {
+            "pcode": "YE2301",
+            "governorate_pcode": "YE23",
+            "code": "hamdan",
+            "name_ar": "مديرية همدان",
+            "name_en": "Hamdan District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2302",
+            "governorate_pcode": "YE23",
+            "code": "arhab",
+            "name_ar": "مديرية أرحب",
+            "name_en": "Arhab District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2303",
+            "governorate_pcode": "YE23",
+            "code": "nihm",
+            "name_ar": "مديرية نهم",
+            "name_en": "Nihm District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE2304",
+            "governorate_pcode": "YE23",
+            "code": "bani_hushaysh",
+            "name_ar": "مديرية بني حشيش",
+            "name_en": "Bani Hushaysh District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2305",
+            "governorate_pcode": "YE23",
+            "code": "sanhan_wa_bani_bahlul",
+            "name_ar": "مديرية سنحان وبني بهلول",
+            "name_en": "Sanhan wa Bani Bahlul District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE2306",
+            "governorate_pcode": "YE23",
+            "code": "bilad_ar_rus",
+            "name_ar": "مديرية بلاد الروس",
+            "name_en": "Bilad Ar Rus District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2307",
+            "governorate_pcode": "YE23",
+            "code": "bani_matar",
+            "name_ar": "مديرية بني مطر",
+            "name_en": "Bani Matar District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2308",
+            "governorate_pcode": "YE23",
+            "code": "al_haymah_ad_dakhiliyah",
+            "name_ar": "مديرية الحيمة الداخلية",
+            "name_en": "Al Haymah Ad Dakhiliyah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2309",
+            "governorate_pcode": "YE23",
+            "code": "al_haymah_al_kharijiyah",
+            "name_ar": "مديرية الحيمة الخارجية",
+            "name_en": "Al Haymah Al Kharijiyah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2310",
+            "governorate_pcode": "YE23",
+            "code": "manakhah",
+            "name_ar": "مديرية مناخة",
+            "name_en": "Manakhah District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2311",
+            "governorate_pcode": "YE23",
+            "code": "safan",
+            "name_ar": "مديرية صعفان",
+            "name_en": "Sa'fan District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE2312",
+            "governorate_pcode": "YE23",
+            "code": "khawlan",
+            "name_ar": "مديرية خولان",
+            "name_en": "Khawlan District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE2313",
+            "governorate_pcode": "YE23",
+            "code": "attyal",
+            "name_ar": "مديرية الطيال",
+            "name_en": "Attyal District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2314",
+            "governorate_pcode": "YE23",
+            "code": "bani_dhabyan",
+            "name_ar": "مديرية بني ضبيان",
+            "name_en": "Bani Dhabyan District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2315",
+            "governorate_pcode": "YE23",
+            "code": "al_husn",
+            "name_ar": "مديرية الحصن",
+            "name_en": "Al Husn District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2316",
+            "governorate_pcode": "YE23",
+            "code": "jihanah",
+            "name_ar": "مديرية جحانة",
+            "name_en": "Jihanah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1101",
+            "governorate_pcode": "YE11",
+            "code": "al_qafr",
+            "name_ar": "مديرية القفر",
+            "name_en": "Al Qafr District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1102",
+            "governorate_pcode": "YE11",
+            "code": "yarim",
+            "name_ar": "مديرية يريم",
+            "name_en": "Yarim District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1103",
+            "governorate_pcode": "YE11",
+            "code": "ar_radhmah",
+            "name_ar": "مديرية الرضمة",
+            "name_en": "Ar Radhmah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1104",
+            "governorate_pcode": "YE11",
+            "code": "an_nadirah",
+            "name_ar": "مديرية النادرة",
+            "name_en": "An Nadirah District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1105",
+            "governorate_pcode": "YE11",
+            "code": "ash_shair",
+            "name_ar": "مديرية الشعر",
+            "name_en": "Ash Sha'ir District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1106",
+            "governorate_pcode": "YE11",
+            "code": "as_saddah",
+            "name_ar": "مديرية السدة",
+            "name_en": "As Saddah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1107",
+            "governorate_pcode": "YE11",
+            "code": "al_makhadir",
+            "name_ar": "مديرية المخادر",
+            "name_en": "Al Makhadir District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1108",
+            "governorate_pcode": "YE11",
+            "code": "hubaysh",
+            "name_ar": "مديرية حبيش",
+            "name_en": "Hubaysh District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1109",
+            "governorate_pcode": "YE11",
+            "code": "hazm_al_udayn",
+            "name_ar": "مديرية حزم العدين",
+            "name_en": "Hazm Al Udayn District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1110",
+            "governorate_pcode": "YE11",
+            "code": "far_al_udayn",
+            "name_ar": "مديرية فرع العدين",
+            "name_en": "Far Al Udayn District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1111",
+            "governorate_pcode": "YE11",
+            "code": "al_udayn",
+            "name_ar": "مديرية العدين",
+            "name_en": "Al Udayn District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1112",
+            "governorate_pcode": "YE11",
+            "code": "jiblah",
+            "name_ar": "مديرية جبلة",
+            "name_en": "Jiblah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1113",
+            "governorate_pcode": "YE11",
+            "code": "badan",
+            "name_ar": "مديرية بعدان",
+            "name_en": "Ba'dan District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE1114",
+            "governorate_pcode": "YE11",
+            "code": "as_sabrah",
+            "name_ar": "مديرية السبرة",
+            "name_en": "As Sabrah District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1115",
+            "governorate_pcode": "YE11",
+            "code": "as_sayyani",
+            "name_ar": "مديرية السياني",
+            "name_en": "As Sayyani District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1116",
+            "governorate_pcode": "YE11",
+            "code": "dhi_as_sufal",
+            "name_ar": "مديرية ذي السفال",
+            "name_en": "Dhi As Sufal District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1117",
+            "governorate_pcode": "YE11",
+            "code": "mudhaykhirah",
+            "name_ar": "مديرية مذيخرة",
+            "name_en": "Mudhaykhirah District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1118",
+            "governorate_pcode": "YE11",
+            "code": "al_mashannah",
+            "name_ar": "مديرية المشنة",
+            "name_en": "Al Mashannah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1119",
+            "governorate_pcode": "YE11",
+            "code": "al_dhihar",
+            "name_ar": "مديرية الظهار",
+            "name_en": "Al Dhihar District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1120",
+            "governorate_pcode": "YE11",
+            "code": "ibb_district",
+            "name_ar": "مديرية إب",
+            "name_en": "Ibb District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2001",
+            "governorate_pcode": "YE20",
+            "code": "al_hada",
+            "name_ar": "مديرية الحداء",
+            "name_en": "Al Hada District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2002",
+            "governorate_pcode": "YE20",
+            "code": "jahran",
+            "name_ar": "مديرية جهران",
+            "name_en": "Jahran District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2003",
+            "governorate_pcode": "YE20",
+            "code": "jabal_ash_sharq",
+            "name_ar": "مديرية جبل الشرق",
+            "name_en": "Jabal Ash Sharq District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2004",
+            "governorate_pcode": "YE20",
+            "code": "maghrib_ans",
+            "name_ar": "مديرية مغرب عنس",
+            "name_en": "Maghrib Ans District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2005",
+            "governorate_pcode": "YE20",
+            "code": "utmah",
+            "name_ar": "مديرية عتمة",
+            "name_en": "Utmah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2006",
+            "governorate_pcode": "YE20",
+            "code": "wusab_al_ali",
+            "name_ar": "مديرية وصاب العالي",
+            "name_en": "Wusab Al Ali District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2007",
+            "governorate_pcode": "YE20",
+            "code": "wusab_as_safil",
+            "name_ar": "مديرية وصاب السافل",
+            "name_en": "Wusab As Safil District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2008",
+            "governorate_pcode": "YE20",
+            "code": "dhamar_city",
+            "name_ar": "مديرية مدينة ذمار",
+            "name_en": "Dhamar City District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2009",
+            "governorate_pcode": "YE20",
+            "code": "mayfaat_anss",
+            "name_ar": "مديرية ميفعة عنس",
+            "name_en": "Mayfa'at Anss District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2010",
+            "governorate_pcode": "YE20",
+            "code": "anss",
+            "name_ar": "مديرية عنس",
+            "name_en": "Anss District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2011",
+            "governorate_pcode": "YE20",
+            "code": "dawran_anis",
+            "name_ar": "مديرية دوران عنس",
+            "name_en": "Dawran Anis District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2012",
+            "governorate_pcode": "YE20",
+            "code": "al_manar",
+            "name_ar": "مديرية المنار",
+            "name_en": "Al Manar District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1501",
+            "governorate_pcode": "YE15",
+            "code": "mawiyah",
+            "name_ar": "مديرية ماوية",
+            "name_en": "Mawiyah District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1502",
+            "governorate_pcode": "YE15",
+            "code": "sharab_as_salam",
+            "name_ar": "مديرية شرعب السلام",
+            "name_en": "Shar'ab As Salam District",
+            "sort_order": 23
+        },
+        {
+            "pcode": "YE1503",
+            "governorate_pcode": "YE15",
+            "code": "sharab_ar_rawnah",
+            "name_ar": "مديرية شرعب الرونة",
+            "name_en": "Shar'ab Ar Rawnah District",
+            "sort_order": 22
+        },
+        {
+            "pcode": "YE1504",
+            "governorate_pcode": "YE15",
+            "code": "maqbanah",
+            "name_ar": "مديرية مقبنة",
+            "name_en": "Maqbanah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1505",
+            "governorate_pcode": "YE15",
+            "code": "al_makha",
+            "name_ar": "مديرية المخا",
+            "name_en": "Al Makha District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1506",
+            "governorate_pcode": "YE15",
+            "code": "dhubab",
+            "name_ar": "مديرية ذباب",
+            "name_en": "Dhubab District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1507",
+            "governorate_pcode": "YE15",
+            "code": "mawza",
+            "name_ar": "مديرية موزع",
+            "name_en": "Mawza District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE1508",
+            "governorate_pcode": "YE15",
+            "code": "jabal_habashy",
+            "name_ar": "مديرية جبل حبشي",
+            "name_en": "Jabal Habashy District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1509",
+            "governorate_pcode": "YE15",
+            "code": "mashraa_wa_hadnan",
+            "name_ar": "مديرية مشرعة وحدنان",
+            "name_en": "Mashra'a wa Hadnan District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1510",
+            "governorate_pcode": "YE15",
+            "code": "sabir_al_mawadim",
+            "name_ar": "مديرية صبر الموادم",
+            "name_en": "Sabir Al Mawadim District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1511",
+            "governorate_pcode": "YE15",
+            "code": "al_misrakh",
+            "name_ar": "مديرية المسراخ",
+            "name_en": "Al Misrakh District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1512",
+            "governorate_pcode": "YE15",
+            "code": "dimnat_khadir",
+            "name_ar": "مديرية دمنة خدير",
+            "name_en": "Dimnat Khadir District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1513",
+            "governorate_pcode": "YE15",
+            "code": "as_silw",
+            "name_ar": "مديرية الصلو",
+            "name_en": "As Silw District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1514",
+            "governorate_pcode": "YE15",
+            "code": "ash_shamayatayn",
+            "name_ar": "مديرية الشمايتين",
+            "name_en": "Ash Shamayatayn District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1515",
+            "governorate_pcode": "YE15",
+            "code": "al_waziiyah",
+            "name_ar": "مديرية الوازعية",
+            "name_en": "Al Wazi'iyah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1516",
+            "governorate_pcode": "YE15",
+            "code": "hayfan",
+            "name_ar": "مديرية حيفان",
+            "name_en": "Hayfan District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1517",
+            "governorate_pcode": "YE15",
+            "code": "al_mudhaffar",
+            "name_ar": "مديرية المظفر",
+            "name_en": "Al Mudhaffar District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1518",
+            "governorate_pcode": "YE15",
+            "code": "al_qahirah",
+            "name_ar": "مديرية القاهرة",
+            "name_en": "Al Qahirah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1519",
+            "governorate_pcode": "YE15",
+            "code": "salh",
+            "name_ar": "مديرية صالة",
+            "name_en": "Salh District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1520",
+            "governorate_pcode": "YE15",
+            "code": "at_taiziyah",
+            "name_ar": "مديرية التعزية",
+            "name_en": "At Ta'iziyah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1521",
+            "governorate_pcode": "YE15",
+            "code": "al_maafer",
+            "name_ar": "مديرية المعافر",
+            "name_en": "Al Maafer District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1522",
+            "governorate_pcode": "YE15",
+            "code": "al_mawasit",
+            "name_ar": "مديرية المواسط",
+            "name_en": "Al Mawasit District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1523",
+            "governorate_pcode": "YE15",
+            "code": "samea",
+            "name_ar": "مديرية سامع",
+            "name_en": "Same'a District",
+            "sort_order": 21
+        },
+        {
+            "pcode": "YE1801",
+            "governorate_pcode": "YE18",
+            "code": "az_zuhrah",
+            "name_ar": "مديرية الزهرة",
+            "name_en": "Az Zuhrah District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1802",
+            "governorate_pcode": "YE18",
+            "code": "alluheyah",
+            "name_ar": "مديرية اللحية",
+            "name_en": "Alluheyah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1803",
+            "governorate_pcode": "YE18",
+            "code": "kamaran",
+            "name_ar": "مديرية كمران",
+            "name_en": "Kamaran District",
+            "sort_order": 25
+        },
+        {
+            "pcode": "YE1804",
+            "governorate_pcode": "YE18",
+            "code": "as_salif",
+            "name_ar": "مديرية الصليف",
+            "name_en": "As Salif District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1805",
+            "governorate_pcode": "YE18",
+            "code": "al_munirah",
+            "name_ar": "مديرية المنيرة",
+            "name_en": "Al Munirah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1806",
+            "governorate_pcode": "YE18",
+            "code": "al_qanawis",
+            "name_ar": "مديرية القناوص",
+            "name_en": "Al Qanawis District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1807",
+            "governorate_pcode": "YE18",
+            "code": "az_zaydiyah",
+            "name_ar": "مديرية الزيدية",
+            "name_en": "Az Zaydiyah District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1808",
+            "governorate_pcode": "YE18",
+            "code": "al_mighlaf",
+            "name_ar": "مديرية المغلاف",
+            "name_en": "Al Mighlaf District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1809",
+            "governorate_pcode": "YE18",
+            "code": "ad_dahi",
+            "name_ar": "مديرية الضحى",
+            "name_en": "Ad Dahi District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1810",
+            "governorate_pcode": "YE18",
+            "code": "bajil",
+            "name_ar": "مديرية باجل",
+            "name_en": "Bajil District",
+            "sort_order": 21
+        },
+        {
+            "pcode": "YE1811",
+            "governorate_pcode": "YE18",
+            "code": "al_hajjaylah",
+            "name_ar": "مديرية الحجيلة",
+            "name_en": "Al Hajjaylah District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1812",
+            "governorate_pcode": "YE18",
+            "code": "bura",
+            "name_ar": "مديرية برع",
+            "name_en": "Bura District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1813",
+            "governorate_pcode": "YE18",
+            "code": "al_marawiah",
+            "name_ar": "مديرية المراوعة",
+            "name_en": "Al Marawi'ah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1814",
+            "governorate_pcode": "YE18",
+            "code": "ad_durayhimi",
+            "name_ar": "مديرية الدريهمي",
+            "name_en": "Ad Durayhimi District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1815",
+            "governorate_pcode": "YE18",
+            "code": "as_sukhnah",
+            "name_ar": "مديرية السخنة",
+            "name_en": "As Sukhnah District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1816",
+            "governorate_pcode": "YE18",
+            "code": "al_mansuriyah",
+            "name_ar": "مديرية المنصورية",
+            "name_en": "Al Mansuriyah District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1817",
+            "governorate_pcode": "YE18",
+            "code": "bayt_al_faqih",
+            "name_ar": "مديرية بيت الفقيه",
+            "name_en": "Bayt Al Faqih District",
+            "sort_order": 22
+        },
+        {
+            "pcode": "YE1818",
+            "governorate_pcode": "YE18",
+            "code": "jabal_ras",
+            "name_ar": "مديرية جبل راس",
+            "name_en": "Jabal Ra's District",
+            "sort_order": 24
+        },
+        {
+            "pcode": "YE1819",
+            "governorate_pcode": "YE18",
+            "code": "hays",
+            "name_ar": "مديرية حيس",
+            "name_en": "Hays District",
+            "sort_order": 23
+        },
+        {
+            "pcode": "YE1820",
+            "governorate_pcode": "YE18",
+            "code": "al_khawkhah",
+            "name_ar": "مديرية الخوخة",
+            "name_en": "Al Khawkhah District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1821",
+            "governorate_pcode": "YE18",
+            "code": "al_hawak",
+            "name_ar": "مديرية الحوك",
+            "name_en": "Al Hawak District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1822",
+            "governorate_pcode": "YE18",
+            "code": "al_mina",
+            "name_ar": "مديرية الميناء",
+            "name_en": "Al Mina District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1823",
+            "governorate_pcode": "YE18",
+            "code": "al_hali",
+            "name_ar": "مديرية الحالي",
+            "name_en": "Al Hali District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1824",
+            "governorate_pcode": "YE18",
+            "code": "zabid",
+            "name_ar": "مديرية زبيد",
+            "name_en": "Zabid District",
+            "sort_order": 26
+        },
+        {
+            "pcode": "YE1825",
+            "governorate_pcode": "YE18",
+            "code": "al_garrahi",
+            "name_ar": "مديرية الجراحي",
+            "name_en": "Al Garrahi District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1826",
+            "governorate_pcode": "YE18",
+            "code": "at_tuhayta",
+            "name_ar": "مديرية التحيتا",
+            "name_en": "At Tuhayta District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE2501",
+            "governorate_pcode": "YE25",
+            "code": "al_had",
+            "name_ar": "مديرية الحد",
+            "name_en": "Al Had District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2502",
+            "governorate_pcode": "YE25",
+            "code": "yafa",
+            "name_ar": "مديرية يافع",
+            "name_en": "Yafi' District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2503",
+            "governorate_pcode": "YE25",
+            "code": "al_maflahi",
+            "name_ar": "مديرية المفلحي",
+            "name_en": "Al Maflahi District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2504",
+            "governorate_pcode": "YE25",
+            "code": "yahr",
+            "name_ar": "مديرية يهر",
+            "name_en": "Yahr District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2505",
+            "governorate_pcode": "YE25",
+            "code": "habil_jabr",
+            "name_ar": "مديرية حبيل جبر",
+            "name_en": "Habil Jabr District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2506",
+            "governorate_pcode": "YE25",
+            "code": "halmin",
+            "name_ar": "مديرية حالمين",
+            "name_en": "Halmin District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2507",
+            "governorate_pcode": "YE25",
+            "code": "radfan",
+            "name_ar": "مديرية ردفان",
+            "name_en": "Radfan District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2508",
+            "governorate_pcode": "YE25",
+            "code": "al_malah",
+            "name_ar": "مديرية الملاح",
+            "name_en": "Al Malah District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2509",
+            "governorate_pcode": "YE25",
+            "code": "al_musaymir",
+            "name_ar": "مديرية المسيمير",
+            "name_en": "Al Musaymir District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2510",
+            "governorate_pcode": "YE25",
+            "code": "al_qubaytah",
+            "name_ar": "مديرية القبيطة",
+            "name_en": "Al Qubaytah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2511",
+            "governorate_pcode": "YE25",
+            "code": "tur_al_bahah",
+            "name_ar": "مديرية طور الباحة",
+            "name_en": "Tur Al Bahah District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2512",
+            "governorate_pcode": "YE25",
+            "code": "al_maqatirah",
+            "name_ar": "مديرية المقاطرة",
+            "name_en": "Al Maqatirah District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2513",
+            "governorate_pcode": "YE25",
+            "code": "al_madaribah_wa_al_arah",
+            "name_ar": "مديرية المضاربة والعارة",
+            "name_en": "Al Madaribah Wa Al Arah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE2514",
+            "governorate_pcode": "YE25",
+            "code": "al_hawtah",
+            "name_ar": "مديرية الحوطة",
+            "name_en": "Al Hawtah District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE2515",
+            "governorate_pcode": "YE25",
+            "code": "taban",
+            "name_ar": "مديرية تبن",
+            "name_en": "Taban District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1301",
+            "governorate_pcode": "YE13",
+            "code": "old_city",
+            "name_ar": "مديرية صنعاء القديمة",
+            "name_en": "Old City District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1302",
+            "governorate_pcode": "YE13",
+            "code": "shu_ub",
+            "name_ar": "مديرية شعوب",
+            "name_en": "Shu'ub District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1303",
+            "governorate_pcode": "YE13",
+            "code": "azaal",
+            "name_ar": "مديرية آزال",
+            "name_en": "Azal District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1304",
+            "governorate_pcode": "YE13",
+            "code": "as_safiyah",
+            "name_ar": "مديرية الصافية",
+            "name_en": "As Safiyah District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1305",
+            "governorate_pcode": "YE13",
+            "code": "as_sab_in",
+            "name_ar": "مديرية السبعين",
+            "name_en": "As Sab'in District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1306",
+            "governorate_pcode": "YE13",
+            "code": "al_wehdah",
+            "name_ar": "مديرية الوحدة",
+            "name_en": "Al Wahdah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1307",
+            "governorate_pcode": "YE13",
+            "code": "at_tahrir",
+            "name_ar": "مديرية التحرير",
+            "name_en": "At Tahrir District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1308",
+            "governorate_pcode": "YE13",
+            "code": "ma_in",
+            "name_ar": "مديرية معين",
+            "name_en": "Ma'in District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1309",
+            "governorate_pcode": "YE13",
+            "code": "ath_thawrah",
+            "name_ar": "مديرية الثورة",
+            "name_en": "Ath Thawrah District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1310",
+            "governorate_pcode": "YE13",
+            "code": "bani_al_harith",
+            "name_ar": "مديرية بني الحارث",
+            "name_en": "Bani Al Harith District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2401",
+            "governorate_pcode": "YE24",
+            "code": "dar_sa_d",
+            "name_ar": "مديرية دار سعد",
+            "name_en": "Dar Sa'd District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2402",
+            "governorate_pcode": "YE24",
+            "code": "ash_shaykh_othman",
+            "name_ar": "مديرية الشيخ عثمان",
+            "name_en": "Ash Shaykh Othman District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2403",
+            "governorate_pcode": "YE24",
+            "code": "al_mansurah",
+            "name_ar": "مديرية المنصوره",
+            "name_en": "Al Mansurah District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2404",
+            "governorate_pcode": "YE24",
+            "code": "al_burayqah",
+            "name_ar": "مديرية البريقه",
+            "name_en": "Al Burayqah District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2405",
+            "governorate_pcode": "YE24",
+            "code": "at_tawahi",
+            "name_ar": "مديرية التواهي",
+            "name_en": "At Tawahi District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2406",
+            "governorate_pcode": "YE24",
+            "code": "al_mu_alla",
+            "name_ar": "مديرية المعلا",
+            "name_en": "Al Mu'alla District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2407",
+            "governorate_pcode": "YE24",
+            "code": "kritar_sirah",
+            "name_ar": "مديرية صيره",
+            "name_en": "Kritar - Sirah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2408",
+            "governorate_pcode": "YE24",
+            "code": "khur_maksar",
+            "name_ar": "مديرية خور مكسر",
+            "name_en": "Khur Maksar District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1201",
+            "governorate_pcode": "YE12",
+            "code": "al_mahfad",
+            "name_ar": "مديرية المحفد",
+            "name_en": "Al Mahfad District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1202",
+            "governorate_pcode": "YE12",
+            "code": "mudiyah",
+            "name_ar": "مديرية موديه",
+            "name_en": "Mudiyah District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1203",
+            "governorate_pcode": "YE12",
+            "code": "jayshan",
+            "name_ar": "مديرية جيشان",
+            "name_en": "Jayshan District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1204",
+            "governorate_pcode": "YE12",
+            "code": "lawdar",
+            "name_ar": "مديرية لودر",
+            "name_en": "Lawdar District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1205",
+            "governorate_pcode": "YE12",
+            "code": "sibah",
+            "name_ar": "مديرية سباح",
+            "name_en": "Sibah District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1206",
+            "governorate_pcode": "YE12",
+            "code": "rassd",
+            "name_ar": "مديرية رصد",
+            "name_en": "Rassd District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1207",
+            "governorate_pcode": "YE12",
+            "code": "sarar",
+            "name_ar": "مديرية سرار",
+            "name_en": "Sarar District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1208",
+            "governorate_pcode": "YE12",
+            "code": "al_wadi",
+            "name_ar": "مديرية الوضيع",
+            "name_en": "Al Wadi' District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1209",
+            "governorate_pcode": "YE12",
+            "code": "ahwar",
+            "name_ar": "مديرية احور",
+            "name_en": "Ahwar District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1210",
+            "governorate_pcode": "YE12",
+            "code": "zinjibar",
+            "name_ar": "مديرية زنجبار",
+            "name_en": "Zinjibar District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1211",
+            "governorate_pcode": "YE12",
+            "code": "khanfar",
+            "name_ar": "مديرية خنفر",
+            "name_en": "Khanfar District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE3001",
+            "governorate_pcode": "YE30",
+            "code": "juban",
+            "name_ar": "مديرية جبن",
+            "name_en": "Juban District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE3002",
+            "governorate_pcode": "YE30",
+            "code": "damt",
+            "name_ar": "مديرية دمت",
+            "name_en": "Damt District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE3003",
+            "governorate_pcode": "YE30",
+            "code": "qa_tabah",
+            "name_ar": "مديرية قعطبه",
+            "name_en": "Qa'tabah District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE3004",
+            "governorate_pcode": "YE30",
+            "code": "ash_shu_ayb",
+            "name_ar": "مديرية الشعيب",
+            "name_en": "Ash Shu'ayb District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE3005",
+            "governorate_pcode": "YE30",
+            "code": "al_hasayn",
+            "name_ar": "مديرية الحصين",
+            "name_en": "Al Hasayn District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE3006",
+            "governorate_pcode": "YE30",
+            "code": "ad_dali",
+            "name_ar": "مديرية الضالع",
+            "name_en": "Ad Dali' District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE3007",
+            "governorate_pcode": "YE30",
+            "code": "jahaf",
+            "name_ar": "مديرية جحاف",
+            "name_en": "Jahaf District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE3008",
+            "governorate_pcode": "YE30",
+            "code": "al_azariq",
+            "name_ar": "مديرية الازارق",
+            "name_en": "Al Azariq District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE3009",
+            "governorate_pcode": "YE30",
+            "code": "al_husha",
+            "name_ar": "مديرية الحشاء",
+            "name_en": "Al Husha District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1401",
+            "governorate_pcode": "YE14",
+            "code": "nu_man",
+            "name_ar": "مديرية نعمان",
+            "name_en": "Nu'man District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1402",
+            "governorate_pcode": "YE14",
+            "code": "nati",
+            "name_ar": "مديرية ناطع",
+            "name_en": "Nati' District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1403",
+            "governorate_pcode": "YE14",
+            "code": "maswarah",
+            "name_ar": "مديرية مسوره",
+            "name_en": "Maswarah District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1404",
+            "governorate_pcode": "YE14",
+            "code": "as_sawma_ah",
+            "name_ar": "مديرية الصومعه",
+            "name_en": "As Sawma'ah District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1405",
+            "governorate_pcode": "YE14",
+            "code": "az_zahir",
+            "name_ar": "مديرية الزاهر",
+            "name_en": "Az Zahir District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1406",
+            "governorate_pcode": "YE14",
+            "code": "dhi_na_im",
+            "name_ar": "مديرية ذي ناعم",
+            "name_en": "Dhi Na'im District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1407",
+            "governorate_pcode": "YE14",
+            "code": "at_taffah",
+            "name_ar": "مديرية الطفه",
+            "name_en": "At Taffah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1408",
+            "governorate_pcode": "YE14",
+            "code": "mukayras",
+            "name_ar": "مديرية مكيراس",
+            "name_en": "Mukayras District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1409",
+            "governorate_pcode": "YE14",
+            "code": "al_bayda_city",
+            "name_ar": "مديرية مدينة البيضاء",
+            "name_en": "Al Bayda City District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1410",
+            "governorate_pcode": "YE14",
+            "code": "al_bayda",
+            "name_ar": "مديرية البيضاء",
+            "name_en": "Al Bayda District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1411",
+            "governorate_pcode": "YE14",
+            "code": "as_sawadiyah",
+            "name_ar": "مديرية السواديه",
+            "name_en": "As Sawadiyah District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1412",
+            "governorate_pcode": "YE14",
+            "code": "radman",
+            "name_ar": "مديرية ردمان",
+            "name_en": "Radman District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1413",
+            "governorate_pcode": "YE14",
+            "code": "rada",
+            "name_ar": "مديرية رداع",
+            "name_en": "Rada' District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1414",
+            "governorate_pcode": "YE14",
+            "code": "al_quraishyah",
+            "name_ar": "مديرية القريشيه",
+            "name_en": "Al Quraishyah District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1415",
+            "governorate_pcode": "YE14",
+            "code": "wald_rabi",
+            "name_ar": "مديرية ولدربيع",
+            "name_en": "Wald Rabi' District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1416",
+            "governorate_pcode": "YE14",
+            "code": "al_arsh",
+            "name_ar": "مديرية العرش",
+            "name_en": "Al Arsh District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1417",
+            "governorate_pcode": "YE14",
+            "code": "sabah",
+            "name_ar": "مديرية صباح",
+            "name_en": "Sabah District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1418",
+            "governorate_pcode": "YE14",
+            "code": "ar_ryashyyah",
+            "name_ar": "مديرية الرياشيه",
+            "name_en": "Ar Ryashyyah District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE1419",
+            "governorate_pcode": "YE14",
+            "code": "ash_sharyah",
+            "name_ar": "مديرية الشريه",
+            "name_en": "Ash Sharyah District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1420",
+            "governorate_pcode": "YE14",
+            "code": "al_malajim",
+            "name_ar": "مديرية الملاجم",
+            "name_en": "Al Malajim District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1601",
+            "governorate_pcode": "YE16",
+            "code": "khab_wa_ash_sha_f",
+            "name_ar": "مديرية خب و الشعف",
+            "name_en": "Khab wa Ash Sha'f District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1602",
+            "governorate_pcode": "YE16",
+            "code": "al_humaydat",
+            "name_ar": "مديرية الحميدات",
+            "name_en": "Al Humaydat District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1603",
+            "governorate_pcode": "YE16",
+            "code": "al_matammah",
+            "name_ar": "مديرية المطمه",
+            "name_en": "Al Matammah District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1604",
+            "governorate_pcode": "YE16",
+            "code": "az_zahir_ye1604",
+            "name_ar": "مديرية الزاهر",
+            "name_en": "Az Zahir District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1605",
+            "governorate_pcode": "YE16",
+            "code": "al_hazm",
+            "name_ar": "مديرية الحزم",
+            "name_en": "Al Hazm District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1606",
+            "governorate_pcode": "YE16",
+            "code": "al_mutun",
+            "name_ar": "مديرية المتون",
+            "name_en": "Al Mutun District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1607",
+            "governorate_pcode": "YE16",
+            "code": "al_maslub",
+            "name_ar": "مديرية المصلوب",
+            "name_en": "Al Maslub District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1608",
+            "governorate_pcode": "YE16",
+            "code": "al_ghayl",
+            "name_ar": "مديرية الغيل",
+            "name_en": "Al Ghayl District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1609",
+            "governorate_pcode": "YE16",
+            "code": "al_khalaq",
+            "name_ar": "مديرية الخلق",
+            "name_en": "Al Khalaq District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1610",
+            "governorate_pcode": "YE16",
+            "code": "barat_al_anan",
+            "name_ar": "مديرية برط العنان",
+            "name_en": "Barat Al Anan District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1611",
+            "governorate_pcode": "YE16",
+            "code": "rajuzah",
+            "name_ar": "مديرية رجوزه",
+            "name_en": "Rajuzah District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1612",
+            "governorate_pcode": "YE16",
+            "code": "kharab_al_marashi",
+            "name_ar": "مديرية خراب المراشى",
+            "name_en": "Kharab Al Marashi District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2801",
+            "governorate_pcode": "YE28",
+            "code": "shahin",
+            "name_ar": "مديرية شحن",
+            "name_en": "Shahin District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2802",
+            "governorate_pcode": "YE28",
+            "code": "hat",
+            "name_ar": "مديرية حات",
+            "name_en": "Hat District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2803",
+            "governorate_pcode": "YE28",
+            "code": "hawf",
+            "name_ar": "مديرية حوف",
+            "name_en": "Hawf District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2804",
+            "governorate_pcode": "YE28",
+            "code": "al_ghaydhah",
+            "name_ar": "مديرية الغيظه",
+            "name_en": "Al Ghaydhah District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2805",
+            "governorate_pcode": "YE28",
+            "code": "man_ar",
+            "name_ar": "مديرية منعر",
+            "name_en": "Man'ar District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2806",
+            "governorate_pcode": "YE28",
+            "code": "al_masilah",
+            "name_ar": "مديرية المسيله",
+            "name_en": "Al Masilah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2807",
+            "governorate_pcode": "YE28",
+            "code": "sayhut",
+            "name_ar": "مديرية سيحوت",
+            "name_en": "Sayhut District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2808",
+            "governorate_pcode": "YE28",
+            "code": "qishn",
+            "name_ar": "مديرية قشن",
+            "name_en": "Qishn District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2809",
+            "governorate_pcode": "YE28",
+            "code": "haswin",
+            "name_ar": "مديرية حصوين",
+            "name_en": "Haswin District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2701",
+            "governorate_pcode": "YE27",
+            "code": "shibam_kawkaban",
+            "name_ar": "مديرية شبام كوكبان",
+            "name_en": "Shibam Kawkaban District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2702",
+            "governorate_pcode": "YE27",
+            "code": "at_tawilah",
+            "name_ar": "مديرية الطويله",
+            "name_en": "At Tawilah District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2703",
+            "governorate_pcode": "YE27",
+            "code": "ar_rujum",
+            "name_ar": "مديرية الرجم",
+            "name_en": "Ar Rujum District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2704",
+            "governorate_pcode": "YE27",
+            "code": "al_khabt",
+            "name_ar": "مديرية الخبت",
+            "name_en": "Al Khabt District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2705",
+            "governorate_pcode": "YE27",
+            "code": "melhan",
+            "name_ar": "مديرية ملحان",
+            "name_en": "Melhan District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2706",
+            "governorate_pcode": "YE27",
+            "code": "hufash",
+            "name_ar": "مديرية حفاش",
+            "name_en": "Hufash District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2707",
+            "governorate_pcode": "YE27",
+            "code": "bani_sa_d",
+            "name_ar": "مديرية بني سعد",
+            "name_en": "Bani Sa'd District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2708",
+            "governorate_pcode": "YE27",
+            "code": "al_mahwit_city",
+            "name_ar": "مديرية مدينة المحويت",
+            "name_en": "Al Mahwit City District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2709",
+            "governorate_pcode": "YE27",
+            "code": "al_mahwit",
+            "name_ar": "مديرية المحويت",
+            "name_en": "Al Mahwit District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2901",
+            "governorate_pcode": "YE29",
+            "code": "harf_sufyan",
+            "name_ar": "مديرية حرف سفيان",
+            "name_en": "Harf Sufyan District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2902",
+            "governorate_pcode": "YE29",
+            "code": "huth",
+            "name_ar": "مديرية حوث",
+            "name_en": "Huth District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2903",
+            "governorate_pcode": "YE29",
+            "code": "al_ashah",
+            "name_ar": "مديرية العشه",
+            "name_en": "Al Ashah District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2904",
+            "governorate_pcode": "YE29",
+            "code": "qaflat_odhar",
+            "name_ar": "مديرية قفلة عذر",
+            "name_en": "Qaflat Odhar District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2905",
+            "governorate_pcode": "YE29",
+            "code": "shaharah",
+            "name_ar": "مديرية شهاره",
+            "name_en": "Shaharah District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2906",
+            "governorate_pcode": "YE29",
+            "code": "al_madan",
+            "name_ar": "مديرية المدان",
+            "name_en": "Al Madan District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2907",
+            "governorate_pcode": "YE29",
+            "code": "suwayr",
+            "name_ar": "مديرية صوير",
+            "name_en": "Suwayr District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2908",
+            "governorate_pcode": "YE29",
+            "code": "dhulaymat_habur",
+            "name_ar": "مديرية ظليمة حبور",
+            "name_en": "Dhulaymat Habur District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2909",
+            "governorate_pcode": "YE29",
+            "code": "dhibain",
+            "name_ar": "مديرية ذيبين",
+            "name_en": "Dhibain District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2910",
+            "governorate_pcode": "YE29",
+            "code": "kharif",
+            "name_ar": "مديرية خارف",
+            "name_en": "Kharif District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2911",
+            "governorate_pcode": "YE29",
+            "code": "raydah",
+            "name_ar": "مديرية ريده",
+            "name_en": "Raydah District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2912",
+            "governorate_pcode": "YE29",
+            "code": "jabal_eyal_yazid",
+            "name_ar": "مديرية جبل عيال يزيد",
+            "name_en": "Jabal Eyal Yazid District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2913",
+            "governorate_pcode": "YE29",
+            "code": "as_sudah",
+            "name_ar": "مديرية السوده",
+            "name_en": "As Sudah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE2914",
+            "governorate_pcode": "YE29",
+            "code": "as_sawd",
+            "name_ar": "مديرية السود",
+            "name_en": "As Sawd District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE2915",
+            "governorate_pcode": "YE29",
+            "code": "amran",
+            "name_ar": "مديرية عمران",
+            "name_en": "Amran District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE2916",
+            "governorate_pcode": "YE29",
+            "code": "maswar",
+            "name_ar": "مديرية مسور",
+            "name_en": "Maswar District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE2917",
+            "governorate_pcode": "YE29",
+            "code": "thula",
+            "name_ar": "مديرية ثلاء",
+            "name_en": "Thula District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE2918",
+            "governorate_pcode": "YE29",
+            "code": "eyal_surayh",
+            "name_ar": "مديرية عيال سريح",
+            "name_en": "Eyal Surayh District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE2919",
+            "governorate_pcode": "YE29",
+            "code": "khamir",
+            "name_ar": "مديرية خمر",
+            "name_en": "Khamir District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE2920",
+            "governorate_pcode": "YE29",
+            "code": "bani_surim",
+            "name_ar": "مديرية بني صريم",
+            "name_en": "Bani Surim District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1901",
+            "governorate_pcode": "YE19",
+            "code": "rumah",
+            "name_ar": "مديرية رماه",
+            "name_en": "Rumah District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1902",
+            "governorate_pcode": "YE19",
+            "code": "thamud",
+            "name_ar": "مديرية ثمود",
+            "name_en": "Thamud District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1903",
+            "governorate_pcode": "YE19",
+            "code": "al_qaff",
+            "name_ar": "مديرية القف",
+            "name_en": "Al Qaff District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1904",
+            "governorate_pcode": "YE19",
+            "code": "zamakh_wa_manwokh",
+            "name_ar": "مديرية زمخ ومنوخ",
+            "name_en": "Zamakh wa Manwokh District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1905",
+            "governorate_pcode": "YE19",
+            "code": "hajar_as_say_ar",
+            "name_ar": "مديرية حجر الصيعر",
+            "name_en": "Hajar As Say'ar District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1906",
+            "governorate_pcode": "YE19",
+            "code": "al_abr",
+            "name_ar": "مديرية العبر",
+            "name_en": "Al Abr District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1907",
+            "governorate_pcode": "YE19",
+            "code": "al_qatn",
+            "name_ar": "مديرية القطن",
+            "name_en": "Al Qatn District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1908",
+            "governorate_pcode": "YE19",
+            "code": "shibam",
+            "name_ar": "مديرية شبام",
+            "name_en": "Shibam District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1909",
+            "governorate_pcode": "YE19",
+            "code": "sah",
+            "name_ar": "مديرية ساه",
+            "name_en": "Sah District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1910",
+            "governorate_pcode": "YE19",
+            "code": "sayun",
+            "name_ar": "مديرية سيئون",
+            "name_en": "Sayun District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1911",
+            "governorate_pcode": "YE19",
+            "code": "tarim",
+            "name_ar": "مديرية تريم",
+            "name_en": "Tarim District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1912",
+            "governorate_pcode": "YE19",
+            "code": "as_sawm",
+            "name_ar": "مديرية السوم",
+            "name_en": "As Sawm District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1913",
+            "governorate_pcode": "YE19",
+            "code": "ar_raydah_wa_qussay_ar",
+            "name_ar": "مديرية الريدة وقصيعر",
+            "name_en": "Ar Raydah wa Qussay'ar District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1914",
+            "governorate_pcode": "YE19",
+            "code": "ad_dis",
+            "name_ar": "مديرية الديس",
+            "name_en": "Ad Dis District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1915",
+            "governorate_pcode": "YE19",
+            "code": "ash_shihr",
+            "name_ar": "مديرية الشحر",
+            "name_en": "Ash Shihr District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1916",
+            "governorate_pcode": "YE19",
+            "code": "ghayl_bin_yamin",
+            "name_ar": "مديرية غيل بن يمين",
+            "name_en": "Ghayl bin Yamin District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1917",
+            "governorate_pcode": "YE19",
+            "code": "ghayl_bawazir",
+            "name_ar": "مديرية غيل باوزير",
+            "name_en": "Ghayl Bawazir District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1918",
+            "governorate_pcode": "YE19",
+            "code": "daw_an",
+            "name_ar": "مديرية دوعن",
+            "name_en": "Daw'an District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE1919",
+            "governorate_pcode": "YE19",
+            "code": "wadi_al_ayn",
+            "name_ar": "مديرية وادي العين",
+            "name_en": "Wadi Al Ayn District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1920",
+            "governorate_pcode": "YE19",
+            "code": "rakhyah",
+            "name_ar": "مديرية رخيه",
+            "name_en": "Rakhyah District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1921",
+            "governorate_pcode": "YE19",
+            "code": "amd",
+            "name_ar": "مديرية عمد",
+            "name_en": "Amd District",
+            "sort_order": 21
+        },
+        {
+            "pcode": "YE1922",
+            "governorate_pcode": "YE19",
+            "code": "ad_dulay_ah",
+            "name_ar": "مديرية الضليعه",
+            "name_en": "Ad Dulay'ah District",
+            "sort_order": 22
+        },
+        {
+            "pcode": "YE1923",
+            "governorate_pcode": "YE19",
+            "code": "yab_uth",
+            "name_ar": "مديرية يبعث",
+            "name_en": "Yab'uth District",
+            "sort_order": 23
+        },
+        {
+            "pcode": "YE1924",
+            "governorate_pcode": "YE19",
+            "code": "hajar",
+            "name_ar": "مديرية حجر",
+            "name_en": "Hajar District",
+            "sort_order": 24
+        },
+        {
+            "pcode": "YE1925",
+            "governorate_pcode": "YE19",
+            "code": "brum_mayf_ah",
+            "name_ar": "مديرية بروم ميفع",
+            "name_en": "Brum Mayf'ah District",
+            "sort_order": 25
+        },
+        {
+            "pcode": "YE1926",
+            "governorate_pcode": "YE19",
+            "code": "al_mukalla",
+            "name_ar": "مديرية المكلا",
+            "name_en": "Al Mukalla District",
+            "sort_order": 26
+        },
+        {
+            "pcode": "YE1927",
+            "governorate_pcode": "YE19",
+            "code": "al_mukalla_city",
+            "name_ar": "مديرية مدينة المكلا",
+            "name_en": "Al Mukalla City District",
+            "sort_order": 27
+        },
+        {
+            "pcode": "YE1928",
+            "governorate_pcode": "YE19",
+            "code": "haridah",
+            "name_ar": "مديرية حريضه",
+            "name_en": "Haridah District",
+            "sort_order": 28
+        },
+        {
+            "pcode": "YE1701",
+            "governorate_pcode": "YE17",
+            "code": "bakil_al_mir",
+            "name_ar": "مديرية بكيل المير",
+            "name_en": "Bakil Al Mir District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE1702",
+            "governorate_pcode": "YE17",
+            "code": "harad",
+            "name_ar": "مديرية حرض",
+            "name_en": "Harad District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE1703",
+            "governorate_pcode": "YE17",
+            "code": "midi",
+            "name_ar": "مديرية ميدي",
+            "name_en": "Midi District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE1704",
+            "governorate_pcode": "YE17",
+            "code": "abs",
+            "name_ar": "مديرية عبس",
+            "name_en": "Abs District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE1705",
+            "governorate_pcode": "YE17",
+            "code": "hayran",
+            "name_ar": "مديرية حيران",
+            "name_en": "Hayran District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE1706",
+            "governorate_pcode": "YE17",
+            "code": "mustaba",
+            "name_ar": "مديرية مستباء",
+            "name_en": "Mustaba District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE1707",
+            "governorate_pcode": "YE17",
+            "code": "kushar",
+            "name_ar": "مديرية كشر",
+            "name_en": "Kushar District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE1708",
+            "governorate_pcode": "YE17",
+            "code": "al_jamimah",
+            "name_ar": "مديرية الجميمه",
+            "name_en": "Al Jamimah District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE1709",
+            "governorate_pcode": "YE17",
+            "code": "kuhlan_ash_sharaf",
+            "name_ar": "مديرية كحلان الشرف",
+            "name_en": "Kuhlan Ash Sharaf District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE1710",
+            "governorate_pcode": "YE17",
+            "code": "aflah_ash_sham",
+            "name_ar": "مديرية افلح الشام",
+            "name_en": "Aflah Ash Sham District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE1711",
+            "governorate_pcode": "YE17",
+            "code": "khayran_al_muharraq",
+            "name_ar": "مديرية خيران المحرق",
+            "name_en": "Khayran Al Muharraq District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE1712",
+            "governorate_pcode": "YE17",
+            "code": "aslam",
+            "name_ar": "مديرية اسلم",
+            "name_en": "Aslam District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE1713",
+            "governorate_pcode": "YE17",
+            "code": "qafl_shammar",
+            "name_ar": "مديرية قفل شمر",
+            "name_en": "Qafl Shammar District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE1714",
+            "governorate_pcode": "YE17",
+            "code": "aflah_al_yaman",
+            "name_ar": "مديرية افلح اليمن",
+            "name_en": "Aflah Al Yaman District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE1715",
+            "governorate_pcode": "YE17",
+            "code": "al_mahabishah",
+            "name_ar": "مديرية المحابشه",
+            "name_en": "Al Mahabishah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE1716",
+            "governorate_pcode": "YE17",
+            "code": "al_miftah",
+            "name_ar": "مديرية المفتاح",
+            "name_en": "Al Miftah District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE1717",
+            "governorate_pcode": "YE17",
+            "code": "al_maghrabah",
+            "name_ar": "مديرية المغربه",
+            "name_en": "Al Maghrabah District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE1718",
+            "governorate_pcode": "YE17",
+            "code": "kuhlan_afar",
+            "name_ar": "مديرية كحلان عفار",
+            "name_en": "Kuhlan Afar District",
+            "sort_order": 18
+        },
+        {
+            "pcode": "YE1719",
+            "governorate_pcode": "YE17",
+            "code": "sharas",
+            "name_ar": "مديرية شرس",
+            "name_en": "Sharas District",
+            "sort_order": 19
+        },
+        {
+            "pcode": "YE1720",
+            "governorate_pcode": "YE17",
+            "code": "mabyan",
+            "name_ar": "مديرية مبين",
+            "name_en": "Mabyan District",
+            "sort_order": 20
+        },
+        {
+            "pcode": "YE1721",
+            "governorate_pcode": "YE17",
+            "code": "ash_shahil",
+            "name_ar": "مديرية الشاهل",
+            "name_en": "Ash Shahil District",
+            "sort_order": 21
+        },
+        {
+            "pcode": "YE1722",
+            "governorate_pcode": "YE17",
+            "code": "ku_aydinah",
+            "name_ar": "مديرية كعيدنه",
+            "name_en": "Ku'aydinah District",
+            "sort_order": 22
+        },
+        {
+            "pcode": "YE1723",
+            "governorate_pcode": "YE17",
+            "code": "wadrah",
+            "name_ar": "مديرية وضره",
+            "name_en": "Wadrah District",
+            "sort_order": 23
+        },
+        {
+            "pcode": "YE1724",
+            "governorate_pcode": "YE17",
+            "code": "bani_qays",
+            "name_ar": "مديرية بني قيس الطور",
+            "name_en": "Bani Qays District",
+            "sort_order": 24
+        },
+        {
+            "pcode": "YE1725",
+            "governorate_pcode": "YE17",
+            "code": "ash_shaghadirah",
+            "name_ar": "مديرية الشغادره",
+            "name_en": "Ash Shaghadirah District",
+            "sort_order": 25
+        },
+        {
+            "pcode": "YE1726",
+            "governorate_pcode": "YE17",
+            "code": "najrah",
+            "name_ar": "مديرية نجره",
+            "name_en": "Najrah District",
+            "sort_order": 26
+        },
+        {
+            "pcode": "YE1727",
+            "governorate_pcode": "YE17",
+            "code": "bani_al_awam",
+            "name_ar": "مديرية بني العوام",
+            "name_en": "Bani Al Awam District",
+            "sort_order": 27
+        },
+        {
+            "pcode": "YE1728",
+            "governorate_pcode": "YE17",
+            "code": "hajjah_city",
+            "name_ar": "مديرية مدينة حجه",
+            "name_en": "Hajjah City District",
+            "sort_order": 28
+        },
+        {
+            "pcode": "YE1729",
+            "governorate_pcode": "YE17",
+            "code": "hajjah",
+            "name_ar": "مديرية حجه",
+            "name_en": "Hajjah District",
+            "sort_order": 29
+        },
+        {
+            "pcode": "YE1730",
+            "governorate_pcode": "YE17",
+            "code": "washhah",
+            "name_ar": "مديرية وشحه",
+            "name_en": "Washhah District",
+            "sort_order": 30
+        },
+        {
+            "pcode": "YE1731",
+            "governorate_pcode": "YE17",
+            "code": "qarah",
+            "name_ar": "مديرية قاره",
+            "name_en": "Qarah District",
+            "sort_order": 31
+        },
+        {
+            "pcode": "YE2601",
+            "governorate_pcode": "YE26",
+            "code": "majzar",
+            "name_ar": "مديرية مجزر",
+            "name_en": "Majzar District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2602",
+            "governorate_pcode": "YE26",
+            "code": "raghwan",
+            "name_ar": "مديرية رغوان",
+            "name_en": "Raghwan District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2603",
+            "governorate_pcode": "YE26",
+            "code": "madghal_al_jid_an",
+            "name_ar": "مديرية مدغل الجدعان",
+            "name_en": "Madghal Al Jid'an District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2604",
+            "governorate_pcode": "YE26",
+            "code": "harib_al_qaramish",
+            "name_ar": "مديرية حريب القرامش",
+            "name_en": "Harib Al Qaramish District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2605",
+            "governorate_pcode": "YE26",
+            "code": "bidbadah",
+            "name_ar": "مديرية بدبده",
+            "name_en": "Bidbadah District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2606",
+            "governorate_pcode": "YE26",
+            "code": "sirwah",
+            "name_ar": "مديرية صرواح",
+            "name_en": "Sirwah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2607",
+            "governorate_pcode": "YE26",
+            "code": "al_jubah",
+            "name_ar": "مديرية الجوبه",
+            "name_en": "Al Jubah District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2608",
+            "governorate_pcode": "YE26",
+            "code": "rahabah",
+            "name_ar": "مديرية رحبه",
+            "name_en": "Rahabah District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2609",
+            "governorate_pcode": "YE26",
+            "code": "harib",
+            "name_ar": "مديرية حريب",
+            "name_en": "Harib District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2610",
+            "governorate_pcode": "YE26",
+            "code": "mahliyah",
+            "name_ar": "مديرية ماهليه",
+            "name_en": "Mahliyah District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2611",
+            "governorate_pcode": "YE26",
+            "code": "al_abdiyah",
+            "name_ar": "مديرية العبديه",
+            "name_en": "Al Abdiyah District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2612",
+            "governorate_pcode": "YE26",
+            "code": "ma_rib_city",
+            "name_ar": "مديرية مدينة مارب",
+            "name_en": "Ma'rib City District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2613",
+            "governorate_pcode": "YE26",
+            "code": "ma_rib",
+            "name_ar": "مديرية مارب",
+            "name_en": "Ma'rib District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE2614",
+            "governorate_pcode": "YE26",
+            "code": "jabal_murad",
+            "name_ar": "مديرية جبل مراد",
+            "name_en": "Jabal Murad District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE3101",
+            "governorate_pcode": "YE31",
+            "code": "bilad_atta_am",
+            "name_ar": "مديرية بلاد الطعام",
+            "name_en": "Bilad Atta'am District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE3102",
+            "governorate_pcode": "YE31",
+            "code": "as_salafiyyah",
+            "name_ar": "مديرية السلفيه",
+            "name_en": "As Salafiyyah District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE3103",
+            "governorate_pcode": "YE31",
+            "code": "al_jabin",
+            "name_ar": "مديرية الجبين",
+            "name_en": "Al Jabin District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE3104",
+            "governorate_pcode": "YE31",
+            "code": "mazhar",
+            "name_ar": "مديرية مزهر",
+            "name_en": "Mazhar District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE3105",
+            "governorate_pcode": "YE31",
+            "code": "kusmah",
+            "name_ar": "مديرية كسمه",
+            "name_en": "Kusmah District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE3106",
+            "governorate_pcode": "YE31",
+            "code": "al_ja_fariyyah",
+            "name_ar": "مديرية الجعفريه",
+            "name_en": "Al Ja'fariyyah District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2201",
+            "governorate_pcode": "YE22",
+            "code": "baqim",
+            "name_ar": "مديرية باقم",
+            "name_en": "Baqim District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2202",
+            "governorate_pcode": "YE22",
+            "code": "qatabir",
+            "name_ar": "مديرية قطابر",
+            "name_en": "Qatabir District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2203",
+            "governorate_pcode": "YE22",
+            "code": "monabbih",
+            "name_ar": "مديرية منبه",
+            "name_en": "Monabbih District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2204",
+            "governorate_pcode": "YE22",
+            "code": "ghamr",
+            "name_ar": "مديرية غمر",
+            "name_en": "Ghamr District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2205",
+            "governorate_pcode": "YE22",
+            "code": "razih",
+            "name_ar": "مديرية رازح",
+            "name_en": "Razih District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2206",
+            "governorate_pcode": "YE22",
+            "code": "shada_a",
+            "name_ar": "مديرية شداء",
+            "name_en": "Shada'a District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2207",
+            "governorate_pcode": "YE22",
+            "code": "adh_dhahir",
+            "name_ar": "مديرية الظاهر",
+            "name_en": "Adh Dhahir District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2208",
+            "governorate_pcode": "YE22",
+            "code": "haydan",
+            "name_ar": "مديرية حيدان",
+            "name_en": "Haydan District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2209",
+            "governorate_pcode": "YE22",
+            "code": "saqin",
+            "name_ar": "مديرية ساقين",
+            "name_en": "Saqin District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2210",
+            "governorate_pcode": "YE22",
+            "code": "majz",
+            "name_ar": "مديرية مجز",
+            "name_en": "Majz District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2211",
+            "governorate_pcode": "YE22",
+            "code": "sahar",
+            "name_ar": "مديرية سحار",
+            "name_en": "Sahar District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2212",
+            "governorate_pcode": "YE22",
+            "code": "as_safra",
+            "name_ar": "مديرية الصفراء",
+            "name_en": "As Safra District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2213",
+            "governorate_pcode": "YE22",
+            "code": "al_hashwah",
+            "name_ar": "مديرية الحشوه",
+            "name_en": "Al Hashwah District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE2214",
+            "governorate_pcode": "YE22",
+            "code": "kitaf_wa_al_boqa",
+            "name_ar": "مديرية كتاف والبقع",
+            "name_en": "Kitaf wa Al Boqa' District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE2215",
+            "governorate_pcode": "YE22",
+            "code": "sa_dah",
+            "name_ar": "مديرية صعده",
+            "name_en": "Sa'dah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE2101",
+            "governorate_pcode": "YE21",
+            "code": "dahr",
+            "name_ar": "مديرية دهر",
+            "name_en": "Dahr District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE2102",
+            "governorate_pcode": "YE21",
+            "code": "at_talh",
+            "name_ar": "مديرية الطلح",
+            "name_en": "At Talh District",
+            "sort_order": 2
+        },
+        {
+            "pcode": "YE2103",
+            "governorate_pcode": "YE21",
+            "code": "jardan",
+            "name_ar": "مديرية جردان",
+            "name_en": "Jardan District",
+            "sort_order": 3
+        },
+        {
+            "pcode": "YE2104",
+            "governorate_pcode": "YE21",
+            "code": "arma_a",
+            "name_ar": "مديرية عرماء",
+            "name_en": "Arma'a District",
+            "sort_order": 4
+        },
+        {
+            "pcode": "YE2105",
+            "governorate_pcode": "YE21",
+            "code": "osaylan",
+            "name_ar": "مديرية عسيلان",
+            "name_en": "Osaylan District",
+            "sort_order": 5
+        },
+        {
+            "pcode": "YE2106",
+            "governorate_pcode": "YE21",
+            "code": "ayn",
+            "name_ar": "مديرية عين",
+            "name_en": "Ayn District",
+            "sort_order": 6
+        },
+        {
+            "pcode": "YE2107",
+            "governorate_pcode": "YE21",
+            "code": "bayhan",
+            "name_ar": "مديرية بيحان",
+            "name_en": "Bayhan District",
+            "sort_order": 7
+        },
+        {
+            "pcode": "YE2108",
+            "governorate_pcode": "YE21",
+            "code": "markhah_al_olya",
+            "name_ar": "مديرية مرخة العليا",
+            "name_en": "Markhah Al Olya District",
+            "sort_order": 8
+        },
+        {
+            "pcode": "YE2109",
+            "governorate_pcode": "YE21",
+            "code": "markhah_as_sufla",
+            "name_ar": "مديرية مرخة السفلى",
+            "name_en": "Markhah As Sufla District",
+            "sort_order": 9
+        },
+        {
+            "pcode": "YE2110",
+            "governorate_pcode": "YE21",
+            "code": "nisab",
+            "name_ar": "مديرية نصاب",
+            "name_en": "Nisab District",
+            "sort_order": 10
+        },
+        {
+            "pcode": "YE2111",
+            "governorate_pcode": "YE21",
+            "code": "hatib",
+            "name_ar": "مديرية حطيب",
+            "name_en": "Hatib District",
+            "sort_order": 11
+        },
+        {
+            "pcode": "YE2112",
+            "governorate_pcode": "YE21",
+            "code": "as_sa_id",
+            "name_ar": "مديرية الصعيد",
+            "name_en": "As Sa'id District",
+            "sort_order": 12
+        },
+        {
+            "pcode": "YE2113",
+            "governorate_pcode": "YE21",
+            "code": "ataq",
+            "name_ar": "مديرية عتق",
+            "name_en": "Ataq District",
+            "sort_order": 13
+        },
+        {
+            "pcode": "YE2114",
+            "governorate_pcode": "YE21",
+            "code": "habban",
+            "name_ar": "مديرية حبان",
+            "name_en": "Habban District",
+            "sort_order": 14
+        },
+        {
+            "pcode": "YE2115",
+            "governorate_pcode": "YE21",
+            "code": "ar_rawdah",
+            "name_ar": "مديرية الروضه",
+            "name_en": "Ar Rawdah District",
+            "sort_order": 15
+        },
+        {
+            "pcode": "YE2116",
+            "governorate_pcode": "YE21",
+            "code": "mayfa_ah",
+            "name_ar": "مديرية ميفعه",
+            "name_en": "Mayfa'ah District",
+            "sort_order": 16
+        },
+        {
+            "pcode": "YE2117",
+            "governorate_pcode": "YE21",
+            "code": "radum",
+            "name_ar": "مديرية رضوم",
+            "name_en": "Radum District",
+            "sort_order": 17
+        },
+        {
+            "pcode": "YE3201",
+            "governorate_pcode": "YE32",
+            "code": "hadibu",
+            "name_ar": "مديرية حديبو",
+            "name_en": "Hadibu District",
+            "sort_order": 1
+        },
+        {
+            "pcode": "YE3202",
+            "governorate_pcode": "YE32",
+            "code": "qalansiyah_wa_abd_al_kuri",
+            "name_ar": "مديرية قلنسية وعبد الكوري",
+            "name_en": "Qalansiyah wa Abd Al Kuri District",
+            "sort_order": 2
+        }
+    ]
+}

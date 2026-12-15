@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -36,7 +37,7 @@ class _LoginPageState extends State<LoginPage> {
           if (!mounted) return;
           appState.consumeSessionExpiredFlag();
           _showErrorSnackBar(
-            'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.',
+            AppStrings.of(context).tr('انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.'),
           );
         });
       }
@@ -106,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
       _showErrorSnackBar(e.userMessageAr);
     } catch (_) {
       if (!mounted) return;
-      _showErrorSnackBar('تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.');
+      _showErrorSnackBar(AppStrings.of(context).tr('تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.'));
     } finally {
       if (mounted) {
         setState(() => _isEmailSubmitting = false);
@@ -139,7 +140,7 @@ class _LoginPageState extends State<LoginPage> {
     } catch (_) {
       if (!mounted) return;
       _showErrorSnackBar(
-        'تعذر إكمال تسجيل الدخول الاجتماعي. يرجى المحاولة مرة أخرى.',
+        AppStrings.of(context).tr('تعذر إكمال تسجيل الدخول الاجتماعي. يرجى المحاولة مرة أخرى.'),
       );
     } finally {
       if (mounted) {
@@ -150,6 +151,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isRestoring =
         AppStateScope.maybeOf(context)?.isRestoringSession ?? false;
     final isDisabled = _isBusy || isRestoring;
@@ -166,7 +168,7 @@ class _LoginPageState extends State<LoginPage> {
         : AppColors.surfaceContainerLow;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
@@ -198,7 +200,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'البريد الإلكتروني',
+                          strings.emailLabel,
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w600,
@@ -212,7 +214,7 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.right,
+                      textAlign: strings.isAr ? TextAlign.right : TextAlign.left,
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
@@ -227,10 +229,10 @@ class _LoginPageState extends State<LoginPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty) {
-                          return 'يرجى إدخال البريد الإلكتروني';
+                          return strings.emailRequiredErr;
                         }
                         if (!text.contains('@')) {
-                          return 'يرجى إدخال بريد إلكتروني صحيح';
+                          return strings.emailInvalidErr;
                         }
                         return null;
                       },
@@ -250,7 +252,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'كلمة المرور',
+                          strings.passwordLabel,
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w600,
@@ -266,10 +268,10 @@ class _LoginPageState extends State<LoginPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أدخل كلمة المرور',
+                        hintText: strings.enterPasswordHint,
                         suffixIcon: IconButton(
                           key: const Key('login_password_visibility_toggle'),
-                          tooltip: 'إظهار كلمة المرور',
+                          tooltip: strings.showPasswordTooltip,
                           onPressed: () {
                             setState(() {
                               _obscurePassword = !_obscurePassword;
@@ -286,7 +288,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'يرجى إدخال كلمة المرور';
+                          return strings.passwordRequiredErr;
                         }
                         return null;
                       },
@@ -310,7 +312,7 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'نسيت كلمة المرور؟',
+                                strings.forgotPasswordLink,
                                 style: AppTextStyles.bodySm.copyWith(
                                   color: isDark
                                       ? AppColors.inversePrimary
@@ -351,7 +353,7 @@ class _LoginPageState extends State<LoginPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'تسجيل الدخول',
+                                  strings.loginButton,
                                   style: AppTextStyles.labelLg.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -376,7 +378,7 @@ class _LoginPageState extends State<LoginPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو سجّل الدخول باستخدام',
+                            strings.orLoginWith,
                             style: AppTextStyles.labelSm.copyWith(
                               color: AppColors.outline,
                             ),
@@ -403,7 +405,7 @@ class _LoginPageState extends State<LoginPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'ليس لديك حساب؟',
+                          strings.noAccountPrompt,
                           style: AppTextStyles.bodyMd.copyWith(color: subColor),
                         ),
                         const SizedBox(width: 6),
@@ -413,7 +415,7 @@ class _LoginPageState extends State<LoginPage> {
                             context,
                           ).pushNamed(AppRoutes.register),
                           child: Text(
-                            'إنشاء حساب جديد',
+                            strings.createNewAccount,
                             style: AppTextStyles.labelLg.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -431,7 +433,7 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 24),
                     Text(
-                      'تطبيق AgriTech للزراعة الذكية',
+                      strings.appFooterText,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 13,

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 8: System Settings (`إعدادات النظام`).
 class AdminSystemSettingsPage extends StatelessWidget {
@@ -30,7 +31,7 @@ class AdminSystemSettingsPage extends StatelessWidget {
         : AppColors.borderOutline;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -39,9 +40,9 @@ class AdminSystemSettingsPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إعدادات النظام',
-              subtitle: 'ضبط إعدادات المنصة، نموذج التشخيص الذكي، والمزامنة',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إعدادات النظام'),
+              subtitle: AppStrings.of(context).tr('ضبط إعدادات المنصة، نموذج التشخيص الذكي، والمزامنة'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -68,11 +69,13 @@ class AdminSystemSettingsPage extends StatelessWidget {
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'إعدادات نموذج التشخيص الذكي (AI)',
-                              style: AppTextStyles.labelLg.copyWith(
-                                color: textColor,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('إعدادات نموذج التشخيص الذكي (AI)'),
+                                style: AppTextStyles.labelLg.copyWith(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -81,19 +84,25 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'إصدار النموذج النشط:',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: subColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('إصدار النموذج النشط:'),
+                                style: AppTextStyles.bodySm.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ),
-                            Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: Text(
-                                sys.aiModelVersion,
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: Text(
+                                  sys.aiModelVersion,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -103,12 +112,15 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'الحد الأدنى لنسبة الثقة المعتمدة:',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: subColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('الحد الأدنى لنسبة الثقة المعتمدة:'),
+                                style: AppTextStyles.bodySm.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               '${sys.minConfidenceThreshold}%',
                               style: AppTextStyles.labelMd.copyWith(
@@ -132,8 +144,7 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            'تحويل التشخيصات منخفضة الثقة للمراجعة البشرية',
+                          title: Text(AppStrings.of(context).tr('تحويل التشخيصات منخفضة الثقة للمراجعة البشرية'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w600,
@@ -172,11 +183,13 @@ class AdminSystemSettingsPage extends StatelessWidget {
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'إعدادات مزامنة الأجهزة والحساسات',
-                              style: AppTextStyles.labelLg.copyWith(
-                                color: textColor,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('إعدادات مزامنة الأجهزة والحساسات'),
+                                style: AppTextStyles.labelLg.copyWith(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -185,19 +198,22 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'فترة تحديث قراءات ESP32:',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: subColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('فترة تحديث قراءات ESP32:'),
+                                style: AppTextStyles.bodySm.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             DropdownButton<int>(
                               value: sys.sensorSyncIntervalMinutes,
                               items: const [5, 15, 30, 60]
                                   .map(
                                     (m) => DropdownMenuItem(
                                       value: m,
-                                      child: Text('كل $m دقيقة'),
+                                      child: Text(AppStrings.of(context).tr('كل $m دقيقة')),
                                     ),
                                   )
                                   .toList(),
@@ -214,19 +230,22 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'تنبيه انقطاع الاتصال بعد:',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: subColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('تنبيه انقطاع الاتصال بعد:'),
+                                style: AppTextStyles.bodySm.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             DropdownButton<int>(
                               value: sys.offlineAlertThresholdMinutes,
                               items: const [15, 30, 60, 120]
                                   .map(
                                     (m) => DropdownMenuItem(
                                       value: m,
-                                      child: Text('$m دقيقة'),
+                                      child: Text(AppStrings.of(context).tr('$m دقيقة')),
                                     ),
                                   )
                                   .toList(),
@@ -265,11 +284,13 @@ class AdminSystemSettingsPage extends StatelessWidget {
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'سياسات مراجعة ونشر المنتجات',
-                              style: AppTextStyles.labelLg.copyWith(
-                                color: textColor,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('سياسات مراجعة ونشر المنتجات'),
+                                style: AppTextStyles.labelLg.copyWith(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -277,8 +298,7 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         const Divider(height: 18),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            'اشتراط موافقة الإدارة قبل نشر منتجات المزارعين',
+                          title: Text(AppStrings.of(context).tr('اشتراط موافقة الإدارة قبل نشر منتجات المزارعين'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w600,
@@ -294,8 +314,7 @@ class AdminSystemSettingsPage extends StatelessWidget {
                         ),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            'إشعار المزارع تلقائياً عند اعتماد أو رفض المنتج',
+                          title: Text(AppStrings.of(context).tr('إشعار المزارع تلقائياً عند اعتماد أو رفض المنتج'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w600,
@@ -319,15 +338,14 @@ class AdminSystemSettingsPage extends StatelessWidget {
                     key: const Key('admin_save_system_settings_btn'),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'تم حفظ إعدادات النظام وتعميم السياسات بنجاح',
+                        SnackBar(
+                          content: Text(AppStrings.of(context).tr('تم حفظ إعدادات النظام وتعميم السياسات بنجاح'),
                           ),
                         ),
                       );
                     },
                     icon: const Icon(Icons.save_outlined, size: 18),
-                    label: const Text('حفظ إعدادات النظام'),
+                    label: Text(AppStrings.of(context).tr('حفظ إعدادات النظام')),
                   ),
                 ],
               ),

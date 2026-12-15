@@ -6,13 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Agriculture\StoreDiagnosisRequest;
 use App\Models\DiseaseCaseLog;
 use App\Models\Farm;
+use App\Services\LocalImageStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DiagnosisController extends Controller
 {
+    public function __construct(
+        private readonly LocalImageStorageService $imageStorage,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -34,6 +41,8 @@ class DiagnosisController extends Controller
     public function store(StoreDiagnosisRequest $request): JsonResponse
     {
         $data = $request->validated();
+        unset($data['image']);
+
         $farm = Farm::query()->findOrFail($data['farm_id']);
         Gate::authorize('view', $farm);
 
@@ -43,12 +52,32 @@ class DiagnosisController extends Controller
                 ->first();
 
             if ($existing) {
+                $sameFarm = (int) $existing->farm_id === (int) $data['farm_id'];
+                $sameDisease = ($existing->disease_id === null ? null : (int) $existing->disease_id)
+                    === (isset($data['disease_id']) ? (int) $data['disease_id'] : null);
+                $sameLabel = ! array_key_exists('predicted_label', $data)
+                    || $data['predicted_label'] === null
+                    || (string) ($existing->predicted_label ?? '') === (string) $data['predicted_label'];
+                $sameConfidence = abs((float) $existing->confidence_score - (float) $data['confidence_score']) < 0.0001;
+
+                if (! ($sameFarm && $sameDisease && $sameLabel && $sameConfidence)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Conflict: client_event_id has already been used with a different diagnosis payload.',
+                        'error_code' => 'IDEMPOTENCY_PAYLOAD_CONFLICT',
+                    ], 409);
+                }
+
                 return response()->json([
                     'success' => true,
                     'deduplicated' => true,
                     'data' => $existing->load(['farm', 'disease.treatments']),
                 ]);
             }
+        }
+
+        if ($request->hasFile('image')) {
+            $data['image_url'] = $this->imageStorage->storePrivateDiagnosisImage($request->file('image'));
         }
 
         $caseLog = DiseaseCaseLog::query()->create([
@@ -71,6 +100,21 @@ class DiagnosisController extends Controller
             'success' => true,
             'data' => $caseLog->load(['farm', 'disease.treatments']),
         ]);
+    }
+
+    /**
+     * Streams a private diagnosis image strictly to the owning farmer or an admin.
+     */
+    public function image(DiseaseCaseLog $caseLog): StreamedResponse
+    {
+        Gate::authorize('view', $caseLog);
+
+        $relativePath = $this->imageStorage->resolvePrivateRelativePath($caseLog->image_url);
+        if ($relativePath === null || ! Storage::disk('local')->exists($relativePath)) {
+            abort(404, 'Diagnosis image not found.');
+        }
+
+        return Storage::disk('local')->response($relativePath);
     }
 
     public function verify(Request $request, DiseaseCaseLog $caseLog): JsonResponse
@@ -98,7 +142,9 @@ class DiagnosisController extends Controller
     {
         Gate::authorize('delete', $caseLog);
 
+        $storedImage = $caseLog->image_url;
         $caseLog->delete();
+        $this->imageStorage->deletePrivateDiagnosisImage($storedImage);
 
         return response()->json([
             'success' => true,

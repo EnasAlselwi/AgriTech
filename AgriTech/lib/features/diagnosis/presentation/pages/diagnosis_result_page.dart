@@ -5,6 +5,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 8: Diagnosis Result (`نتيجة التشخيص`) — Faithful implementation of `agritech_6`.
 class DiagnosisResultPage extends StatelessWidget {
@@ -15,7 +16,7 @@ class DiagnosisResultPage extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Dialog(
             backgroundColor: AppColors.onSurface,
             insetPadding: const EdgeInsets.all(16),
@@ -30,8 +31,7 @@ class DiagnosisResultPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'تفاصيل العينة المصابة',
+                      Text(AppStrings.of(context).tr('تفاصيل العينة المصابة'),
                         style: AppTextStyles.labelLg.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -54,8 +54,7 @@ class DiagnosisResultPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'اسحب للتحريك أو استخدم الإيماءات للمعاينة المجهرية',
+                  Text(AppStrings.of(context).tr('اسحب للتحريك أو استخدم الإيماءات للمعاينة المجهرية'),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.labelSm.copyWith(
                       color: Colors.white70,
@@ -88,7 +87,7 @@ class DiagnosisResultPage extends StatelessWidget {
         : AppColors.borderOutline;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -97,9 +96,9 @@ class DiagnosisResultPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'نتيجة التشخيص',
-              subtitle: 'تفاصيل تحليل صورة ورقة البن وتوصيات الحالة',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('نتيجة التشخيص'),
+              subtitle: AppStrings.of(context).tr('تفاصيل تحليل صورة ورقة البن وتوصيات الحالة'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -147,8 +146,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                       color: const Color(0xFFFED6A7),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
-                                    child: Text(
-                                      'تشخيص مؤكد',
+                                    child: Text(AppStrings.of(context).tr('تشخيص مؤكد'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: const Color(0xFF795B36),
                                         fontWeight: FontWeight.w700,
@@ -156,8 +154,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 6),
-                                  Text(
-                                    'صدأ أوراق البن',
+                                  Text(AppStrings.of(context).tr('صدأ أوراق البن'),
                                     style: AppTextStyles.headlineSm.copyWith(
                                       fontSize: 19,
                                       fontWeight: FontWeight.w700,
@@ -206,8 +203,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 4),
-                                Text(
-                                  'نسبة الثقة',
+                                Text(AppStrings.of(context).tr('نسبة الثقة'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     fontSize: 10,
                                     color: subColor,
@@ -229,48 +225,80 @@ class DiagnosisResultPage extends StatelessWidget {
                           child: Column(
                             children: [
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 16,
-                                    color: AppColors.primaryContainer,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'المزرعة: ',
-                                    style: AppTextStyles.bodySm.copyWith(
-                                      color: subColor,
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 2),
+                                    child: Icon(
+                                      Icons.location_on_outlined,
+                                      size: 16,
+                                      color: AppColors.primaryContainer,
                                     ),
                                   ),
-                                  Text(
-                                    'مزرعة البن الرئيسية',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 4,
+                                      runSpacing: 2,
+                                      children: [
+                                        Text(
+                                          AppStrings.of(context).tr('المزرعة: '),
+                                          style: AppTextStyles.bodySm.copyWith(
+                                            color: subColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          AppStrings.of(
+                                            context,
+                                          ).tr('مزرعة البن الرئيسية'),
+                                          style: AppTextStyles.labelMd.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 6),
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
-                                    Icons.schedule,
-                                    size: 16,
-                                    color: AppColors.primaryContainer,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'الوقت: ',
-                                    style: AppTextStyles.bodySm.copyWith(
-                                      color: subColor,
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 2),
+                                    child: Icon(
+                                      Icons.schedule,
+                                      size: 16,
+                                      color: AppColors.primaryContainer,
                                     ),
                                   ),
-                                  Text(
-                                    'اليوم، 11:20 ص',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 4,
+                                      runSpacing: 2,
+                                      children: [
+                                        Text(
+                                          AppStrings.of(context).tr('الوقت: '),
+                                          style: AppTextStyles.bodySm.copyWith(
+                                            color: subColor,
+                                          ),
+                                        ),
+                                        Text(
+                                          AppStrings.of(
+                                            context,
+                                          ).tr('اليوم، 11:20 ص'),
+                                          style: AppTextStyles.labelMd.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: textColor,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -295,10 +323,14 @@ class DiagnosisResultPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
                                   Icons.photo_camera_outlined,
@@ -306,11 +338,15 @@ class DiagnosisResultPage extends StatelessWidget {
                                   color: AppColors.primaryContainer,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'الصورة التي تم تحليلها',
-                                  style: AppTextStyles.labelLg.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.of(
+                                      context,
+                                    ).tr('الصورة التي تم تحليلها'),
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -327,7 +363,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'معاينة عالية الدقة',
+                                AppStrings.of(context).tr('معاينة عالية الدقة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
@@ -379,18 +415,19 @@ class DiagnosisResultPage extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'طبيعة ووصف الحالة',
-                              style: AppTextStyles.labelLg.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('طبيعة ووصف الحالة'),
+                                style: AppTextStyles.labelLg.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'فطر يصيب أوراق البن ويظهر على شكل بقع صفراء برتقالية مسحوقية على السطح السفلي للأوراق، ويؤدي إلى تساقطها وضعف المحصول. يعتبر من أخطر التحديات التي تهدد جودة حبوب القهوة وإنتاجية المصاطب الجبلية إذا لم يتم التدخل السريع.',
+                        Text(AppStrings.of(context).tr('فطر يصيب أوراق البن ويظهر على شكل بقع صفراء برتقالية مسحوقية على السطح السفلي للأوراق، ويؤدي إلى تساقطها وضعف المحصول. يعتبر من أخطر التحديات التي تهدد جودة حبوب القهوة وإنتاجية المصاطب الجبلية إذا لم يتم التدخل السريع.'),
                           style: AppTextStyles.bodySm.copyWith(
                             color: subColor,
                             height: 1.65,
@@ -411,8 +448,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'مستوى الخطورة',
+                                    Text(AppStrings.of(context).tr('مستوى الخطورة'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -427,8 +463,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
-                                          child: Text(
-                                            'متوسط إلى حاد',
+                                          child: Text(AppStrings.of(context).tr('متوسط إلى حاد'),
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                                   fontWeight: FontWeight.w700,
@@ -455,8 +490,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'فترة الحضانة المحتملة',
+                                    Text(AppStrings.of(context).tr('فترة الحضانة المحتملة'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -471,8 +505,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
-                                          child: Text(
-                                            '10 - 14 يوماً',
+                                          child: Text(AppStrings.of(context).tr('10 - 14 يوماً'),
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                                   fontWeight: FontWeight.w700,
@@ -495,10 +528,14 @@ class DiagnosisResultPage extends StatelessWidget {
                   const SizedBox(height: 18),
 
                   // --- 4. التوصيات العلاجية المعتمدة ---
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
                             width: 28,
@@ -514,18 +551,22 @@ class DiagnosisResultPage extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            'التوصيات العلاجية المعتمدة',
-                            style: AppTextStyles.headlineSm.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: textColor,
+                          Flexible(
+                            child: Text(
+                              AppStrings.of(
+                                context,
+                              ).tr('التوصيات العلاجية المعتمدة'),
+                              style: AppTextStyles.headlineSm.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: textColor,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       Text(
-                        '3 إجراءات موصى بها',
+                        AppStrings.of(context).tr('3 إجراءات موصى بها'),
                         style: AppTextStyles.labelSm.copyWith(
                           color: AppColors.primaryContainer,
                           fontWeight: FontWeight.w700,
@@ -534,31 +575,31 @@ class DiagnosisResultPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const _TreatmentItemCard(
+                  _TreatmentItemCard(
                     icon: Icons.content_cut,
                     iconColor: Color(0xFFB91C1C),
                     iconBg: Color(0xFFFDE8E8),
-                    title: 'عزل الأشجار المصابة والتقليم الصحي',
+                    title: AppStrings.of(context).tr('عزل الأشجار المصابة والتقليم الصحي'),
                     body:
-                        'إزالة الأوراق شديدة الإصابة فوراً وحرقها في مكان معزول لمنع انتشار الجراثيم بفعل الرياح والرطوبة.',
+                        AppStrings.of(context).tr('إزالة الأوراق شديدة الإصابة فوراً وحرقها في مكان معزول لمنع انتشار الجراثيم بفعل الرياح والرطوبة.'),
                   ),
                   const SizedBox(height: 10),
-                  const _TreatmentItemCard(
+                  _TreatmentItemCard(
                     icon: Icons.water_drop_outlined,
                     iconColor: AppColors.primary,
                     iconBg: Color(0xFFB3F496),
-                    title: 'الرش الوقائي بمبيد نحاسي معتمد',
+                    title: AppStrings.of(context).tr('الرش الوقائي بمبيد نحاسي معتمد'),
                     body:
-                        'استخدام أوكسي كلوريد النحاس وفق المعايير والجرعات المعتمدة لمحصول البن، مع التركيز التام على السطح السفلي للأوراق.',
+                        AppStrings.of(context).tr('استخدام أوكسي كلوريد النحاس وفق المعايير والجرعات المعتمدة لمحصول البن، مع التركيز التام على السطح السفلي للأوراق.'),
                   ),
                   const SizedBox(height: 10),
-                  const _TreatmentItemCard(
+                  _TreatmentItemCard(
                     icon: Icons.air,
                     iconColor: AppColors.secondary,
                     iconBg: Color(0xFFFED6A7),
-                    title: 'تحسين التهوية والإضاءة',
+                    title: AppStrings.of(context).tr('تحسين التهوية والإضاءة'),
                     body:
-                        'تقليم الظلال الكثيفة لتقليل معدلات الرطوبة النسبية حول الشجيرات وتسهيل جفاف الندى الصباحي.',
+                        AppStrings.of(context).tr('تقليم الظلال الكثيفة لتقليل معدلات الرطوبة النسبية حول الشجيرات وتسهيل جفاف الندى الصباحي.'),
                   ),
 
                   const SizedBox(height: 14),
@@ -585,16 +626,14 @@ class DiagnosisResultPage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'تنبيه الموثوقية والدقة',
+                              Text(AppStrings.of(context).tr('تنبيه الموثوقية والدقة'),
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: textColor,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                'النتيجة غير مؤكدة. يُنصح بالتقاط صورة أوضح وإعادة التشخيص عند الحاجة في حال تغيرت الإضاءة أو كانت الورقة غير مستقرة أثناء التصوير.',
+                              Text(AppStrings.of(context).tr('النتيجة غير مؤكدة. يُنصح بالتقاط صورة أوضح وإعادة التشخيص عند الحاجة في حال تغيرت الإضاءة أو كانت الورقة غير مستقرة أثناء التصوير.'),
                                 style: AppTextStyles.bodySm.copyWith(
                                   fontSize: 11.5,
                                   color: subColor,
@@ -616,7 +655,7 @@ class DiagnosisResultPage extends StatelessWidget {
                       context,
                     ).pushReplacementNamed(AppRoutes.diagnosis),
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                    label: const Text('تشخيص صورة أخرى'),
+                    label: Text(AppStrings.of(context).tr('تشخيص صورة أخرى')),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -625,7 +664,7 @@ class DiagnosisResultPage extends StatelessWidget {
                       context,
                     ).pushNamed(AppRoutes.diagnosisHistory),
                     icon: const Icon(Icons.history_edu, size: 18),
-                    label: const Text('عرض سجل التشخيصات'),
+                    label: Text(AppStrings.of(context).tr('عرض سجل التشخيصات')),
                   ),
                 ],
               ),

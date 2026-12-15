@@ -13,10 +13,14 @@ import {
 import HeroAmbientBackground from './HeroAmbientBackground';
 import HeroParticlesBackground from './HeroParticlesBackground';
 import { useSettings } from '../../context/SettingsContext';
+import { USE_MOCK_API } from '../../services/api';
 import { mockProducts } from '../../data/mockData';
 
 // مكوّن الواجهة الترحيبية العصري المفتوح بمجسم هاتف ثلاثي الأبعاد وكرات زجاجية وإحصائيات عائمة
 export default function Hero({
+  products = [],
+  isLoading = false,
+  error = null,
   onSelectProduct = () => {},
   onBrowseStore,
 }) {
@@ -103,8 +107,11 @@ export default function Hero({
     }
   };
 
-  // اختيار أول 4 محاصيل حقيقية لعرضها في الشاشة المصغرة للهاتف
-  const miniCrops = mockProducts.slice(0, 4);
+  // في الوضع الحي (!USE_MOCK_API) نعرض المنتجات المعتمدة الحقيقية فقط؛ ولا نستخدم mockProducts إلا في وضع المحاكاة
+  const sourceProducts = USE_MOCK_API
+    ? (Array.isArray(products) && products.length > 0 ? products : mockProducts)
+    : (Array.isArray(products) ? products : []);
+  const miniCrops = sourceProducts.slice(0, 4);
 
   return (
     <section
@@ -363,35 +370,62 @@ export default function Hero({
                     <span className="text-[#7BC662] text-[9px]">• حي</span>
                   </div>
 
-                  {/* شبكة مصغّرة من 4 محاصيل حقيقية قابلة للنقر لفتح التفاصيل مع أسعار ونصوص مميزة #7BC662 */}
-                  <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
-                    {miniCrops.map((item) => {
-                      const itemName = isEnglish ? (item.name_en || item.name) : item.name;
-                      return (
+                  {/* شبكة مصغّرة من أول 4 محاصيل معتمدة (مع معالجة حالات التحميل أو الخطأ أو الفراغ في الوضع الحي) */}
+                  {isLoading && miniCrops.length === 0 ? (
+                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                      {[0, 1, 2, 3].map((slot) => (
                         <div
-                          key={item.id}
-                          onClick={() => onSelectProduct(item)}
-                          className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-1.5 flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
+                          key={slot}
+                          className="rounded-xl bg-white/5 border border-white/10 p-1.5 animate-pulse flex flex-col justify-between"
                         >
-                          <div className="w-full aspect-square rounded-lg overflow-hidden bg-black/40 mb-1">
-                            <img
-                              src={item.image_url}
-                              alt={itemName}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          </div>
-                          <div>
-                            <span className="block text-[9px] font-bold text-white truncate leading-tight">
-                              {itemName}
-                            </span>
-                            <span className="block text-[9px] font-extrabold text-[#7BC662] mt-0.5">
-                              ${item.price.toFixed(2)}
-                            </span>
-                          </div>
+                          <div className="w-full aspect-square rounded-lg bg-white/10 mb-1" />
+                          <div className="h-2 bg-white/15 rounded w-3/4 mb-1" />
+                          <div className="h-2 bg-[#7BC662]/30 rounded w-1/2" />
                         </div>
-                      );
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                  ) : miniCrops.length === 0 ? (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center px-2 py-4 rounded-xl bg-white/5 border border-white/10">
+                      <ShoppingBag className="w-5 h-5 text-[#7BC662] mb-1.5 opacity-80" />
+                      <span className="text-[10px] font-bold text-white/90">
+                        {error
+                          ? (isEnglish ? 'Unable to load products' : 'تعذر تحميل المحاصيل')
+                          : (isEnglish ? 'No approved lots yet' : 'لا توجد محاصيل معتمدة حالياً')}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                      {miniCrops.map((item) => {
+                        const itemName = isEnglish ? (item.name_en || item.name) : item.name;
+                        const priceText = item.currency === 'YER'
+                          ? `${Math.round(Number(item.price || 0)).toLocaleString()} ${t('product.yerUnit')}`
+                          : `$${Number(item.price || 0).toFixed(2)}`;
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => onSelectProduct(item)}
+                            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-1.5 flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
+                          >
+                            <div className="w-full aspect-square rounded-lg overflow-hidden bg-black/40 mb-1">
+                              <img
+                                src={item.image_url}
+                                alt={itemName}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                            </div>
+                            <div>
+                              <span className="block text-[9px] font-bold text-white truncate leading-tight">
+                                {itemName}
+                              </span>
+                              <span className="block text-[9px] font-extrabold text-[#7BC662] mt-0.5" dir="ltr">
+                                {priceText}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                 </div>
 

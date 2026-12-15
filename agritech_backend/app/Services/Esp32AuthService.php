@@ -8,6 +8,7 @@ use App\Models\Sensor;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Esp32AuthService
@@ -39,6 +40,43 @@ class Esp32AuthService
             'device_key' => $deviceKey,
             'plain_key' => $plainKey,
         ];
+    }
+
+    /**
+     * Rotate board credentials: issues a fresh key and optionally revokes prior active keys.
+     *
+     * @return array{device_key: DeviceKey, plain_key: string, revoked_count: int}
+     */
+    public function rotateKey(
+        User $admin,
+        Esp32Device $device,
+        ?Carbon $expiresAt = null,
+        bool $revokePrevious = true
+    ): array {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Only administrators may rotate ESP32 device keys.');
+        }
+
+        return DB::transaction(function () use ($admin, $device, $expiresAt, $revokePrevious): array {
+            $revokedCount = 0;
+            if ($revokePrevious) {
+                $revokedCount = DeviceKey::query()
+                    ->where('device_id', $device->device_id)
+                    ->where('revoked', false)
+                    ->update([
+                        'revoked' => true,
+                        'revoked_at' => Carbon::now()->toDateTimeString(),
+                    ]);
+            }
+
+            $issued = $this->issueKey($admin, $device, $expiresAt);
+
+            return [
+                'device_key' => $issued['device_key'],
+                'plain_key' => $issued['plain_key'],
+                'revoked_count' => $revokedCount,
+            ];
+        });
     }
 
     public function revokeKey(User $admin, DeviceKey $key): DeviceKey
@@ -94,8 +132,13 @@ class Esp32AuthService
             throw new AuthorizationException('Sensor is not active.');
         }
 
-        $deviceKey->last_used_at = Carbon::now();
+        $now = Carbon::now();
+        $deviceKey->last_used_at = $now;
         $deviceKey->save();
+
+        $device->last_seen_at = $now;
+        $device->connection_state = 'connected';
+        $device->save();
 
         return [
             'device' => $device,

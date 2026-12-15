@@ -34,6 +34,32 @@ class ApiException implements Exception {
   bool get isNetworkOrTimeout =>
       type == ApiErrorType.network || type == ApiErrorType.timeout;
 
+  /// Returns an Arabic or English user-facing error message based on [isArabic].
+  String localizedMessage(bool isArabic) {
+    if (isArabic) return userMessageAr;
+    if (serverMessage != null && serverMessage!.isNotEmpty) {
+      return serverMessage!;
+    }
+    return switch (type) {
+      ApiErrorType.network =>
+        'Unable to connect to the server. Check your internet connection.',
+      ApiErrorType.timeout => 'Request timed out. Please try again.',
+      ApiErrorType.unauthorized =>
+        'Invalid credentials or expired session. Please sign in again.',
+      ApiErrorType.forbidden =>
+        'You do not have permission to perform this action.',
+      ApiErrorType.validation => 'Please review the entered fields.',
+      ApiErrorType.conflict => 'A conflicting record already exists.',
+      ApiErrorType.serviceUnavailable =>
+        'Service is currently unavailable. Please try again later.',
+      ApiErrorType.cancelled => 'Sign-in was cancelled.',
+      ApiErrorType.firebaseNotConfigured =>
+        'Social sign-in is not configured on this build.',
+      ApiErrorType.providerError => 'Social authentication provider error.',
+      ApiErrorType.unknown => 'An unexpected server error occurred.',
+    };
+  }
+
   /// Returns the first validation error for [field] if present.
   String? firstFieldError(String field) {
     final list = fieldErrors[field];

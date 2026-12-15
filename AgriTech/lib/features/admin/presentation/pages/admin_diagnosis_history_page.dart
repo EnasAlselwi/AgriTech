@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 7: General Diagnosis History (`سجل التشخيصات العام`).
 class AdminDiagnosisHistoryPage extends StatefulWidget {
@@ -52,7 +53,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Padding(
             key: const Key('admin_diagnosis_review_sheet'),
             padding: EdgeInsets.fromLTRB(
@@ -69,8 +70,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'مراجعة التشخيص ${log.code}',
+                      Text(AppStrings.of(context).tr('مراجعة التشخيص ${log.code}'),
                         style: AppTextStyles.headlineSm.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -106,14 +106,12 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(
-                              'المزارع: ${log.farmerName} • ${log.farmName}',
+                            Text(AppStrings.of(context).tr('المزارع: ${log.farmerName} • ${log.farmName}'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),
                             ),
-                            Text(
-                              'نسبة الثقة: ${log.confidencePercent}% • ${log.dateText}',
+                            Text(AppStrings.of(context).tr('نسبة الثقة: ${log.confidencePercent}% • ${log.dateText}'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
@@ -125,8 +123,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'ملاحظة المهندس / مسؤول النظام للمزارع',
+                  Text(AppStrings.of(context).tr('ملاحظة المهندس / مسؤول النظام للمزارع'),
                     style: AppTextStyles.labelMd.copyWith(
                       color: textColor,
                       fontWeight: FontWeight.w700,
@@ -136,8 +133,8 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                   TextField(
                     controller: noteCtrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      hintText: 'أضف توجيهات فنية للمزارع...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.of(context).tr('أضف توجيهات فنية للمزارع...'),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -155,21 +152,20 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                             Navigator.of(sheetContext).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  'تم اعتماد نتيجة التشخيص ${log.code} وحفظ الملاحظة الفنية',
+                                content: Text(AppStrings.of(context).tr('تم اعتماد نتيجة التشخيص ${log.code} وحفظ الملاحظة الفنية'),
                                 ),
                               ),
                             );
                           },
                           icon: const Icon(Icons.verified_outlined, size: 18),
-                          label: const Text('اعتماد التشخيص وحفظ الملاحظة'),
+                          label: Text(AppStrings.of(context).tr('اعتماد التشخيص وحفظ الملاحظة')),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: const Text('إغلاق'),
+                          child: Text(AppStrings.of(context).tr('إغلاق')),
                         ),
                       ),
                     ],
@@ -227,7 +223,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
         .length;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -236,9 +232,9 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'سجل التشخيصات العام',
-              subtitle: 'متابعة ومراجعة جميع عمليات تشخيص الأمراض عبر المنصة',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('سجل التشخيصات العام'),
+              subtitle: AppStrings.of(context).tr('متابعة ومراجعة جميع عمليات تشخيص الأمراض عبر المنصة'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -260,7 +256,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                           Expanded(
                             child: _DiagCol(
                               value: '$totalDiagnoses',
-                              label: 'إجمالي التشخيصات',
+                              label: AppStrings.of(context).tr('إجمالي التشخيصات'),
                               color: AppColors.primary,
                               subColor: subColor,
                             ),
@@ -269,7 +265,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                           Expanded(
                             child: _DiagCol(
                               value: '$healthyDiagnoses',
-                              label: 'سليم',
+                              label: AppStrings.of(context).tr('سليم'),
                               color: const Color(0xFF059669),
                               subColor: subColor,
                             ),
@@ -278,7 +274,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                           Expanded(
                             child: _DiagCol(
                               value: '$infectedDiagnoses',
-                              label: 'إصابة مؤكدة',
+                              label: AppStrings.of(context).tr('إصابة مؤكدة'),
                               color: AppColors.error,
                               subColor: subColor,
                             ),
@@ -287,7 +283,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                           Expanded(
                             child: _DiagCol(
                               value: '$followUpDiagnoses',
-                              label: 'قيد المتابعة',
+                              label: AppStrings.of(context).tr('قيد المتابعة'),
                               color: const Color(0xFFD97706),
                               subColor: subColor,
                             ),
@@ -303,8 +299,8 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                     key: const Key('admin_diagnosis_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث برقم التشخيص أو المرض أو اسم المزرعة...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.of(context).tr('ابحث برقم التشخيص أو المرض أو اسم المزرعة...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -326,9 +322,9 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                           ('healthy', 'سليم'),
                         ])
                           Padding(
-                            padding: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsetsDirectional.only(end: 6),
                             child: ChoiceChip(
-                              label: Text(item.$2),
+                              label: Text(AppStrings.of(context).tr(item.$2)),
                               selected: _selectedStatus == item.$1,
                               selectedColor: AppColors.primaryContainer,
                               labelStyle: AppTextStyles.labelSm.copyWith(
@@ -407,8 +403,7 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 3),
-                                  Text(
-                                    'دقة النموذج: ${log.confidencePercent}% • ${log.dateText}',
+                                  Text(AppStrings.of(context).tr('دقة النموذج: ${log.confidencePercent}% • ${log.dateText}'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       fontSize: 10,
                                       color: subColor,
@@ -464,8 +459,8 @@ class _AdminDiagnosisHistoryPageState extends State<AdminDiagnosisHistoryPage> {
                                     ),
                                     child: Text(
                                       log.isVerifiedByAdmin
-                                          ? 'معتمد ✓'
-                                          : 'مراجعة',
+                                          ? AppStrings.of(context).tr('معتمد ✓')
+                                          : AppStrings.of(context).tr('مراجعة'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         fontSize: 10,
                                         color: Colors.white,

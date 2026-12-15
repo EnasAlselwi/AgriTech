@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 10: Agricultural Recommendations (`التوصيات الزراعية`) — Faithful implementation of `agritech_7`.
 class RecommendationsPage extends StatefulWidget {
@@ -66,7 +67,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
         : AppColors.borderOutline;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -75,9 +76,9 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'التوصيات الزراعية',
-              subtitle: 'إجراءات مقترحة بناءً على قراءات الحساسات',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('التوصيات الزراعية'),
+              subtitle: AppStrings.of(context).tr('إجراءات مقترحة بناءً على قراءات الحساسات'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -94,6 +95,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                       border: Border.all(color: borderColor),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Wrap(
                           alignment: WrapAlignment.spaceBetween,
@@ -110,11 +112,13 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                                   color: AppColors.primaryContainer,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'ملخص التوصيات',
-                                  style: AppTextStyles.labelLg.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.of(context).tr('ملخص التوصيات'),
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -133,8 +137,8 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                               ),
                               child: Text(
                                 appState.isSyncingData
-                                    ? 'جاري التحديث...'
-                                    : 'محدثة من الحساسات',
+                                    ? AppStrings.of(context).tr('جاري التحديث...')
+                                    : AppStrings.of(context).tr('محدثة من الحساسات'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   fontSize: 10.5,
                                   color: subColor,
@@ -154,7 +158,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                                   iconColor: const Color(0xFFB45309),
                                   iconBg: const Color(0xFFFED6A7),
                                   value: '$urgentCount',
-                                  label: 'تتطلب إجراءً',
+                                  label: AppStrings.of(context).tr('تتطلب إجراءً'),
                                   borderColor: borderColor,
                                   textColor: textColor,
                                   subColor: subColor,
@@ -167,7 +171,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                                   iconColor: AppColors.tertiary,
                                   iconBg: const Color(0xFFC1EEBC),
                                   value: '$followUpCount',
-                                  label: 'قيد المتابعة',
+                                  label: AppStrings.of(context).tr('قيد المتابعة'),
                                   borderColor: borderColor,
                                   textColor: textColor,
                                   subColor: subColor,
@@ -180,7 +184,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                                   iconColor: AppColors.primary,
                                   iconBg: const Color(0xFFB3F496),
                                   value: '${completedRecs.length}',
-                                  label: 'تمت معالجتها',
+                                  label: AppStrings.of(context).tr('تمت معالجتها'),
                                   borderColor: borderColor,
                                   textColor: textColor,
                                   subColor: subColor,
@@ -202,9 +206,9 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                       children: List.generate(filters.length, (idx) {
                         final selected = idx == _selectedFilterIndex;
                         return Padding(
-                          padding: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsetsDirectional.only(end: 8),
                           child: ChoiceChip(
-                            label: Text(filters[idx]),
+                            label: Text(AppStrings.of(context).tr(filters[idx])),
                             selected: selected,
                             showCheckmark: false,
                             selectedColor: AppColors.primary,
@@ -251,16 +255,24 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                             color: AppColors.primaryContainer,
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            'لا توجد توصيات مطابقة',
+                          Text(AppStrings.of(context).tr('لا توجد توصيات مطابقة'),
                             style: AppTextStyles.labelLg.copyWith(
                               fontWeight: FontWeight.w700,
                               color: textColor,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(
-                            'جميع الحقول والمحاصيل تعمل ضمن المستويات المثالية لهذه الفئة.',
+                            AppStrings.of(context).noApprovedRulesDependencyNotice,
+                            key: const Key('recommendations_rules_dependency_notice'),
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.bodySm.copyWith(
+                              color: subColor,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(AppStrings.of(context).tr('جميع الحقول والمحاصيل تعمل ضمن المستويات المثالية لهذه الفئة.'),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodySm.copyWith(
                               color: subColor,
@@ -290,8 +302,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                             appState.completeRecommendation(rec.id);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  'تم توثيق تنفيذ الإجراء: ${rec.title}',
+                                content: Text(AppStrings.of(context).tr('تم توثيق تنفيذ الإجراء: ${rec.title}'),
                                   style: AppTextStyles.bodyMd.copyWith(
                                     color: Colors.white,
                                   ),
@@ -338,8 +349,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: Text(
-                                  'تمت معالجتها مؤخرًا (${completedRecs.length})',
+                                child: Text(AppStrings.of(context).tr('تمت معالجتها مؤخرًا (${completedRecs.length})'),
                                   style: AppTextStyles.labelLg.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: textColor,
@@ -357,8 +367,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                           if (_showCompletedSection) ...[
                             const Divider(height: 20),
                             if (completedRecs.isEmpty)
-                              Text(
-                                'لا توجد توصيات مكتملة بعد.',
+                              Text(AppStrings.of(context).tr('لا توجد توصيات مكتملة بعد.'),
                                 style: AppTextStyles.bodySm.copyWith(
                                   color: subColor,
                                 ),
@@ -637,11 +646,13 @@ class _RecommendationCard extends StatelessWidget {
                         color: AppColors.primaryContainer,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'التشخيص الزراعي:',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: textColor,
+                      Expanded(
+                        child: Text(
+                          AppStrings.of(context).tr('التشخيص الزراعي:'),
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: textColor,
+                          ),
                         ),
                       ),
                     ],
@@ -664,11 +675,13 @@ class _RecommendationCard extends StatelessWidget {
                         color: AppColors.primaryContainer,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'الإجراء الموصى به:',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryContainer,
+                      Expanded(
+                        child: Text(
+                          AppStrings.of(context).tr('الإجراء الموصى به:'),
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryContainer,
+                          ),
                         ),
                       ),
                     ],
@@ -724,13 +737,18 @@ class _RecommendationCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    isExpanded ? 'إخفاء التفاصيل' : 'عرض التفاصيل والإجراء',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: textColor,
+                  Expanded(
+                    child: Text(
+                      isExpanded
+                          ? AppStrings.of(context).tr('إخفاء التفاصيل')
+                          : AppStrings.of(context).tr('عرض التفاصيل والإجراء'),
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Icon(
                     isExpanded ? Icons.expand_less : Icons.expand_more,
                     size: 20,

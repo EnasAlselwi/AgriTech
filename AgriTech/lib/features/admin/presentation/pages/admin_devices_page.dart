@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 12: Devices and Sensors Management (`إدارة الأجهزة والحساسات`).
 /// Faithful implementation of `design_reference/stitch_agritech_admin/.../agritech_2/code.html`.
@@ -70,7 +71,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Padding(
                 key: const Key('admin_add_device_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -87,30 +88,34 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: AppColors.badgeSoftGreen,
-                                  borderRadius: BorderRadius.circular(10),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.badgeSoftGreen,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.add,
+                                    color: AppColors.primary,
+                                  ),
                                 ),
-                                child: const Icon(
-                                  Icons.add,
-                                  color: AppColors.primary,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.of(context).tr('تسجيل جهاز أو حساس جديد'),
+                                    style: AppTextStyles.headlineSm.copyWith(
+                                      color: textColor,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'تسجيل جهاز أو حساس جديد',
-                                style: AppTextStyles.headlineSm.copyWith(
-                                  color: textColor,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(sheetContext).pop(),
@@ -119,8 +124,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         ],
                       ),
                       const Divider(height: 20),
-                      Text(
-                        'اسم الجهاز / المستشعر',
+                      Text(AppStrings.of(context).tr('اسم الجهاز / المستشعر'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -131,13 +135,12 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         key: const Key('admin_add_device_name_field'),
                         controller: nameCtrl,
                         decoration: InputDecoration(
-                          hintText: 'مثال: محطة مراقبة الطقس 3',
+                          hintText: AppStrings.of(context).tr('مثال: محطة مراقبة الطقس 3'),
                           errorText: errorMessage,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'نوع الجهاز',
+                      Text(AppStrings.of(context).tr('نوع الجهاز'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -145,6 +148,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         value: selectedTypeLabel,
                         items: typeOptions
                             .map(
@@ -152,6 +156,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                 value: opt.$2,
                                 child: Text(
                                   opt.$2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: textColor,
                                   ),
@@ -166,8 +171,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'الربط بالمزرعة',
+                      Text(AppStrings.of(context).tr('الربط بالمزرعة'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -175,6 +179,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         value: selectedFarm,
                         items: farms
                             .map(
@@ -182,6 +187,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                 value: f,
                                 child: Text(
                                   f,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: textColor,
                                   ),
@@ -196,8 +202,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'الرقم التعريفي الفريد (MAC / Serial ID)',
+                      Text(AppStrings.of(context).tr('الرقم التعريفي الفريد (MAC / Serial ID)'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -250,14 +255,14 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                   ),
                                 );
                               },
-                              child: const Text('حفظ الجهاز'),
+                              child: Text(AppStrings.of(context).tr('حفظ الجهاز')),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -289,19 +294,21 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
 
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: cardBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Padding(
             key: const Key('admin_device_details_sheet'),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
                   child: Container(
@@ -317,19 +324,21 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _DeviceStatusBadge(status: device.status),
-                        const SizedBox(height: 6),
-                        Text(
-                          device.title,
-                          style: AppTextStyles.headlineSm.copyWith(
-                            color: textColor,
-                            fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _DeviceStatusBadge(status: device.status),
+                          const SizedBox(height: 6),
+                          Text(
+                            device.title,
+                            style: AppTextStyles.headlineSm.copyWith(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(sheetContext).pop(),
@@ -339,14 +348,14 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                 ),
                 const Divider(height: 20),
                 _DetailRow(
-                  label: 'الوصف التقني:',
+                  label: AppStrings.of(context).tr('الوصف التقني:'),
                   value: device.technicalDescription,
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 const Divider(height: 16),
                 _DetailRow(
-                  label: 'المعرف البرمجي:',
+                  label: AppStrings.of(context).tr('المعرف البرمجي:'),
                   value: device.id,
                   valueColor: AppColors.primary,
                   textColor: textColor,
@@ -355,14 +364,14 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                 ),
                 const Divider(height: 16),
                 _DetailRow(
-                  label: 'المزرعة الملحقة:',
+                  label: AppStrings.of(context).tr('المزرعة الملحقة:'),
                   value: device.farmName,
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 const Divider(height: 16),
                 _DetailRow(
-                  label: 'تاريخ آخر تزامن:',
+                  label: AppStrings.of(context).tr('تاريخ آخر تزامن:'),
                   value: device.lastSyncDate,
                   textColor: textColor,
                   subColor: subColor,
@@ -370,7 +379,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                 ),
                 const Divider(height: 16),
                 _DetailRow(
-                  label: 'مستوى البطارية / الطاقة:',
+                  label: AppStrings.of(context).tr('مستوى البطارية / الطاقة:'),
                   value: '${device.batteryPercent}%',
                   valueColor: const Color(0xFF16A34A),
                   textColor: textColor,
@@ -389,13 +398,12 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                           Navigator.of(sheetContext).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                'تم إرسال إشارة إعادة تشغيل للجهاز ${device.id} وتحديث الاتصال',
+                              content: Text(AppStrings.of(context).tr('تم إرسال إشارة إعادة تشغيل للجهاز ${device.id} وتحديث الاتصال'),
                               ),
                             ),
                           );
                         },
-                        child: const Text('إعادة تشغيل الجهاز'),
+                        child: Text(AppStrings.of(context).tr('إعادة تشغيل الجهاز')),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -405,18 +413,18 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                           Navigator.of(sheetContext).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
-                                'تم تفعيل وضع المعايرة والفحص الفني للجهاز ${device.title}',
+                              content: Text(AppStrings.of(context).tr('تم تفعيل وضع المعايرة والفحص الفني للجهاز ${device.title}'),
                               ),
                             ),
                           );
                         },
-                        child: const Text('معايرة القياسات'),
+                        child: Text(AppStrings.of(context).tr('معايرة القياسات')),
                       ),
                     ),
                   ],
                 ),
               ],
+            ),
             ),
           ),
         );
@@ -470,7 +478,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
         .length;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -479,9 +487,9 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة الأجهزة والحساسات',
-              subtitle: 'متابعة الأجهزة المسجلة والحساسات وربطها بالمزارع.',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إدارة الأجهزة والحساسات'),
+              subtitle: AppStrings.of(context).tr('متابعة الأجهزة المسجلة والحساسات وربطها بالمزارع.'),
               replaceSettingsWithBackWhenCanPop: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -511,12 +519,14 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'ملخص الأجهزة',
-                              style: AppTextStyles.headlineSm.copyWith(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: textColor,
+                            Expanded(
+                              child: Text(
+                                AppStrings.of(context).tr('ملخص الأجهزة'),
+                                style: AppTextStyles.headlineSm.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
                               ),
                             ),
                           ],
@@ -531,7 +541,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                   iconColor: AppColors.primary,
                                   value: '$totalDevices',
                                   valueColor: AppColors.primary,
-                                  label: 'إجمالي الأجهزة',
+                                  label: AppStrings.of(context).tr('إجمالي الأجهزة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -542,7 +552,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                   iconColor: const Color(0xFF059669),
                                   value: '$connectedDevices',
                                   valueColor: AppColors.primary,
-                                  label: 'متصلة',
+                                  label: AppStrings.of(context).tr('متصلة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -553,7 +563,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                   iconColor: const Color(0xFFD97706),
                                   value: '$offlineDevices',
                                   valueColor: const Color(0xFFD97706),
-                                  label: 'غير متصلة',
+                                  label: AppStrings.of(context).tr('غير متصلة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -564,7 +574,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                   iconColor: const Color(0xFFDC2626),
                                   value: '$maintenanceDevices',
                                   valueColor: const Color(0xFFDC2626),
-                                  label: 'بحاجة لصيانة',
+                                  label: AppStrings.of(context).tr('بحاجة لصيانة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -599,14 +609,19 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                             color: Colors.white,
                             size: 22,
                           ),
-                          Text(
-                            'إضافة جهاز جديد',
-                            style: AppTextStyles.labelLg.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 16,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              AppStrings.of(context).tr('إضافة جهاز جديد'),
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.labelLg.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           const Icon(
                             Icons.chevron_right,
                             color: Colors.white,
@@ -654,13 +669,16 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                         : AppColors.primary,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'الأجهزة',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      color: _selectedSegment == 0
-                                          ? Colors.white
-                                          : textColor,
-                                      fontWeight: FontWeight.w700,
+                                  Flexible(
+                                    child: Text(
+                                      AppStrings.of(context).tr('الأجهزة'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelMd.copyWith(
+                                        color: _selectedSegment == 0
+                                            ? Colors.white
+                                            : textColor,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -692,13 +710,16 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                         : AppColors.primary,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    'الحساسات',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      color: _selectedSegment == 1
-                                          ? Colors.white
-                                          : textColor,
-                                      fontWeight: FontWeight.w700,
+                                  Flexible(
+                                    child: Text(
+                                      AppStrings.of(context).tr('الحساسات'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelMd.copyWith(
+                                        color: _selectedSegment == 1
+                                            ? Colors.white
+                                            : textColor,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -720,9 +741,8 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                           key: const Key('admin_devices_search_field'),
                           controller: _searchCtrl,
                           onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            hintText:
-                                'ابحث برقم الجهاز أو اسمه أو اسم المزرعة...',
+                          decoration: InputDecoration(
+                            hintText: AppStrings.of(context).tr('ابحث برقم الجهاز أو اسمه أو اسم المزرعة...'),
                             prefixIcon: Icon(Icons.search, size: 18),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12,
@@ -736,19 +756,19 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         key: const Key('admin_devices_filter_button'),
                         onSelected: (val) =>
                             setState(() => _statusFilter = val),
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(value: 'all', child: Text('الكل')),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(value: 'all', child: Text(AppStrings.of(context).tr('الكل'))),
                           PopupMenuItem(
                             value: 'connected',
-                            child: Text('متصل فقط'),
+                            child: Text(AppStrings.of(context).tr('متصل فقط')),
                           ),
                           PopupMenuItem(
                             value: 'disconnected',
-                            child: Text('غير متصل'),
+                            child: Text(AppStrings.of(context).tr('غير متصل')),
                           ),
                           PopupMenuItem(
                             value: 'maintenance',
-                            child: Text('بحاجة لصيانة'),
+                            child: Text(AppStrings.of(context).tr('بحاجة لصيانة')),
                           ),
                         ],
                         child: Container(
@@ -770,8 +790,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                                 color: AppColors.primary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                'تصفية',
+                              Text(AppStrings.of(context).tr('تصفية'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: textColor,
                                   fontWeight: FontWeight.w700,
@@ -795,8 +814,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: borderColor),
                       ),
-                      child: Text(
-                        'لا توجد أجهزة مطابقة لبحثك الحالي.',
+                      child: Text(AppStrings.of(context).tr('لا توجد أجهزة مطابقة لبحثك الحالي.'),
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodyMd.copyWith(color: subColor),
                       ),
@@ -815,8 +833,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
                             Clipboard.setData(ClipboardData(text: device.id));
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  'تم نسخ المعرف ${device.id} بنجاح',
+                                content: Text(AppStrings.of(context).tr('تم نسخ المعرف ${device.id} بنجاح'),
                                 ),
                               ),
                             );
@@ -926,7 +943,7 @@ class _DeviceStatusBadge extends StatelessWidget {
           Icon(icon, size: 12, color: fg),
           const SizedBox(width: 4),
           Text(
-            label,
+            AppStrings.of(context).tr(label),
             style: AppTextStyles.labelSm.copyWith(
               fontSize: 10,
               color: fg,
@@ -960,6 +977,72 @@ class _AdminDeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final idCopyButton = InkWell(
+      onTap: onCopyId,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.copy_outlined,
+            size: 12,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                device.id,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSm.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final detailsButton = InkWell(
+      key: Key('admin_device_details_btn_${device.id}'),
+      onTap: onViewDetails,
+      borderRadius: BorderRadius.circular(99),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 6,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.primaryContainer,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                AppStrings.of(context).tr('عرض التفاصيل'),
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSm.copyWith(
+                  fontSize: 10,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            const Icon(
+              Icons.chevron_right,
+              size: 13,
+              color: Colors.white,
+            ),
+          ],
+        ),
+      ),
+    );
+
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
@@ -967,168 +1050,228 @@ class _AdminDeviceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor),
       ),
-      child: Row(
-        children: [
-          // Right column (in RTL): Thumbnail + Name & Tech Description
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              device.imageAsset,
-              width: 54,
-              height: 54,
-              fit: BoxFit.cover,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 430) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.memory_outlined,
-                      size: 14,
-                      color: AppColors.primary,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        device.imageAsset,
+                        width: 54,
+                        height: 54,
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        device.title,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.memory_outlined,
+                                size: 14,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  device.title,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: textColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            device.technicalDescription,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm.copyWith(
+                              fontSize: 10.5,
+                              color: subColor,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          _DeviceStatusBadge(status: device.status),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  device.technicalDescription,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelSm.copyWith(
-                    fontSize: 10.5,
-                    color: subColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          // Middle column: Code, Farm, Date
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InkWell(
-                  onTap: onCopyId,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.copy_outlined,
-                        size: 12,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 3),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          device.id,
-                          style: AppTextStyles.labelSm.copyWith(
-                            color: textColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 12,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: 2),
                     Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          idCopyButton,
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 12,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 2),
+                              Expanded(
+                                child: Text(
+                                  device.farmName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    fontSize: 10,
+                                    color: subColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              device.lastSyncDate,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.labelSm.copyWith(
+                                fontSize: 10,
+                                color: subColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(child: detailsButton),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            children: [
+              // Right column (in RTL): Thumbnail + Name & Tech Description
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  device.imageAsset,
+                  width: 54,
+                  height: 54,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.memory_outlined,
+                          size: 14,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            device.title,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelMd.copyWith(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      device.technicalDescription,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.labelSm.copyWith(
+                        fontSize: 10.5,
+                        color: subColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              // Middle column: Code, Farm, Date
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    idCopyButton,
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 12,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 2),
+                        Expanded(
+                          child: Text(
+                            device.farmName,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm.copyWith(
+                              fontSize: 10,
+                              color: subColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
                       child: Text(
-                        device.farmName,
+                        device.lastSyncDate,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelSm.copyWith(
                           fontSize: 10,
                           color: subColor,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    device.lastSyncDate,
-                    style: AppTextStyles.labelSm.copyWith(
-                      fontSize: 10,
-                      color: subColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          // Left column (in RTL): Status Badge + View Details Button
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _DeviceStatusBadge(status: device.status),
-              const SizedBox(height: 8),
-              InkWell(
-                key: Key('admin_device_details_btn_${device.id}'),
-                onTap: onViewDetails,
-                borderRadius: BorderRadius.circular(99),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'عرض التفاصيل',
-                        style: AppTextStyles.labelSm.copyWith(
-                          fontSize: 10,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      const Icon(
-                        Icons.chevron_right,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
-                ),
+              ),
+              const SizedBox(width: 6),
+              // Left column (in RTL): Status Badge + View Details Button
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _DeviceStatusBadge(status: device.status),
+                  const SizedBox(height: 8),
+                  detailsButton,
+                ],
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -1156,7 +1299,7 @@ class _DetailRow extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: AppTextStyles.bodySm.copyWith(color: subColor)),
+        Text(AppStrings.of(context).tr(label), style: AppTextStyles.bodySm.copyWith(color: subColor)),
         const SizedBox(width: 12),
         Flexible(
           child: isLtr
@@ -1172,7 +1315,7 @@ class _DetailRow extends StatelessWidget {
                 )
               : Text(
                   value,
-                  textAlign: TextAlign.left,
+                  textAlign: TextAlign.end,
                   style: AppTextStyles.labelMd.copyWith(
                     color: valueColor ?? textColor,
                     fontWeight: FontWeight.w700,

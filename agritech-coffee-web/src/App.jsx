@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   BrowserRouter,
   Routes,
@@ -27,13 +27,16 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { SITE_CONFIG } from './config/siteConfig';
-import { mockProducts } from './data/mockData';
+import { mockProducts, CATEGORIES } from './data/mockData';
 import { openWhatsApp } from './services/whatsapp';
 import {
   USE_MOCK_API,
   productsApi,
+  cartApi,
   ordersApi,
   formatApiProduct,
+  formatApiOrder,
+  normalizeClassificationKey,
 } from './services/api';
 
 // مكوّن التمرير التلقائي لأعلى الصفحة عند الانتقال بين المسارات
@@ -105,32 +108,61 @@ function AppContent() {
     document.title = `${SITE_CONFIG.brand.name} | ${SITE_CONFIG.brand.subtitle[lang]}`;
   }, [isEnglish]);
 
-  // قائمة المنتجات المعروضة في المتجر (محاكاة أو من خادم Laravel)
-  const [products, setProducts] = useState(mockProducts);
+  // قائمة المنتجات المعتمدة وحالات التحميل والخطأ (في الوضع الحي تبدأ فارغة ولا تُعرض أي بيانات وهمية)
+  const [products, setProducts] = useState(USE_MOCK_API ? mockProducts : []);
+  const [productsLoading, setProductsLoading] = useState(!USE_MOCK_API);
+  const [productsError, setProductsError] = useState('');
 
-  // جلب المنتجات من خادم الـ API الحقيقي عند تفعيل الوضع الحي
+  const loadLiveProducts = useCallback(async () => {
+    if (USE_MOCK_API) return;
+    setProductsLoading(true);
+    setProductsError('');
+    try {
+      const res = await productsApi.list({ per_page: 50 });
+      const apiList = Array.isArray(res?.data) ? res.data : [];
+      const formatted = apiList.map(formatApiProduct).filter(Boolean);
+      setProducts(formatted);
+    } catch (err) {
+      console.warn('تعذر جلب المنتجات من خادم Laravel:', err?.message);
+      setProducts([]);
+      setProductsError(
+        err?.message ||
+          (isEnglish
+            ? 'Failed to load approved products from the server.'
+            : 'تعذر تحميل المحاصيل المعتمدة من الخادم.')
+      );
+    } finally {
+      setProductsLoading(false);
+    }
+  }, [isEnglish]);
+
   useEffect(() => {
     if (USE_MOCK_API) return;
+    loadLiveProducts();
+  }, [loadLiveProducts]);
 
-    let isMounted = true;
-    productsApi
-      .list({ per_page: 50 })
-      .then((res) => {
-        if (!isMounted) return;
-        const apiList = res?.data;
-        if (Array.isArray(apiList) && apiList.length > 0) {
-          const formatted = apiList.map(formatApiProduct).filter(Boolean);
-          setProducts(formatted);
-        }
-      })
-      .catch((err) => {
-        console.warn('تعذر جلب المنتجات من خادم Laravel، استخدام البيانات البديلة:', err?.message);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // اشتقاق فلاتر التصنيف في الوضع الحي فقط من القيم الفعلية القادمة من الخادم (processing_method)
+  // دون اختراع فئات غير موجودة على جدول products في Laravel
+  const categories = useMemo(() => {
+    if (USE_MOCK_API) {
+      return CATEGORIES;
+    }
+    const base = [{ id: 'all', name: 'الكل', name_en: 'All' }];
+    const seen = new Set(['all']);
+    for (const product of products) {
+      const rawMethod = product.processing_method ? String(product.processing_method).trim() : '';
+      const key = normalizeClassificationKey(rawMethod);
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        base.push({
+          id: key,
+          name: rawMethod,
+          name_en: rawMethod,
+        });
+      }
+    }
+    return base;
+  }, [products]);
 
   // دالة الانتقال المباشر إلى صفحة المتجر من السلة أو حساب المشتري
   const handleBrowseProducts = () => {
@@ -157,29 +189,38 @@ function AppContent() {
       ],
     };
 
-    // مزامنة الطلب مع خادم Laravel عند تفعيل الوضع الحي
+    // مزامنة الحجز المباشر مع خادم Laravel وفق مسار السلة المعتمد: POST /cart/items ثم POST /reservation-orders
     if (!USE_MOCK_API) {
       try {
-        const res = await ordersApi.create({
-          type: product.is_reservable ? 'reservation' : 'purchase',
-          items: [{ product_id: product.id, quantity: product.quantity || 1 }],
-          notes: orderNotes,
+        await cartApi.addItem({
+          product_id: Number(product.product_id || product.id),
+          quantity: Number(product.quantity) || 1,
         });
 
-        if (res?.data?.id) {
-          singleOrder.id = `ORD-${res.data.id}`;
-        } else if (res?.order_id) {
-          singleOrder.id = `ORD-${res.order_id}`;
-        }
+        const res = await ordersApi.createFromCart({
+          description: orderNotes || '',
+          phone: user?.phone || '',
+        });
 
+        const formatted = formatApiOrder(res?.data || res);
         window.dispatchEvent(new CustomEvent('orders_updated'));
+
+        const customerInfo = {
+          name: user?.name || (isEnglish ? 'Website Guest' : 'زائر عبر الموقع'),
+          phone: user?.phone || user?.emailOrPhone || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+          city: user?.address || user?.city || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+          isEnglish,
+        };
+
+        openWhatsApp(formatted || singleOrder, customerInfo);
+        return;
       } catch (err) {
         console.error('تعذر حفظ طلب الحجز في خادم Laravel:', err);
         alert(
           err?.message ||
             (isEnglish
-              ? 'Failed to submit reservation. Please check quantity and try again.'
-              : 'تعذر إتمام طلب الحجز، يرجى التحقق من توفر الكمية المطلوبة والمحاولة مرة أخرى.')
+              ? 'Failed to submit reservation. Please check quantity, phone number, and try again.'
+              : 'تعذر إتمام طلب الحجز، يرجى التحقق من توفر الكمية ورقم الهاتف والمحاولة مرة أخرى.')
         );
         return;
       }
@@ -234,6 +275,9 @@ function AppContent() {
                 element={
                   <HomePage
                     products={products}
+                    productsLoading={productsLoading}
+                    productsError={productsError}
+                    onRetryProducts={loadLiveProducts}
                     onWhatsAppOrder={handleWhatsAppOrder}
                   />
                 }
@@ -243,6 +287,10 @@ function AppContent() {
                 element={
                   <StorePage
                     products={products}
+                    categories={categories}
+                    productsLoading={productsLoading}
+                    productsError={productsError}
+                    onRetryProducts={loadLiveProducts}
                     onWhatsAppOrder={handleWhatsAppOrder}
                   />
                 }

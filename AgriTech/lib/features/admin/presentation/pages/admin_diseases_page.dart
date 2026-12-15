@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 3: Plant Disease Management (`إدارة أمراض النباتات`).
 class AdminDiseasesPage extends StatefulWidget {
@@ -52,7 +53,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Padding(
                 key: const Key('admin_add_disease_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -69,8 +70,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'إضافة مرض نباتي جديد',
+                          Text(AppStrings.of(context).tr('إضافة مرض نباتي جديد'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -83,8 +83,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                         ],
                       ),
                       const Divider(height: 18),
-                      Text(
-                        'اسم المرض (بالعربية)',
+                      Text(AppStrings.of(context).tr('اسم المرض (بالعربية)'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -95,13 +94,12 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                         key: const Key('admin_disease_name_field'),
                         controller: nameCtrl,
                         decoration: InputDecoration(
-                          hintText: 'مثال: عفن الجذور الفيوزاريومي',
+                          hintText: AppStrings.of(context).tr('مثال: عفن الجذور الفيوزاريومي'),
                           errorText: errorMsg,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'الاسم العلمي',
+                      Text(AppStrings.of(context).tr('الاسم العلمي'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -125,9 +123,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                               value: category,
                               items: const ['فطري', 'حشري', 'نقص عناصر']
                                   .map(
-                                    (c) => DropdownMenuItem(
-                                      value: c,
-                                      child: Text(c),
+                                    (c) => DropdownMenuItem(value: c, child: Text(AppStrings.of(context).tr(c)),
                                     ),
                                   )
                                   .toList(),
@@ -144,9 +140,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                               value: severity,
                               items: const ['عالي الخطورة', 'متوسط', 'منخفض']
                                   .map(
-                                    (s) => DropdownMenuItem(
-                                      value: s,
-                                      child: Text(s),
+                                    (s) => DropdownMenuItem(value: s, child: Text(AppStrings.of(context).tr(s)),
                                     ),
                                   )
                                   .toList(),
@@ -160,8 +154,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'الأعراض والمؤشرات الحقلية',
+                      Text(AppStrings.of(context).tr('الأعراض والمؤشرات الحقلية'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -171,8 +164,8 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                       TextField(
                         controller: symptomsCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          hintText: 'اكتب وصف الأعراض المميزة على الأوراق...',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.of(context).tr('اكتب وصف الأعراض المميزة على الأوراق...'),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -185,7 +178,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                               onPressed: () {
                                 if (nameCtrl.text.trim().isEmpty) {
                                   setSheetState(() {
-                                    errorMsg = 'يرجى إدخال اسم المرض';
+                                    errorMsg = AppStrings.of(context).tr('يرجى إدخال اسم المرض');
                                   });
                                   return;
                                 }
@@ -203,21 +196,20 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                                 );
                                 Navigator.of(sheetContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'تمت إضافة المرض النباتي إلى قاعدة البيانات بنجاح',
+                                  SnackBar(
+                                    content: Text(AppStrings.of(context).tr('تمت إضافة المرض النباتي إلى قاعدة البيانات بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('حفظ المرض'),
+                              child: Text(AppStrings.of(context).tr('حفظ المرض')),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -242,27 +234,26 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
       context: context,
       builder: (dialogCtx) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: const Text('تأكيد حذف المرض'),
+            title: Text(AppStrings.of(context).tr('تأكيد حذف المرض')),
             content: Text(
               'هل أنت متأكد من حذف "${disease.nameAr}" من سجل الأمراض؟',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(),
-                child: const Text('إلغاء'),
+                child: Text(AppStrings.of(context).tr('إلغاء')),
               ),
               TextButton(
                 onPressed: () {
                   appState.deleteAdminDisease(disease.id);
                   Navigator.of(dialogCtx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('تم حذف ${disease.nameAr}')),
+                    SnackBar(content: Text(AppStrings.of(context).tr('تم حذف ${disease.nameAr}'))),
                   );
                 },
-                child: const Text(
-                  'حذف',
+                child: Text(AppStrings.of(context).tr('حذف'),
                   style: TextStyle(color: AppColors.error),
                 ),
               ),
@@ -305,7 +296,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
     }).toList();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -314,10 +305,9 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة أمراض النباتات',
-              subtitle:
-                  'إدارة قاعدة بيانات أمراض البن والأعراض ومؤشرات التشخيص',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إدارة أمراض النباتات'),
+              subtitle: AppStrings.of(context).tr('إدارة قاعدة بيانات أمراض البن والأعراض ومؤشرات التشخيص'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -329,15 +319,15 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                     key: const Key('admin_open_add_disease_btn'),
                     onPressed: () => _showAddDiseaseModal(context),
                     icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text('إضافة مرض نباتي جديد'),
+                    label: Text(AppStrings.of(context).tr('إضافة مرض نباتي جديد')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('admin_diseases_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث باسم المرض أو الاسم العلمي...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.of(context).tr('ابحث باسم المرض أو الاسم العلمي...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -357,9 +347,9 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                           ('منخفض', 'منخفض'),
                         ])
                           Padding(
-                            padding: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsetsDirectional.only(end: 6),
                             child: ChoiceChip(
-                              label: Text(item.$2),
+                              label: Text(AppStrings.of(context).tr(item.$2)),
                               selected: _selectedSeverity == item.$1,
                               selectedColor: AppColors.primaryContainer,
                               labelStyle: AppTextStyles.labelSm.copyWith(
@@ -424,7 +414,11 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                                         ),
                                       ),
                                       const SizedBox(height: 4),
-                                      Row(
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.symmetric(
@@ -457,8 +451,7 @@ class _AdminDiseasesPageState extends State<AdminDiseasesPage> {
                                             ),
                                           ),
                                           const SizedBox(width: 6),
-                                          Text(
-                                            'تصنيف: ${disease.category} • الحضانة: ${disease.incubationPeriod}',
+                                          Text(AppStrings.of(context).tr('تصنيف: ${disease.category} • الحضانة: ${disease.incubationPeriod}'),
                                             style: AppTextStyles.labelSm
                                                 .copyWith(
                                                   fontSize: 10,

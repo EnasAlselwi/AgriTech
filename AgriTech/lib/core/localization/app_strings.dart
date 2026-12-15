@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../config/app_state.dart';
+import 'app_strings_en_dict.dart';
 
-/// Centralized Arabic / English localization strings for the AgriTech app.
-/// Ensures consistent RTL (Arabic) and LTR (English) text across Settings,
-/// General Settings, Modals (Support, Privacy Policy, Terms of Use, User Guide,
-/// Logout), Headers, and Navigation without scattered conditionals.
+/// Centralized Arabic / English localization strings and dictionary for AgriTech.
+/// Ensures live RTL (Arabic) and LTR (English) switching across every screen:
+/// Auth, Buyer, Farmer (Home, Monitoring, Sensor Details, Recommendations,
+/// Diagnosis, Farms, Fields, Products, Account), Settings, Modals, and all 13
+/// Admin screens.
 class AppStrings {
   const AppStrings(this.languageCode);
 
@@ -25,12 +27,27 @@ class AppStrings {
     return AppStrings(locale?.languageCode ?? 'ar');
   }
 
+  /// Translates any known Arabic UI string into English when `languageCode == 'en'`,
+  /// preserving exact Arabic copy when `languageCode == 'ar'`.
+  String tr(String arabicText) {
+    if (isAr) return arabicText;
+    final trimmed = arabicText.trim();
+    final exact = _arToEn[trimmed] ?? kAgriTechArToEn[trimmed];
+    if (exact != null) return exact;
+    return translateAgriTechPatternEn(arabicText, tr);
+  }
+
   // --- Common / Navigation / Header ---
   String get backTooltip => isAr ? 'رجوع' : 'Back';
   String get settingsTooltip => isAr ? 'الإعدادات' : 'Settings';
   String get closeLabel => isAr ? 'إغلاق' : 'Close';
   String get cancelLabel => isAr ? 'إلغاء' : 'Cancel';
   String get understoodLabel => isAr ? 'فهمت' : 'Understood';
+  String get saveLabel => isAr ? 'حفظ' : 'Save';
+  String get retryLabel => isAr ? 'إعادة المحاولة' : 'Retry';
+  String get deleteLabel => isAr ? 'حذف' : 'Delete';
+  String get editLabel => isAr ? 'تعديل' : 'Edit';
+  String get addLabel => isAr ? 'إضافة' : 'Add';
 
   String get navHome => isAr ? 'الرئيسية' : 'Home';
   String get navMonitoring => isAr ? 'المراقبة' : 'Monitoring';
@@ -40,6 +57,42 @@ class AppStrings {
   String get navProducts => isAr ? 'المنتجات' : 'Products';
   String get navReports => isAr ? 'التقارير' : 'Reports';
   String get navDevices => isAr ? 'الأجهزة' : 'Devices';
+
+  // --- Auth & Social ---
+  String get continueWithGoogle =>
+      isAr ? 'المتابعة باستخدام Google' : 'Continue with Google';
+  String get continueWithFacebook =>
+      isAr ? 'المتابعة باستخدام Facebook' : 'Continue with Facebook';
+  String get emailLabel => isAr ? 'البريد الإلكتروني' : 'Email Address';
+  String get passwordLabel => isAr ? 'كلمة المرور' : 'Password';
+  String get enterPasswordHint =>
+      isAr ? 'أدخل كلمة المرور' : 'Enter your password';
+  String get showPasswordTooltip =>
+      isAr ? 'إظهار كلمة المرور' : 'Toggle password visibility';
+  String get forgotPasswordLink =>
+      isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?';
+  String get loginButton => isAr ? 'تسجيل الدخول' : 'Sign In';
+  String get orLoginWith =>
+      isAr ? 'أو سجّل الدخول باستخدام' : 'Or sign in with';
+  String get noAccountPrompt =>
+      isAr ? 'ليس لديك حساب؟' : "Don't have an account?";
+  String get createNewAccount =>
+      isAr ? 'إنشاء حساب جديد' : 'Create New Account';
+  String get alreadyHaveAccount =>
+      isAr ? 'لديك حساب بالفعل؟' : 'Already have an account?';
+  String get emailRequiredErr =>
+      isAr ? 'يرجى إدخال البريد الإلكتروني' : 'Please enter your email address';
+  String get emailInvalidErr => isAr
+      ? 'يرجى إدخال بريد إلكتروني صحيح'
+      : 'Please enter a valid email address';
+  String get passwordRequiredErr =>
+      isAr ? 'يرجى إدخال كلمة المرور' : 'Please enter your password';
+  String get sessionExpiredNotice => isAr
+      ? 'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.'
+      : 'Your previous session expired. Please sign in again.';
+  String get offlineRestoreNotice => isAr
+      ? 'تعذر الاتصال بالخادم لاستعادة الجلسة المحفوظة.'
+      : 'Unable to reach server to restore saved session.';
 
   // --- Settings & General Settings Screens (Screens 14 & 15) ---
   String get settingsTitle => isAr ? 'الإعدادات' : 'Settings';
@@ -91,12 +144,41 @@ class AppStrings {
   String syncTimeDisplay(String rawAr) {
     if (isAr) return rawAr;
     if (rawAr.contains('الآن')) return 'Just now (Updated)';
+    if (rawAr.startsWith('Today,')) return rawAr;
     return 'Today, 10:30 AM';
   }
 
   String get syncSuccessToast => isAr
       ? 'تمت مزامنة البيانات الميدانية بنجاح'
       : 'Field data synchronized successfully';
+
+  // --- Offline-First Sync Queue & Recommendations ---
+  String get offlineModeLabel => isAr ? 'وضع عدم الاتصال' : 'Offline Mode';
+  String get apiReachableLabel =>
+      isAr ? 'خادم AgriTech متاح' : 'AgriTech Server Reachable';
+  String get apiUnreachableLabel =>
+      isAr ? 'خادم AgriTech غير متاح' : 'AgriTech Server Unreachable';
+  String get syncNowButton => isAr ? 'مزامنة الآن' : 'Sync Now';
+  String get syncingInProgressLabel =>
+      isAr ? 'جاري المزامنة...' : 'Syncing...';
+  String pendingOperationsLabel(int count) => isAr
+      ? 'عمليات بانتظار المزامنة: $count'
+      : 'Pending sync operations: $count';
+  String failedOperationsLabel(int count) => isAr
+      ? 'عمليات فشلت (ستُعاد محاولتها): $count'
+      : 'Failed operations (will retry): $count';
+  String get allSyncedLabel => isAr
+      ? 'جميع التغييرات متزامنة مع الخادم'
+      : 'All local changes are synced with the server';
+  String get queuedOfflineToast => isAr
+      ? 'تم الحفظ محلياً وإضافته لقائمة المزامنة لحين عودة الاتصال'
+      : 'Saved locally and queued for sync when connectivity returns';
+  String get syncAuthPausedNotice => isAr
+      ? 'توقفت المزامنة مؤقتاً بسبب انتهاء الجلسة — جميع العمليات المعلقة محفوظة بأمان.'
+      : 'Sync paused due to expired session — all pending events are safely preserved.';
+  String get noApprovedRulesDependencyNotice => isAr
+      ? 'لا توجد قواعد زراعية معتمدة مهيأة حالياً على الخادم أو لم تصل قراءات كافية بعد. لا يتم توليد توصيات ري تلقائية من قيم YL-69 الخام (ADC) دون معايرة.'
+      : 'No approved agricultural rules are configured on the server yet or insufficient valid readings exist. Irrigation recommendations are never generated from uncalibrated YL-69 raw ADC values.';
 
   String get helpAndSupportTitle => isAr ? 'المساعدة والدعم' : 'Help & Support';
   String get userGuideTitle => isAr ? 'دليل المستخدم' : 'User Guide';
@@ -332,4 +414,138 @@ class AppStrings {
             'Capture or select a clear coffee leaf photo for diagnosis when available. Agricultural recommendations are generated from sensor thresholds and approved rules to assist field decisions.',
           ),
         ];
+
+  /// Complete Arabic-to-English dictionary covering all 29 screens, headers,
+  /// statuses, role guard, buyer, farmer, and admin modules.
+  static const Map<String, String> _arToEn = {
+    // Screen Headers & Subtitles
+    'تسجيل الدخول': 'Sign In',
+    'سجّل دخولك لمتابعة مزرعتك': 'Sign in to manage and monitor your farm',
+    'إنشاء حساب جديد': 'Create New Account',
+    'أنشئ حسابك للبدء في استخدام تطبيق AgriTech':
+        'Create your account to start using AgriTech',
+    'استعادة كلمة المرور': 'Reset Password',
+    'أدخل بريدك الإلكتروني لإرسال رابط الاستعادة':
+        'Enter your email to receive a password reset link',
+    'حساب المشتري': 'Buyer Account',
+    'مرحباً بك في منصة AgriTech للمنتجات الزراعية':
+        'Welcome to the AgriTech Agricultural Marketplace',
+    'الرئيسية': 'Home',
+    'إليك ملخص الحالة الزراعية اليوم':
+        "Here is today's agricultural status summary",
+    'المراقبة الحية': 'Live Monitoring',
+    'المراقبة الزراعية': 'Agricultural Monitoring',
+    'تابع حالة الحساسات والقراءات الحالية':
+        'Track sensor status and current field readings',
+    'لا توجد مزارع مسجلة بعد': 'No farms registered yet',
+    'تفاصيل الحساس': 'Sensor Details',
+    'لا توجد قراءات مسجلة': 'No readings recorded yet',
+    'متابعة القراءات وتغيرها بمرور الوقت':
+        'Track sensor readings and trends over time',
+    'التوصيات الزراعية': 'Agricultural Recommendations',
+    'إجراءات مقترحة بناءً على قراءات الحساسات':
+        'Suggested actions based on sensor readings',
+    'تشخيص مرض نباتي': 'Plant Disease Diagnosis',
+    'افحص أوراق البن وتعرّف على الحالة المحتملة':
+        'Scan coffee leaves to identify potential diseases',
+    'نتيجة التشخيص': 'Diagnosis Result',
+    'تفاصيل تحليل صورة ورقة البن وتوصيات الحالة':
+        'Coffee leaf analysis details and treatment guidance',
+    'سجل التشخيصات': 'Diagnosis History',
+    'راجع نتائج التشخيص السابقة لمزارعك بدقة':
+        'Review previous plant diagnosis results for your farms',
+    'مزارعي': 'My Farms',
+    'إدارة مزارع البن ومعلوماتها': 'Manage your coffee farms and details',
+    'إدارة الحقول': 'Fields Management',
+    'لا توجد مزرعة محددة': 'No farm selected',
+    'إدارة منتجاتي': 'My Products',
+    'إدارة محاصيل البن المعروضة وحالة اعتمادها':
+        'Manage your coffee listings and approval status',
+    'حسابي': 'My Account',
+    'إدارة بياناتك ومعلومات حسابك الزراعي':
+        'Manage your profile and agricultural account details',
+    'وصول غير مصرح': 'Unauthorized Access',
+    'التحكم بالصلاحيات والأدوار في النظام':
+        'Role-Based Access Control in AgriTech',
+    'غير مصرح بالوصول إلى هذه الواجهة':
+        'You are not authorized to access this screen',
+    'العودة إلى لوحة التحكم': 'Return to Admin Dashboard',
+    'العودة إلى حساب المشتري': 'Return to Buyer Account',
+    'العودة إلى الرئيسية للمزارع': 'Return to Farmer Home',
+
+    // Admin Screen Headers & Dashboard Modules
+    'لوحة التحكم': 'Admin Dashboard',
+    'ملخص إدارة النظام والعمليات الزراعية':
+        'System administration and agricultural operations overview',
+    'إدارة المزارعين': 'Farmers Management',
+    'إدارة المنصة والمنتجات': 'Marketplace & Products',
+    'تفاصيل المنتج': 'Product Details',
+    'عرض كامل لبيانات المنتج وإجراءات المراجعة والنشر':
+        'Full product information, moderation, and publishing actions',
+    'إدارة أمراض النباتات': 'Plant Diseases Management',
+    'إدارة المعالجات والعلاجات': 'Treatments & Remedies',
+    'إدارة المعالجات': 'Treatments Management',
+    'إدارة القواعد والتوصيات الزراعية': 'Agricultural Rules & Recommendations',
+    'إدارة القواعد والتوصيات': 'Rules & Recommendations',
+    'ضبط عتبات الحساسات وقواعد التوصيات الزراعية التلقائية':
+        'Configure sensor thresholds and automated recommendation rules',
+    'إدارة المحتوى والمراجع الزراعية': 'Content & Agricultural References',
+    'إدارة المحتوى والمراجع': 'Content & References',
+    'إدارة الأدلة الإرشادية والمراجع العلمية لمزارعي البن':
+        'Manage guides and scientific references for coffee farmers',
+    'سجل التشخيصات العام': 'Global Diagnosis Log',
+    'متابعة ومراجعة جميع عمليات تشخيص الأمراض عبر المنصة':
+        'Review and verify all platform plant disease diagnoses',
+    'إدارة الأجهزة والحساسات': 'Devices & Sensors',
+    'متابعة الأجهزة المسجلة والحساسات وربطها بالمزارع.':
+        'Monitor registered ESP32 devices, sensors, and farm links.',
+    'التقارير والإحصاءات': 'Reports & Analytics',
+    'التقارير والاحصاءات': 'Reports & Analytics',
+    'تحليل شامل لبيانات النظام وأداء المزارع والأجهزة.':
+        'Comprehensive analytics on system, farm, and device performance.',
+    'إعدادات النظام': 'System Settings',
+    'ضبط إعدادات المنصة، نموذج التشخيص الذكي، والمزامنة':
+        'Configure platform settings, AI diagnosis model, and sync',
+    'إدارة الحساب الشخصي وصلاحيات مسؤول النظام':
+        'Manage administrator profile and system permissions',
+
+    // Statuses & Common Labels
+    'الكل': 'All',
+    'منشور': 'Published',
+    'معتمد': 'Approved',
+    'بانتظار المراجعة': 'Pending Review',
+    'مسودة': 'Draft',
+    'مرفوض': 'Rejected',
+    'موقوف': 'Suspended',
+    'نشط': 'Active',
+    'مكتمل': 'Complete',
+    'غير مكتمل': 'Incomplete',
+    'متصل': 'Connected',
+    'غير متصل': 'Disconnected',
+    'سليم': 'Healthy',
+    'موثق': 'Verified',
+    'مزارع': 'Farmer',
+    'مشتري': 'Buyer',
+    'مسؤول النظام': 'System Admin',
+    'صفة الحساب: مشتري': 'Account Role: Buyer',
+    'بيانات الحساب الموثقة': 'Verified Account Details',
+    'اسم المستخدم': 'Username',
+    'رقم الهاتف': 'Phone Number',
+    'غير مضاف بعد': 'Not added yet',
+    'تسجيل الخروج': 'Sign Out',
+    'تعديل الملف الشخصي': 'Edit Profile',
+    'المحافظة': 'Governorate',
+    'المديرية': 'District',
+    'إضافة مزرعة جديدة': 'Add New Farm',
+    'تعديل بيانات المزرعة': 'Edit Farm Details',
+    'إضافة حقل جديد': 'Add New Field',
+    'تعديل بيانات الحقل': 'Edit Field Details',
+    'المساحة': 'Area',
+    'الموقع': 'Location',
+    'عدد الحساسات': 'Connected Sensors',
+    'ترتيب المزارع حسب': 'Sort Farms By',
+    'تفاصيل المنتج الزراعي': 'Agricultural Product Details',
+    'معلومات كاملة ومفصلة عن المحصول وحالته الحالية':
+        'Complete product information and moderation status',
+  };
 }

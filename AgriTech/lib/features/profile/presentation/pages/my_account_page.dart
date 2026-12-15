@@ -8,6 +8,7 @@ import '../../../../routes/app_routes.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 13 (`agritech_13` — My Account / `حسابي`).
 /// Reproduces `design_reference/stitch_agritech_mobile_auth_redesign/agritech_13/screen.png`
@@ -31,16 +32,18 @@ class MyAccountPage extends StatelessWidget {
     final phoneCtrl = TextEditingController(text: appState.userPhone);
     String selectedGov = appState.userGovernorate;
     String selectedDist = appState.userDistrict;
+    int? selectedGovId = appState.referenceCatalog
+        .findGovernorateByNameOrCode(selectedGov)
+        ?.id;
+    int? selectedDistId = appState.referenceCatalog
+        .findDistrictByNameOrCode(selectedDist, governorateId: selectedGovId)
+        ?.id;
     bool isSaving = false;
     String? errorMessage;
 
-    final governorates = ['صنعاء', 'إب', 'ذمار', 'تعز', 'الحديدة'];
-    final districts = [
-      'مديرية بني حشيش',
-      'مديرية مناخة',
-      'مديرية بني مطر',
-      'مديرية حراز',
-    ];
+    if (appState.referenceCatalog.isEmpty && !appState.isLoadingReferenceData) {
+      appState.loadReferenceData();
+    }
 
     await showModalBottomSheet<void>(
       context: context,
@@ -52,12 +55,20 @@ class MyAccountPage extends StatelessWidget {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
+            final isAr = appState.isArabic;
+            final dbGovs = appState.referenceCatalog.governorates;
+            final resolvedGovId = selectedGovId ??
+                appState.referenceCatalog
+                    .findGovernorateByNameOrCode(selectedGov)
+                    ?.id;
+            final dbDistricts = appState.referenceCatalog
+                .districtsForGovernorateId(resolvedGovId);
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: appState.textDirection,
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: 20,
-                  left: 20,
+                padding: EdgeInsetsDirectional.only(
+                  start: 20,
+                  end: 20,
                   top: 18,
                   bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
                 ),
@@ -69,8 +80,7 @@ class MyAccountPage extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'تعديل الملف الشخصي',
+                          Text(AppStrings.of(context).tr('تعديل الملف الشخصي'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -83,8 +93,7 @@ class MyAccountPage extends StatelessWidget {
                         ],
                       ),
                       const Divider(height: 20),
-                      Text(
-                        'الاسم الكامل',
+                      Text(AppStrings.of(context).tr('الاسم الكامل'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -98,8 +107,7 @@ class MyAccountPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'البريد الإلكتروني',
+                      Text(AppStrings.of(context).tr('البريد الإلكتروني'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -112,15 +120,14 @@ class MyAccountPage extends StatelessWidget {
                           controller: emailCtrl,
                           readOnly: true,
                           keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             prefixIcon: Icon(Icons.mail_outline),
-                            helperText: 'لا يمكن تعديل البريد الإلكتروني',
+                            helperText: AppStrings.of(context).tr('لا يمكن تعديل البريد الإلكتروني'),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'رقم الهاتف',
+                      Text(AppStrings.of(context).tr('رقم الهاتف'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -139,70 +146,129 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'المحافظة',
+                        isAr ? 'المحافظة' : 'Governorate',
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: governorates.map((gov) {
-                          final sel = selectedGov == gov;
-                          return ChoiceChip(
-                            label: Text(gov),
-                            selected: sel,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelSm.copyWith(
-                              color: sel
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: sel
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
+                      if (appState.isLoadingReferenceData && dbGovs.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: LinearProgressIndicator(minHeight: 3),
+                        )
+                      else if (dbGovs.isEmpty)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                isAr
+                                    ? 'تعذر تحميل قائمة المحافظات من قاعدة البيانات.'
+                                    : 'Governorates could not be loaded from database.',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: subColor,
+                                ),
+                              ),
                             ),
-                            onSelected: (_) {
-                              setSheetState(() => selectedGov = gov);
-                            },
-                          );
-                        }).toList(),
-                      ),
+                            TextButton(
+                              onPressed: () async {
+                                await appState.loadReferenceData(
+                                  forceRefresh: true,
+                                );
+                                setSheetState(() {});
+                              },
+                              child: Text(isAr ? 'تحديث' : 'Retry'),
+                            ),
+                          ],
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: dbGovs.map((gov) {
+                            final label = gov.localizedName(isAr);
+                            final sel =
+                                selectedGov == gov.nameAr ||
+                                selectedGov == gov.nameEn;
+                            return ChoiceChip(
+                              label: Text(label),
+                              selected: sel,
+                              selectedColor: AppColors.primaryContainer
+                                  .withValues(alpha: 0.16),
+                              labelStyle: AppTextStyles.labelSm.copyWith(
+                                color: sel
+                                    ? AppColors.primaryContainer
+                                    : textColor,
+                                fontWeight: sel
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                              onSelected: (_) {
+                                setSheetState(() {
+                                  selectedGovId = gov.id;
+                                  selectedGov = label;
+                                  // Clear incompatible district on governorate change
+                                  if (!gov.districts.any(
+                                    (d) => d.id == selectedDistId,
+                                  )) {
+                                    selectedDistId = null;
+                                    selectedDist = '';
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
                       const SizedBox(height: 12),
                       Text(
-                        'المديرية',
+                        isAr ? 'المديرية' : 'District',
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: districts.map((dist) {
-                          final sel = selectedDist == dist;
-                          return ChoiceChip(
-                            label: Text(dist),
-                            selected: sel,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelSm.copyWith(
-                              color: sel
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: sel
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: (_) {
-                              setSheetState(() => selectedDist = dist);
-                            },
-                          );
-                        }).toList(),
-                      ),
+                      if (dbDistricts.isEmpty)
+                        Text(
+                          isAr
+                              ? 'لا توجد مديريات مرتبطة بهذه المحافظة بعد.'
+                              : 'No districts linked to this governorate yet.',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: subColor,
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: dbDistricts.map((dist) {
+                            final label = dist.localizedName(isAr);
+                            final sel =
+                                selectedDist == dist.nameAr ||
+                                selectedDist == dist.nameEn;
+                            return ChoiceChip(
+                              label: Text(label),
+                              selected: sel,
+                              selectedColor: AppColors.primaryContainer
+                                  .withValues(alpha: 0.16),
+                              labelStyle: AppTextStyles.labelSm.copyWith(
+                                color: sel
+                                    ? AppColors.primaryContainer
+                                    : textColor,
+                                fontWeight: sel
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                              onSelected: (_) {
+                                setSheetState(() {
+                                  selectedDistId = dist.id;
+                                  selectedDist = label;
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
                       const SizedBox(height: 18),
                       if (errorMessage != null) ...[
                         Container(
@@ -249,9 +315,8 @@ class MyAccountPage extends StatelessWidget {
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context)
                                               .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'تم حفظ تعديلات الملف الشخصي بنجاح',
+                                            SnackBar(
+                                              content: Text(AppStrings.of(context).tr('تم حفظ تعديلات الملف الشخصي بنجاح'),
                                               ),
                                             ),
                                           );
@@ -280,7 +345,7 @@ class MyAccountPage extends StatelessWidget {
                                     )
                                   : const Icon(Icons.check, size: 18),
                               label: Text(
-                                isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
+                                isSaving ? AppStrings.of(context).tr('جاري الحفظ...') : AppStrings.of(context).tr('حفظ التعديلات'),
                               ),
                             ),
                           ),
@@ -290,7 +355,7 @@ class MyAccountPage extends StatelessWidget {
                               onPressed: isSaving
                                   ? null
                                   : () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -329,9 +394,9 @@ class MyAccountPage extends StatelessWidget {
           : AppColors.authBannerBackground,
       body: Column(
         children: [
-          const AgriTechInternalHeader(
-            title: 'حسابي',
-            subtitle: 'إدارة بياناتك ومعلومات حسابك الزراعي',
+          AgriTechInternalHeader(
+            title: AppStrings.of(context).tr('حسابي'),
+            subtitle: AppStrings.of(context).tr('إدارة بياناتك ومعلومات حسابك الزراعي'),
             showBackButton: true,
           ),
           AgriTechWhiteSheetContainer(
@@ -428,7 +493,7 @@ class MyAccountPage extends StatelessWidget {
                           Expanded(
                             child: _AccountStatTile(
                               value: '${appState.farms.length}',
-                              label: 'المزارع',
+                              label: AppStrings.of(context).tr('المزارع'),
                               isDark: isDark,
                               textColor: textColor,
                               subColor: subColor,
@@ -446,9 +511,9 @@ class MyAccountPage extends StatelessWidget {
                                     total == total.truncateToDouble()
                                         ? total.toInt().toString()
                                         : total.toStringAsFixed(1);
-                                return '$formatted هكتار';
+                                return AppStrings.of(context).tr('$formatted هكتار');
                               }(),
-                              label: 'المساحة',
+                              label: AppStrings.of(context).tr('المساحة'),
                               isDark: isDark,
                               textColor: AppColors.primaryContainer,
                               subColor: subColor,
@@ -458,7 +523,7 @@ class MyAccountPage extends StatelessWidget {
                           Expanded(
                             child: _AccountStatTile(
                               value: '$totalSensors',
-                              label: 'الحساسات',
+                              label: AppStrings.of(context).tr('الحساسات'),
                               isDark: isDark,
                               textColor: textColor,
                               subColor: subColor,
@@ -482,8 +547,7 @@ class MyAccountPage extends StatelessWidget {
                           ),
                           onPressed: () => _showEditProfileSheet(context),
                           icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: Text(
-                            'تعديل الملف الشخصي',
+                          label: Text(AppStrings.of(context).tr('تعديل الملف الشخصي'),
                             style: AppTextStyles.labelLg.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -512,23 +576,28 @@ class MyAccountPage extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.badge_outlined,
-                                color: AppColors.primaryContainer,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'بيانات الحساب',
-                                style: AppTextStyles.headlineSm.copyWith(
-                                  color: textColor,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.badge_outlined,
+                                  color: AppColors.primaryContainer,
+                                  size: 20,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.of(context).tr('بيانات الحساب'),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.headlineSm.copyWith(
+                                      color: textColor,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           TextButton.icon(
                             onPressed: () => Navigator.of(
@@ -539,8 +608,7 @@ class MyAccountPage extends StatelessWidget {
                               size: 16,
                               color: AppColors.primaryContainer,
                             ),
-                            label: Text(
-                              'الإعدادات',
+                            label: Text(AppStrings.of(context).tr('الإعدادات'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primaryContainer,
                                 fontWeight: FontWeight.w700,
@@ -552,7 +620,7 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.person_outline,
-                        label: 'الاسم الكامل',
+                        label: AppStrings.of(context).tr('الاسم الكامل'),
                         value: appState.userFullName,
                         textColor: textColor,
                         subColor: subColor,
@@ -560,7 +628,7 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.mail_outline,
-                        label: 'البريد الإلكتروني',
+                        label: AppStrings.of(context).tr('البريد الإلكتروني'),
                         value: appState.userEmail,
                         isLtr: true,
                         textColor: textColor,
@@ -569,7 +637,7 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.phone_outlined,
-                        label: 'رقم الهاتف',
+                        label: AppStrings.of(context).tr('رقم الهاتف'),
                         value: appState.userPhone,
                         isLtr: true,
                         textColor: textColor,
@@ -598,8 +666,7 @@ class MyAccountPage extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'صفة الحساب',
+                                Text(AppStrings.of(context).tr('صفة الحساب'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: subColor,
                                   ),
@@ -630,9 +697,9 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.location_on_outlined,
-                        label: 'موقع المزارع',
+                        label: AppStrings.of(context).tr('موقع المزارع'),
                         value:
-                            'محافظة ${appState.userGovernorate}، ${appState.userDistrict}',
+                            AppStrings.of(context).tr('محافظة ${appState.userGovernorate}، ${appState.userDistrict}'),
                         textColor: textColor,
                         subColor: subColor,
                       ),
@@ -657,8 +724,7 @@ class MyAccountPage extends StatelessWidget {
                   ),
                   onPressed: () => showAgriTechLogoutDialog(context),
                   icon: const Icon(Icons.logout, size: 20),
-                  label: Text(
-                    'تسجيل الخروج',
+                  label: Text(AppStrings.of(context).tr('تسجيل الخروج'),
                     style: AppTextStyles.labelLg.copyWith(
                       color: const Color(0xFFB91C1C),
                       fontWeight: FontWeight.w700,

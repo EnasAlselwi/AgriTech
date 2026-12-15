@@ -483,11 +483,16 @@ export default function BuyerDashboard({ onReturnToStore = () => {} }) {
                     ? order.items.length - 1
                     : 0;
 
-                  const matchedProduct =
-                    mockProducts.find((p) => p.id === (firstItem?.product_id || 1)) || mockProducts[0];
+                  const matchedProduct = USE_MOCK_API
+                    ? (mockProducts.find((p) => p.id === (firstItem?.product_id || 1)) || mockProducts[0])
+                    : {
+                        name: firstItem?.name || (isEnglish ? 'Coffee Reservation' : 'محصول محجوز'),
+                        name_en: firstItem?.name_en || firstItem?.name || 'Coffee Reservation',
+                        image_url: firstItem?.image_url || '/images/coffee-1.jpg',
+                      };
 
                   const matchedName = isEnglish
-                    ? (matchedProduct.name_en || matchedProduct.name)
+                    ? (firstItem?.name_en || matchedProduct.name_en || firstItem?.name || matchedProduct.name)
                     : (firstItem?.name || matchedProduct.name);
 
                   const totalQuantity = Array.isArray(order.items) && order.items.length > 0
@@ -558,7 +563,12 @@ export default function BuyerDashboard({ onReturnToStore = () => {} }) {
                                 </span>
                               </span>
                               <span className="font-bold text-[#31691D] dark:text-[#7BC662]" dir="ltr">
-                                ${Number(order.total_price || 0).toFixed(2)}
+                                {order.currency === 'YER'
+                                  ? `${Math.round(Number(order.total_price || 0)).toLocaleString()} ${t('product.yerUnit')}`
+                                  : `$${Number(order.total_price_usd ?? order.total_price ?? 0).toFixed(2)}`}
+                                {order.currency === 'USD' && order.total_price_yer !== null && order.total_price_yer !== undefined
+                                  ? ` (${Math.round(Number(order.total_price_yer)).toLocaleString()} ${t('product.yerUnit')})`
+                                  : ''}
                               </span>
                             </div>
                           </div>

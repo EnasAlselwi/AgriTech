@@ -25,7 +25,15 @@ import WhatsAppIcon from '../icons/WhatsAppIcon';
 
 // مكوّن نافذة تسجيل الدخول وإنشاء الحساب المنبثقة (AuthModal) مع دعم اللغتين
 export default function AuthModal() {
-  const { isAuthModalOpen, closeAuthModal, login, register, loginWithGoogle, authPromptMessage } = useAuth();
+  const {
+    isAuthModalOpen,
+    closeAuthModal,
+    login,
+    register,
+    loginWithGoogle,
+    loginWithFacebook,
+    authPromptMessage,
+  } = useAuth();
   const { t, isEnglish } = useSettings();
 
   // التبويب النشط: تسجيل الدخول أو حساب جديد
@@ -36,23 +44,25 @@ export default function AuthModal() {
   // حالة رسالة الخطأ لتسجيل الدخول أو العمليات
   const [errorMessage, setErrorMessage] = useState('');
 
-  // حقول نموذج تسجيل الدخول (الهاتف وكلمة المرور فقط كما في العقد)
-  const [loginPhone, setLoginPhone] = useState('771234567');
-  const [loginPass, setLoginPass] = useState('coffeelover2025');
+  // حقول نموذج تسجيل الدخول (البريد الإلكتروني وكلمة المرور المطابقة لـ Laravel LoginRequest)
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPass, setLoginPass] = useState('');
 
-  // حقول نموذج إنشاء الحساب الجديد المتطابقة مع جدول users
-  const [regFirstName, setRegFirstName] = useState('عبد الرحمن');
-  const [regLastName, setRegLastName] = useState('اليافعي');
-  const [regUsername, setRegUsername] = useState('abdulrahman_y');
-  const [regEmail, setRegEmail] = useState('abdulrahman@example.com');
-  const [regPhone, setRegPhone] = useState('770000000');
-  const [regPass, setRegPass] = useState('secret2026');
+  // حقول نموذج إنشاء الحساب الجديد المتطابقة مع جدول users في Laravel
+  const [regFirstName, setRegFirstName] = useState('');
+  const [regLastName, setRegLastName] = useState('');
+  const [regUsername, setRegUsername] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regPass, setRegPass] = useState('');
 
   // حالة إظهار/إخفاء كلمة المرور
   const [showPassword, setShowPassword] = useState(false);
 
-  // حالة تحميل تسجيل الدخول عبر Google
+  // حالات التحميل للمصادقة بالبريد و Google و Facebook
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isFacebookLoading, setIsFacebookLoading] = useState(false);
 
   // مسح رسالة الخطأ عند تغيير التبويب أو إغلاق النافذة أثناء التصيير
   if (activeTab !== prevTab || isAuthModalOpen !== prevOpen) {
@@ -86,27 +96,40 @@ export default function AuthModal() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isAuthModalOpen, closeAuthModal]);
 
-  // إرسال نموذج تسجيل الدخول برقم الهاتف وكلمة المرور
+  // إرسال نموذج تسجيل الدخول بالبريد الإلكتروني وكلمة المرور
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
-    if (!loginPhone.trim()) {
-      setErrorMessage(t('auth.valPhoneRequired'));
+    const cleanEmail = loginEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setErrorMessage(t('auth.valEmailRequired'));
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setErrorMessage(t('auth.valEmailInvalid'));
       return;
     }
     if (!loginPass) {
       setErrorMessage(t('auth.valPasswordRequired'));
       return;
     }
-    const res = await login({ phone: loginPhone.trim(), password: loginPass });
-    if (res && res.success === false) {
-      setErrorMessage(res.error || (isEnglish ? 'Login failed.' : 'فشل تسجيل الدخول.'));
+    setIsSubmitting(true);
+    try {
+      const res = await login({ email: cleanEmail, password: loginPass });
+      if (res && res.success === false) {
+        setErrorMessage(res.error || (isEnglish ? 'Login failed.' : 'فشل تسجيل الدخول.'));
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // إرسال نموذج إنشاء الحساب الجديد مع التحقق الدقيق دون إرسال حقل role
+  // إرسال نموذج إنشاء الحساب الجديد للمشتري مع التحقق الدقيق (رقم الهاتف اختياري)
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMessage('');
 
     if (!regFirstName.trim()) {
@@ -129,7 +152,7 @@ export default function AuthModal() {
       return;
     }
 
-    const cleanEmail = regEmail.trim();
+    const cleanEmail = regEmail.trim().toLowerCase();
     if (!cleanEmail) {
       setErrorMessage(t('auth.valEmailRequired'));
       return;
@@ -140,30 +163,34 @@ export default function AuthModal() {
       return;
     }
 
-    if (!regPhone.trim()) {
-      setErrorMessage(t('auth.valPhoneRequired'));
+    if (!regPass || regPass.length < 8) {
+      setErrorMessage(
+        isEnglish
+          ? 'Password must be at least 8 characters.'
+          : 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.'
+      );
       return;
     }
 
-    if (!regPass || regPass.length < 6) {
-      setErrorMessage(t('auth.valPasswordMinLength'));
-      return;
-    }
-
-    const res = await register({
-      first_name: regFirstName.trim(),
-      last_name: regLastName.trim(),
-      username: cleanUsername,
-      email: cleanEmail,
-      phone: regPhone.trim(),
-      password: regPass,
-    });
-    if (res && res.success === false) {
-      setErrorMessage(res.error || (isEnglish ? 'Registration failed.' : 'فشل إنشاء الحساب.'));
+    setIsSubmitting(true);
+    try {
+      const res = await register({
+        first_name: regFirstName.trim(),
+        last_name: regLastName.trim(),
+        username: cleanUsername,
+        email: cleanEmail,
+        phone: regPhone.trim(),
+        password: regPass,
+      });
+      if (res && res.success === false) {
+        setErrorMessage(res.error || (isEnglish ? 'Registration failed.' : 'فشل إنشاء الحساب.'));
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  // معالجة تسجيل الدخول الحقيقي بحساب Google عبر Firebase مع مؤشر التحميل وإظهار رسائل الخطأ
+  // معالجة تسجيل الدخول بحساب Google عبر Firebase ثم Laravel /auth/social
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
     setErrorMessage('');
@@ -181,6 +208,27 @@ export default function AuthModal() {
       );
     } finally {
       setIsGoogleLoading(false);
+    }
+  };
+
+  // معالجة تسجيل الدخول بحساب Facebook عبر Firebase ثم Laravel /auth/social
+  const handleFacebookLogin = async () => {
+    setIsFacebookLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await loginWithFacebook(isEnglish);
+      if (res && !res.success) {
+        setErrorMessage(res.error || (isEnglish ? 'Facebook sign-in failed.' : 'فشل تسجيل الدخول عبر Facebook.'));
+      } else {
+        closeAuthModal();
+      }
+    } catch (error) {
+      console.error('خطأ أثناء تسجيل الدخول عبر Facebook:', error);
+      setErrorMessage(
+        error?.message || (isEnglish ? 'An error occurred during Facebook sign-in.' : 'حدث خطأ أثناء تسجيل الدخول عبر Facebook.')
+      );
+    } finally {
+      setIsFacebookLoading(false);
     }
   };
 
@@ -297,19 +345,19 @@ export default function AuthModal() {
             {activeTab === 'login' && (
               <form onSubmit={handleLoginSubmit} className="space-y-3.5">
                 <div className="space-y-1.5">
-                  <label className="block font-label-md text-[13px] text-on-surface dark:text-gray-200 font-bold" htmlFor="modal-login-phone">
-                    {t('auth.loginPhoneLabel')} <span className="text-error text-red-500">*</span>
+                  <label className="block font-label-md text-[13px] text-on-surface dark:text-gray-200 font-bold" htmlFor="modal-login-email">
+                    {t('auth.emailLabel')} <span className="text-error text-red-500">*</span>
                   </label>
                   <div className="relative flex items-center">
-                    <Phone className="w-4 h-4 text-on-surface-variant dark:text-gray-400 absolute rtl:right-3.5 ltr:left-3.5 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-on-surface-variant dark:text-gray-400 absolute rtl:right-3.5 ltr:left-3.5 pointer-events-none" />
                     <input
-                      id="modal-login-phone"
-                      type="tel"
+                      id="modal-login-email"
+                      type="email"
                       required
                       dir="ltr"
-                      value={loginPhone}
-                      onChange={(e) => setLoginPhone(e.target.value)}
-                      placeholder={t('auth.loginPhonePlaceholder')}
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder={t('auth.emailPlaceholder')}
                       className="w-full text-sm rtl:pr-11 rtl:pl-3.5 ltr:pl-11 ltr:pr-3.5 py-2.5 rounded-xl border border-outline-variant dark:border-emerald-900/50 bg-surface-container-lowest dark:bg-emerald-950/20 text-on-surface dark:text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary font-body-md transition-all text-start"
                     />
                   </div>
@@ -443,17 +491,16 @@ export default function AuthModal() {
                   </div>
                 </div>
 
-                {/* رقم الهاتف */}
+                {/* رقم الهاتف (اختياري عند التسجيل؛ مطلوب عند تأكيد طلب الحجز) */}
                 <div className="space-y-1">
                   <label className="block font-label-md text-[12px] text-on-surface dark:text-gray-200 font-bold" htmlFor="modal-reg-phone">
-                    {t('auth.phoneLabel')} <span className="text-error text-red-500">*</span>
+                    {t('auth.phoneLabel')} <span className="text-[11px] font-normal text-on-surface-variant dark:text-gray-400">({isEnglish ? 'Optional' : 'اختياري'})</span>
                   </label>
                   <div className="relative flex items-center">
                     <Phone className="w-3.5 h-3.5 text-on-surface-variant dark:text-gray-400 absolute rtl:right-3 ltr:left-3 pointer-events-none" />
                     <input
                       id="modal-reg-phone"
                       type="tel"
-                      required
                       dir="ltr"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
@@ -500,50 +547,66 @@ export default function AuthModal() {
               </form>
             )}
 
-            {/* قسم المتابعة السريعة (يظهر في الوضع التجريبي فقط لتفادي تضارب الجلسة في الوضع الحي) */}
+            {/* قسم الدخول الاجتماعي للمشترين (Google و Facebook عبر Firebase -> Laravel /auth/social) */}
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-surface-container dark:border-emerald-900/30" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="px-2.5 bg-white dark:bg-[#122019] text-on-surface-variant dark:text-gray-400 font-medium">
+                  {t('auth.orQuick')}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isGoogleLoading || isFacebookLoading || isSubmitting}
+                onClick={handleGoogleLogin}
+                className="py-2.5 px-3 rounded-xl border border-outline-variant dark:border-emerald-900/50 hover:bg-surface-container-low dark:hover:bg-emerald-950/40 transition-colors flex items-center justify-center gap-2 text-xs font-bold text-on-surface dark:text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isGoogleLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-primary dark:text-emerald-400" />
+                ) : (
+                  <LogIn className="w-4 h-4 text-primary dark:text-emerald-300" />
+                )}
+                <span>{isGoogleLoading ? (isEnglish ? 'Connecting...' : 'جاري الاتصال...') : t('auth.viaGoogle')}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isFacebookLoading || isGoogleLoading || isSubmitting}
+                onClick={handleFacebookLogin}
+                className="py-2.5 px-3 rounded-xl border border-[#1877F2]/30 bg-[#1877F2]/10 hover:bg-[#1877F2]/20 text-[#1877F2] dark:text-[#60A5FA] transition-colors flex items-center justify-center gap-2 text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isFacebookLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogIn className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {isFacebookLoading
+                    ? (isEnglish ? 'Connecting...' : 'جاري الاتصال...')
+                    : (isEnglish ? 'Continue with Facebook' : 'الدخول عبر فيسبوك')}
+                </span>
+              </button>
+            </div>
+
             {USE_MOCK_API && (
-              <>
-                {/* فاصل المتابعة السريعة */}
-                <div className="relative my-4">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-surface-container dark:border-emerald-900/30" />
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                    <span className="px-2.5 bg-white dark:bg-[#122019] text-on-surface-variant dark:text-gray-400 font-medium">
-                      {t('auth.orQuick')}
-                    </span>
-                  </div>
-                </div>
-
-                {/* أزرار الدخول السريع */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={isGoogleLoading}
-                    onClick={handleGoogleLogin}
-                    className="py-2.5 px-3 rounded-xl border border-outline-variant dark:border-emerald-900/50 hover:bg-surface-container-low dark:hover:bg-emerald-950/40 transition-colors flex items-center justify-center gap-2 text-xs font-bold text-on-surface dark:text-white cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {isGoogleLoading ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-primary dark:text-emerald-400" />
-                    ) : (
-                      <LogIn className="w-4 h-4 text-primary dark:text-emerald-300" />
-                    )}
-                    <span>{isGoogleLoading ? (isEnglish ? 'Connecting...' : 'جاري الاتصال...') : t('auth.viaGoogle')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      login({ identifier: '771234567', name: 'عبد الرحمن اليافعي' });
-                      closeAuthModal();
-                    }}
-                    className="py-2.5 px-3 rounded-xl border border-primary-container/30 bg-primary-container/10 hover:bg-primary-container/20 text-primary dark:text-emerald-300 transition-colors flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
-                  >
-                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                    <span>{t('auth.viaWhatsApp')}</span>
-                  </button>
-                </div>
-              </>
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    login({ email: 'buyer@agrimarket.com', name: 'عبد الرحمن اليافعي' });
+                    closeAuthModal();
+                  }}
+                  className="w-full py-2 px-3 rounded-xl border border-primary-container/30 bg-primary-container/10 hover:bg-primary-container/20 text-primary dark:text-emerald-300 transition-colors flex items-center justify-center gap-2 text-xs font-bold cursor-pointer"
+                >
+                  <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                  <span>{isEnglish ? 'Demo Quick Buyer Sign-In' : 'دخول تجريبي سريع (وضع المحاكاة)'}</span>
+                </button>
+              </div>
             )}
 
             {/* إشعار الأمان والحماية */}

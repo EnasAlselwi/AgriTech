@@ -8,9 +8,15 @@ import ProductModal from '../components/modals/ProductModal';
 import { useCart } from '../context/CartContext';
 import { useSettings } from '../context/SettingsContext';
 
+import { normalizeClassificationKey } from '../services/api';
+
 // صفحة المتجر والمحاصيل الكاملة مع البحث الفوري والفلترة والترتيب وشبكة المنتجات
 export default function StorePage({
   products = [],
+  categories = [{ id: 'all', name: 'الكل', name_en: 'All' }],
+  productsLoading = false,
+  productsError = '',
+  onRetryProducts = () => {},
   onWhatsAppOrder = () => {},
 }) {
   const { addToCart } = useCart();
@@ -36,13 +42,29 @@ export default function StorePage({
     }
   };
 
-  // تصفية المحاصيل وفقاً للفئة المحددة وكلمة البحث والترتيب
+  // التحقق الصريح مما إذا كانت الفئة المختارة في الرابط مدعومة ضمن التصنيفات الفعلية للخادم
+  const supportedCategoryIds = useMemo(
+    () => new Set((Array.isArray(categories) ? categories : []).map((c) => c.id)),
+    [categories]
+  );
+  const normalizedSelectedCategory = selectedCategory === 'all'
+    ? 'all'
+    : (normalizeClassificationKey(selectedCategory) || 'all');
+  const isUnsupportedCategory =
+    normalizedSelectedCategory !== 'all' && !supportedCategoryIds.has(normalizedSelectedCategory);
+
+  // تصفية المحاصيل وفقاً للتصنيف الفعلي القادم من الخادم وكلمة البحث والترتيب
   const filteredProducts = useMemo(() => {
     let result = products;
 
-    // 1. التصفية حسب الفئة
-    if (selectedCategory !== 'all') {
-      result = result.filter((product) => product.category === selectedCategory);
+    // 1. التصفية حسب التصنيف الفعلي (لا تعرض منتجات غير مطابقة لفئة غير مدعومة)
+    if (normalizedSelectedCategory !== 'all') {
+      if (isUnsupportedCategory) {
+        return [];
+      }
+      result = result.filter(
+        (product) => normalizeClassificationKey(product.category) === normalizedSelectedCategory
+      );
     }
 
     // 2. التصفية المباشرة بكلمة البحث
@@ -68,7 +90,7 @@ export default function StorePage({
     }
 
     return result;
-  }, [products, selectedCategory, searchQuery, sortBy]);
+  }, [products, normalizedSelectedCategory, isUnsupportedCategory, searchQuery, sortBy]);
 
   // دالة إعادة ضبط جميع الفلاتر والبحث والترتيب
   const handleResetFilters = () => {
@@ -122,6 +144,7 @@ export default function StorePage({
         <CategoryFilters
           selectedCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}
+          categories={categories}
           productsCount={filteredProducts.length}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -130,46 +153,77 @@ export default function StorePage({
           onResetFilters={handleResetFilters}
         />
 
-        {/* شبكة المنتجات المتجاوبة */}
-        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-          <AnimatePresence mode="popLayout">
-            {filteredProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                layout
-                initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{
-                  duration: 0.35,
-                  delay: (index % 4) * 0.05,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
-                <ProductCard
-                  product={product}
-                  index={index}
-                  onClick={() => setSelectedProduct(product)}
-                  onAddToCart={(p) => addToCart(p, 1)}
-                  onWhatsAppOrder={onWhatsAppOrder}
-                />
-              </motion.div>
+        {/* شبكة المنتجات المتجاوبة مع حالات التحميل والخطأ والفراغ */}
+        {productsLoading && products.length === 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+            {[0, 1, 2, 3].map((slot) => (
+              <div
+                key={slot}
+                className="h-80 rounded-2xl bg-[#F9FBF7] dark:bg-[#191F1A] border border-primary/15 animate-pulse"
+              />
             ))}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+        ) : productsError && products.length === 0 ? (
+          <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-4 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-red-200 dark:border-red-900/40 shadow-sm">
+            <p className="font-headline-sm text-base text-red-700 dark:text-red-300 font-bold">
+              {productsError}
+            </p>
+            <button
+              type="button"
+              onClick={onRetryProducts}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-[#255215] font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-sm"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>{isEnglish ? 'Retry' : 'إعادة المحاولة'}</span>
+            </button>
+          </div>
+        ) : (
+          <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+            <AnimatePresence mode="popLayout">
+              {filteredProducts.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  layout
+                  initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{
+                    duration: 0.35,
+                    delay: (index % 4) * 0.05,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <ProductCard
+                    product={product}
+                    index={index}
+                    onClick={() => setSelectedProduct(product)}
+                    onAddToCart={(p) => addToCart(p, 1)}
+                    onWhatsAppOrder={onWhatsAppOrder}
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
 
-        {/* رسالة توضيحية في حال عدم وجود منتجات مطابقة */}
-        {filteredProducts.length === 0 && (
+        {/* رسالة توضيحية في حال عدم وجود منتجات مطابقة أو اختيار فئة غير مدعومة */}
+        {!productsLoading && !productsError && filteredProducts.length === 0 && (
           <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-4 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15 shadow-sm">
             <div className="w-16 h-16 rounded-2xl bg-primary-container dark:bg-[#232b24] flex items-center justify-center text-primary dark:text-[#7BC662]">
               <PackageSearch className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <p className="font-headline-sm text-lg text-on-surface font-bold">
-                {t('filters.noMatchingResults')}
+                {isUnsupportedCategory
+                  ? (isEnglish ? 'This category filter is not currently available' : 'تصنيف التصفية المختار غير متاح حالياً')
+                  : t('filters.noMatchingResults')}
               </p>
               <p className="text-xs sm:text-sm text-on-surface-variant dark:text-gray-400 max-w-md">
-                {t('filters.tryResetting')}
+                {isUnsupportedCategory
+                  ? (isEnglish
+                      ? 'No approved products currently match this category. Reset filters to view all approved products.'
+                      : 'لا توجد محاصيل معتمدة مطابقة لهذا التصنيف حالياً. أعد ضبط الفلاتر لعرض جميع المحاصيل المعتمدة.')
+                  : t('filters.tryResetting')}
               </p>
             </div>
             <button

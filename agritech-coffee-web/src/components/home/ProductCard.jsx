@@ -13,7 +13,7 @@ export default function ProductCard({
   index = 0,
 }) {
   const { addToCart, triggerFlyToCart } = useCart();
-  const { t, settings, isEnglish } = useSettings();
+  const { t, settings, isEnglish, convertUsdToYer, convertYerToUsd, exchangeRateStatus } = useSettings();
 
   // مرجع البطاقة وحالة أجهزة سطح المكتب
   const cardRef = useRef(null);
@@ -89,8 +89,26 @@ export default function ProductCard({
     ? (product.subtitle_en || product.subtitle || `${product.weight_en || product.weight || ''} - ${product.roast_level_en || product.roast_level || ''}`)
     : (product.subtitle || `${product.weight || ''} - ${product.roast_level || ''}`);
 
-  // احتساب السعر التقديري بالريال اليمني كإشارة مرجعية
-  const approximateYer = Math.round(product.price * 250).toLocaleString();
+  // احتساب الأسعار المزدوجة (USD و YER) من بيانات الخادم أو سعر الصرف الحي فقط (بدون أي رقم 250 ثابت)
+  const productCurrency = product.currency === 'YER' ? 'YER' : 'USD';
+  const primaryPriceLabel = productCurrency === 'YER'
+    ? `${Math.round(Number(product.price || 0)).toLocaleString()} ${t('product.yerUnit')}`
+    : `$${Number(product.price || 0).toFixed(2)}`;
+
+  const convertedSecondaryLabel = (() => {
+    if (productCurrency === 'USD') {
+      const yer = product.price_yer !== null && product.price_yer !== undefined
+        ? Math.round(Number(product.price_yer))
+        : convertUsdToYer(product.price);
+      if (yer !== null) return `(${yer.toLocaleString()} ${t('product.yerUnit')})`;
+      return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+    }
+    const usd = product.price_usd !== null && product.price_usd !== undefined
+      ? Number(product.price_usd)
+      : convertYerToUsd(product.price);
+    if (usd !== null) return `($${usd.toFixed(2)})`;
+    return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+  })();
 
   // معالجة النقر على زر الإضافة للسلة مع تأثير الطيران دون فتح واتساب
   const handleAddClick = (e) => {
@@ -189,14 +207,16 @@ export default function ProductCard({
             {displaySubtitle}
           </p>
 
-          {/* عرض السعر الأساسي ببروز واضح مع المقابل بالريال اليمني */}
-          <div className="flex items-baseline gap-1.5 pt-0.5">
+          {/* عرض السعر الأساسي بالعملة الأصلية (USD أو YER) مع المقابل المعتمد من سعر الصرف */}
+          <div className="flex items-baseline gap-1.5 pt-0.5 flex-wrap">
             <span className="text-lg sm:text-xl text-primary dark:text-[#7BC662] font-extrabold tracking-tight" dir="ltr">
-              ${Number(product.price).toFixed(2)}
+              {primaryPriceLabel}
             </span>
-            <span className="text-xs text-[#556650] dark:text-gray-400 font-normal">
-              ({approximateYer} {t('product.yerUnit')})
-            </span>
+            {convertedSecondaryLabel && (
+              <span className="text-xs text-[#556650] dark:text-gray-400 font-normal">
+                {convertedSecondaryLabel}
+              </span>
+            )}
           </div>
 
           <p className="text-xs text-[#556650] dark:text-gray-300 line-clamp-2 leading-relaxed">

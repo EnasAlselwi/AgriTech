@@ -12,6 +12,9 @@ import { useSettings } from '../context/SettingsContext';
 // الصفحة الرئيسية: الواجهة الترحيبية وأبرز المحاصيل المختارة مع زر الانتقال للمتجر
 export default function HomePage({
   products = [],
+  productsLoading = false,
+  productsError = '',
+  onRetryProducts = () => {},
   onWhatsAppOrder = () => {},
 }) {
   const { addToCart } = useCart();
@@ -49,8 +52,11 @@ export default function HomePage({
 
   return (
     <div className="w-full flex flex-col bg-transparent">
-      {/* 1. الواجهة الترحيبية مع زر الانتقال المباشر إلى المتجر */}
+      {/* 1. الواجهة الترحيبية مع تمرير المنتجات المعتمدة الحية فقط */}
       <Hero
+        products={products}
+        isLoading={productsLoading}
+        error={productsError}
         onSelectProduct={setSelectedProduct}
         onBrowseStore={() => navigate('/store')}
       />
@@ -85,29 +91,62 @@ export default function HomePage({
             </Link>
           </div>
 
-          {/* شبكة أبرز 4 محاصيل */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-            {featuredProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.4,
-                  delay: index * 0.06,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
-                <ProductCard
-                  product={product}
-                  index={index}
-                  onClick={() => setSelectedProduct(product)}
-                  onAddToCart={(p) => addToCart(p, 1)}
-                  onWhatsAppOrder={onWhatsAppOrder}
+          {/* شبكة أبرز 4 محاصيل مع معالجة حالات التحميل والخطأ والفراغ في الوضع الحي */}
+          {productsLoading && featuredProducts.length === 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+              {[0, 1, 2, 3].map((slot) => (
+                <div
+                  key={slot}
+                  className="h-80 rounded-2xl bg-[#F9FBF7] dark:bg-[#191F1A] border border-primary/15 animate-pulse"
                 />
-              </motion.div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : productsError && featuredProducts.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-[#F9FBF7] dark:bg-[#191F1A] border border-red-200 dark:border-red-900/40 text-center space-y-3">
+              <p className="text-sm font-bold text-red-700 dark:text-red-300">{productsError}</p>
+              <button
+                type="button"
+                onClick={onRetryProducts}
+                className="px-5 py-2 rounded-xl bg-[#31691D] text-white text-xs font-bold hover:bg-[#255215] transition-colors cursor-pointer"
+              >
+                {isEnglish ? 'Retry' : 'إعادة المحاولة'}
+              </button>
+            </div>
+          ) : featuredProducts.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-[#F9FBF7] dark:bg-[#191F1A] border border-primary/15 text-center space-y-2">
+              <p className="text-sm font-bold text-[#1A2B15] dark:text-white">
+                {isEnglish ? 'No approved coffee products available right now.' : 'لا توجد محاصيل بن معتمدة متاحة حالياً.'}
+              </p>
+              <p className="text-xs text-[#556650] dark:text-gray-400">
+                {isEnglish
+                  ? 'Approved products published by farmers will appear here automatically.'
+                  : 'ستظهر هنا تلقائياً المحاصيل المعتمدة فور موافقة الإدارة على نشرها.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+              {featuredProducts.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: index * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <ProductCard
+                    product={product}
+                    index={index}
+                    onClick={() => setSelectedProduct(product)}
+                    onAddToCart={(p) => addToCart(p, 1)}
+                    onWhatsAppOrder={onWhatsAppOrder}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

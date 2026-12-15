@@ -33,7 +33,7 @@ class Phase1VerificationPage extends StatelessWidget {
         : AppColors.authBannerBackground;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
         body: SafeArea(

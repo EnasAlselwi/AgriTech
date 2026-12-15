@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -15,6 +16,7 @@ class AdminDashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final strings = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -59,7 +61,7 @@ class AdminDashboardPage extends StatelessWidget {
         appState.isSyncingData && appState.adminSummary.isEmpty;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -68,9 +70,9 @@ class AdminDashboardPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'لوحة التحكم',
-              subtitle: 'ملخص إدارة النظام والعمليات الزراعية',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('لوحة التحكم'),
+              subtitle: AppStrings.of(context).tr('ملخص إدارة النظام والعمليات الزراعية'),
               replaceSettingsWithBackWhenCanPop: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -105,27 +107,35 @@ class AdminDashboardPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'ملخص إدارة النظام',
-                                  style: AppTextStyles.headlineSm.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      strings.isAr
+                                          ? 'ملخص إدارة النظام'
+                                          : 'System Administration Summary',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.headlineSm.copyWith(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -137,8 +147,10 @@ class AdminDashboardPage extends StatelessWidget {
                               ),
                               child: Text(
                                 appState.isSyncingData
-                                    ? 'جاري التحديث...'
-                                    : 'محدث الآن',
+                                    ? (strings.isAr
+                                          ? 'جاري التحديث...'
+                                          : 'Syncing...')
+                                    : (strings.isAr ? 'محدث الآن' : 'Live'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   fontSize: 10.5,
                                   color: AppColors.primary,
@@ -163,7 +175,9 @@ class AdminDashboardPage extends StatelessWidget {
                                     value: isInitialLoading
                                         ? '...'
                                         : '$farmersCount',
-                                    label: 'المزارعون',
+                                    label: strings.isAr
+                                        ? 'المزارعون'
+                                        : 'Farmers',
                                     subColor: subColor,
                                   ),
                                 ),
@@ -180,7 +194,7 @@ class AdminDashboardPage extends StatelessWidget {
                                     value: isInitialLoading
                                         ? '...'
                                         : '$productsCount',
-                                    label: 'المنتجات',
+                                    label: strings.navProducts,
                                     subColor: subColor,
                                   ),
                                 ),
@@ -197,7 +211,7 @@ class AdminDashboardPage extends StatelessWidget {
                                     value: isInitialLoading
                                         ? '...'
                                         : '$devicesCount',
-                                    label: 'الأجهزة',
+                                    label: strings.navDevices,
                                     subColor: subColor,
                                   ),
                                 ),
@@ -214,7 +228,9 @@ class AdminDashboardPage extends StatelessWidget {
                                     value: isInitialLoading
                                         ? '...'
                                         : '$diagnosesCount',
-                                    label: 'التشخيصات',
+                                    label: strings.isAr
+                                        ? 'التشخيصات'
+                                        : 'Diagnoses',
                                     subColor: subColor,
                                   ),
                                 ),
@@ -248,43 +264,45 @@ class AdminDashboardPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(12),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Icon(
+                                      Icons.admin_panel_settings_outlined,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
                                   ),
-                                  child: const Icon(
-                                    Icons.admin_panel_settings_outlined,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'مهام المراجعة والمتابعة الفورية',
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                    Text(AppStrings.of(context).tr('مهام المراجعة والمتابعة الفورية'),
                                       style: AppTextStyles.labelLg.copyWith(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    Text(
-                                      'طلبات المنتجات وحالة الحساسات الميدانية',
-                                      style: AppTextStyles.labelSm.copyWith(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.85,
+                                      Text(AppStrings.of(context).tr('طلبات المنتجات وحالة الحساسات الميدانية'),
+                                        style: AppTextStyles.labelSm.copyWith(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.85,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
+                          ),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -307,8 +325,7 @@ class AdminDashboardPage extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '$pendingProductsCount منتج',
+                                      Text(AppStrings.of(context).tr('$pendingProductsCount منتج'),
                                         style: AppTextStyles.headlineSm
                                             .copyWith(
                                               color: const Color(0xFFFDE68A),
@@ -317,8 +334,7 @@ class AdminDashboardPage extends StatelessWidget {
                                             ),
                                       ),
                                       const SizedBox(height: 2),
-                                      Text(
-                                        'بانتظار مراجعة النشر',
+                                      Text(AppStrings.of(context).tr('بانتظار مراجعة النشر'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: Colors.white,
                                         ),
@@ -348,8 +364,7 @@ class AdminDashboardPage extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '$maintenanceDevicesCount أجهزة',
+                                      Text(AppStrings.of(context).tr('$maintenanceDevicesCount أجهزة'),
                                         style: AppTextStyles.headlineSm
                                             .copyWith(
                                               color: const Color(0xFFFCA5A5),
@@ -358,8 +373,7 @@ class AdminDashboardPage extends StatelessWidget {
                                             ),
                                       ),
                                       const SizedBox(height: 2),
-                                      Text(
-                                        'بحاجة لصيانة وفحص',
+                                      Text(AppStrings.of(context).tr('بحاجة لصيانة وفحص'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: Colors.white,
                                         ),
@@ -389,12 +403,16 @@ class AdminDashboardPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        'أقسام إدارة النظام المتكاملة',
-                        style: AppTextStyles.headlineSm.copyWith(
-                          fontSize: 16,
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          strings.isAr
+                              ? 'أقسام إدارة النظام المتكاملة'
+                              : 'System Management Modules',
+                          style: AppTextStyles.headlineSm.copyWith(
+                            fontSize: 16,
+                            color: textColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -404,10 +422,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_farmers'),
                     icon: Icons.people_alt_outlined,
-                    title: 'إدارة المزارعين',
-                    subtitle:
-                        'متابعة حسابات المزارعين المسجلين ومزارعهم وحالة التفعيل (${appState.adminFarmers.length})',
-                    badgeText: '$farmersCount مزارع',
+                    title: AppStrings.of(context).tr('إدارة المزارعين'),
+                    subtitle: AppStrings.of(context).tr('متابعة حسابات المزارعين المسجلين ومزارعهم وحالة التفعيل (${appState.adminFarmers.length})'),
+                    badgeText: AppStrings.of(context).tr('$farmersCount مزارع'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -419,10 +436,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_products'),
                     icon: Icons.view_in_ar_outlined,
-                    title: 'إدارة المنصة والمنتجات',
-                    subtitle:
-                        'مراجعة المنتجات المنشورة من المزارعين واعتمادها أو إيقافها',
-                    badgeText: '$productsCount منتج',
+                    title: AppStrings.of(context).tr('إدارة المنصة والمنتجات'),
+                    subtitle: AppStrings.of(context).tr('مراجعة المنتجات المنشورة من المزارعين واعتمادها أو إيقافها'),
+                    badgeText: AppStrings.of(context).tr('$productsCount منتج'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -435,10 +451,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_diseases'),
                     icon: Icons.coronavirus_outlined,
-                    title: 'إدارة أمراض النباتات',
-                    subtitle:
-                        'إدارة قاعدة بيانات أمراض البن والأعراض ومستويات الخطورة',
-                    badgeText: '${appState.adminDiseases.length} أمراض',
+                    title: AppStrings.of(context).tr('إدارة أمراض النباتات'),
+                    subtitle: AppStrings.of(context).tr('إدارة قاعدة بيانات أمراض البن والأعراض ومستويات الخطورة'),
+                    badgeText: AppStrings.of(context).tr('${appState.adminDiseases.length} أمراض'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -451,10 +466,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_treatments'),
                     icon: Icons.healing_outlined,
-                    title: 'إدارة المعالجات والعلاجات',
-                    subtitle:
-                        'تحديث البروتوكولات العلاجية والوقائية المعتمدة للأمراض',
-                    badgeText: '${appState.adminTreatments.length} معالجات',
+                    title: AppStrings.of(context).tr('إدارة المعالجات والعلاجات'),
+                    subtitle: AppStrings.of(context).tr('تحديث البروتوكولات العلاجية والوقائية المعتمدة للأمراض'),
+                    badgeText: AppStrings.of(context).tr('${appState.adminTreatments.length} معالجات'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -467,10 +481,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_rules'),
                     icon: Icons.tune_outlined,
-                    title: 'إدارة القواعد والتوصيات الزراعية',
-                    subtitle:
-                        'ضبط عتبات الحساسات وقواعد التوصيات الذكية التلقائية',
-                    badgeText: '${appState.adminRules.length} قواعد',
+                    title: AppStrings.of(context).tr('إدارة القواعد والتوصيات الزراعية'),
+                    subtitle: AppStrings.of(context).tr('ضبط عتبات الحساسات وقواعد التوصيات الذكية التلقائية'),
+                    badgeText: AppStrings.of(context).tr('${appState.adminRules.length} قواعد'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -482,11 +495,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_content'),
                     icon: Icons.menu_book_outlined,
-                    title: 'إدارة المحتوى والمراجع الزراعية',
-                    subtitle:
-                        'إدارة الأدلة الإرشادية والمراجع العلمية والنشرات الموسمية',
-                    badgeText:
-                        '${appState.adminContentReferences.length} مراجع',
+                    title: AppStrings.of(context).tr('إدارة المحتوى والمراجع الزراعية'),
+                    subtitle: AppStrings.of(context).tr('إدارة الأدلة الإرشادية والمراجع العلمية والنشرات الموسمية'),
+                    badgeText: AppStrings.of(context).tr('${appState.adminContentReferences.length} مراجع'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -498,10 +509,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_diagnosis_history'),
                     icon: Icons.history_edu_outlined,
-                    title: 'سجل التشخيصات العام',
-                    subtitle:
-                        'مراجعة جميع عمليات تشخيص الأمراض عبر مزارع المنصة',
-                    badgeText: '$diagnosesCount تشخيص',
+                    title: AppStrings.of(context).tr('سجل التشخيصات العام'),
+                    subtitle: AppStrings.of(context).tr('مراجعة جميع عمليات تشخيص الأمراض عبر مزارع المنصة'),
+                    badgeText: AppStrings.of(context).tr('$diagnosesCount تشخيص'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -514,10 +524,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_devices'),
                     icon: Icons.memory_outlined,
-                    title: 'إدارة الأجهزة والحساسات',
-                    subtitle:
-                        'متابعة المحطات ووحدات ESP32 والحساسات المربوطة بالمزارع',
-                    badgeText: '$devicesCount جهاز',
+                    title: AppStrings.of(context).tr('إدارة الأجهزة والحساسات'),
+                    subtitle: AppStrings.of(context).tr('متابعة المحطات ووحدات ESP32 والحساسات المربوطة بالمزارع'),
+                    badgeText: AppStrings.of(context).tr('$devicesCount جهاز'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -529,10 +538,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_reports'),
                     icon: Icons.bar_chart_rounded,
-                    title: 'التقارير والإحصاءات',
-                    subtitle:
-                        'تحليل شامل لبيانات النظام وأداء المزارع والأجهزة',
-                    badgeText: 'تقارير حية',
+                    title: AppStrings.of(context).tr('التقارير والإحصاءات'),
+                    subtitle: AppStrings.of(context).tr('تحليل شامل لبيانات النظام وأداء المزارع والأجهزة'),
+                    badgeText: AppStrings.of(context).tr('تقارير حية'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -544,10 +552,9 @@ class AdminDashboardPage extends StatelessWidget {
                   _AdminModuleCard(
                     key: const Key('admin_module_system_settings'),
                     icon: Icons.settings_suggest_outlined,
-                    title: 'إعدادات النظام',
-                    subtitle:
-                        'ضبط إعدادات نموذج التشخيص الذكي ومزامنة الأجهزة وسياسات النشر',
-                    badgeText: 'النظام',
+                    title: AppStrings.of(context).tr('إعدادات النظام'),
+                    subtitle: AppStrings.of(context).tr('ضبط إعدادات نموذج التشخيص الذكي ومزامنة الأجهزة وسياسات النشر'),
+                    badgeText: AppStrings.of(context).tr('النظام'),
                     cardBg: cardBg,
                     borderColor: borderColor,
                     textColor: textColor,
@@ -637,6 +644,7 @@ class _AdminModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: onTap,
@@ -668,13 +676,14 @@ class _AdminModuleCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          title,
+                          strings.tr(title),
                           style: AppTextStyles.labelLg.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,

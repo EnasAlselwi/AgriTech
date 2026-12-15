@@ -8,6 +8,7 @@ import '../../../../routes/app_routes.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 13: Admin Account (`حسابي / إدارة الحساب الشخصي`).
 /// Matches the visual design and structure of Farmer `MyAccountPage` (`agritech_13`),
@@ -42,11 +43,11 @@ class AdminAccountPage extends StatelessWidget {
         return StatefulBuilder(
           builder: (sheetCtx, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: 20,
-                  left: 20,
+                padding: EdgeInsetsDirectional.only(
+                  start: 20,
+                  end: 20,
                   top: 18,
                   bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
                 ),
@@ -58,8 +59,7 @@ class AdminAccountPage extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'تعديل بيانات مسؤول النظام',
+                          Text(AppStrings.of(context).tr('تعديل بيانات مسؤول النظام'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -74,8 +74,7 @@ class AdminAccountPage extends StatelessWidget {
                         ],
                       ),
                       const Divider(height: 20),
-                      Text(
-                        'الاسم الكامل',
+                      Text(AppStrings.of(context).tr('الاسم الكامل'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -89,8 +88,7 @@ class AdminAccountPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'رقم الهاتف الرسمي',
+                      Text(AppStrings.of(context).tr('رقم الهاتف الرسمي'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -153,9 +151,8 @@ class AdminAccountPage extends StatelessWidget {
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context)
                                               .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'تم حفظ بيانات حساب مسؤول النظام بنجاح',
+                                            SnackBar(
+                                              content: Text(AppStrings.of(context).tr('تم حفظ بيانات حساب مسؤول النظام بنجاح'),
                                               ),
                                             ),
                                           );
@@ -184,7 +181,7 @@ class AdminAccountPage extends StatelessWidget {
                                     )
                                   : const Icon(Icons.check, size: 18),
                               label: Text(
-                                isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
+                                isSaving ? AppStrings.of(context).tr('جاري الحفظ...') : AppStrings.of(context).tr('حفظ التعديلات'),
                               ),
                             ),
                           ),
@@ -194,7 +191,7 @@ class AdminAccountPage extends StatelessWidget {
                               onPressed: isSaving
                                   ? null
                                   : () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -223,7 +220,7 @@ class AdminAccountPage extends StatelessWidget {
         : AppColors.onSurfaceVariant;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: isDark
             ? AppColors.onSurface
@@ -233,9 +230,9 @@ class AdminAccountPage extends StatelessWidget {
         ),
         body: Column(
           children: [
-            const AgriTechInternalHeader(
-              title: 'حسابي',
-              subtitle: 'إدارة الحساب الشخصي وصلاحيات مسؤول النظام',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('حسابي'),
+              subtitle: AppStrings.of(context).tr('إدارة الحساب الشخصي وصلاحيات مسؤول النظام'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -333,7 +330,7 @@ class AdminAccountPage extends StatelessWidget {
                             Expanded(
                               child: _AdminStatTile(
                                 value: '${appState.adminFarmers.length}',
-                                label: 'المزارعون',
+                                label: AppStrings.of(context).tr('المزارعون'),
                                 isDark: isDark,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -342,8 +339,8 @@ class AdminAccountPage extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: _AdminStatTile(
-                                value: '${appState.adminDevices.length} جهاز',
-                                label: 'الأجهزة',
+                                value: AppStrings.of(context).tr('${appState.adminDevices.length} جهاز'),
+                                label: AppStrings.of(context).tr('الأجهزة'),
                                 isDark: isDark,
                                 textColor: AppColors.primaryContainer,
                                 subColor: subColor,
@@ -353,7 +350,7 @@ class AdminAccountPage extends StatelessWidget {
                             Expanded(
                               child: _AdminStatTile(
                                 value: '${appState.adminProducts.length}',
-                                label: 'المنتجات',
+                                label: AppStrings.of(context).tr('المنتجات'),
                                 isDark: isDark,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -378,8 +375,7 @@ class AdminAccountPage extends StatelessWidget {
                             onPressed: () =>
                                 _showEditAdminProfileSheet(context),
                             icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: Text(
-                              'تعديل الملف الشخصي',
+                            label: Text(AppStrings.of(context).tr('تعديل الملف الشخصي'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -408,23 +404,28 @@ class AdminAccountPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.badge_outlined,
-                                  color: AppColors.primaryContainer,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'بيانات الحساب',
-                                  style: AppTextStyles.headlineSm.copyWith(
-                                    color: textColor,
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.badge_outlined,
+                                    color: AppColors.primaryContainer,
+                                    size: 20,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      AppStrings.of(context).tr('بيانات الحساب'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.headlineSm.copyWith(
+                                        color: textColor,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             TextButton.icon(
                               onPressed: () => Navigator.of(
@@ -435,8 +436,7 @@ class AdminAccountPage extends StatelessWidget {
                                 size: 16,
                                 color: AppColors.primaryContainer,
                               ),
-                              label: Text(
-                                'إعدادات النظام',
+                              label: Text(AppStrings.of(context).tr('إعدادات النظام'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primaryContainer,
                                   fontWeight: FontWeight.w700,
@@ -448,7 +448,7 @@ class AdminAccountPage extends StatelessWidget {
                         const Divider(height: 20),
                         _AdminAccountDataRow(
                           icon: Icons.person_outline,
-                          label: 'الاسم الكامل',
+                          label: AppStrings.of(context).tr('الاسم الكامل'),
                           value: appState.userFullName,
                           textColor: textColor,
                           subColor: subColor,
@@ -456,7 +456,7 @@ class AdminAccountPage extends StatelessWidget {
                         const Divider(height: 20),
                         _AdminAccountDataRow(
                           icon: Icons.mail_outline,
-                          label: 'البريد الإلكتروني',
+                          label: AppStrings.of(context).tr('البريد الإلكتروني'),
                           value: appState.userEmail,
                           isLtr: true,
                           textColor: textColor,
@@ -465,7 +465,7 @@ class AdminAccountPage extends StatelessWidget {
                         const Divider(height: 20),
                         _AdminAccountDataRow(
                           icon: Icons.phone_outlined,
-                          label: 'رقم الهاتف',
+                          label: AppStrings.of(context).tr('رقم الهاتف'),
                           value: appState.userPhone,
                           isLtr: true,
                           textColor: textColor,
@@ -494,8 +494,7 @@ class AdminAccountPage extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'صفة الحساب (غير قابلة للتعديل الذاتي)',
+                                  Text(AppStrings.of(context).tr('صفة الحساب (غير قابلة للتعديل الذاتي)'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                     ),
@@ -526,9 +525,9 @@ class AdminAccountPage extends StatelessWidget {
                         const Divider(height: 20),
                         _AdminAccountDataRow(
                           icon: Icons.location_on_outlined,
-                          label: 'المقر الإداري',
+                          label: AppStrings.of(context).tr('المقر الإداري'),
                           value:
-                              'محافظة ${appState.userGovernorate}، ${appState.userDistrict}',
+                              AppStrings.of(context).tr('محافظة ${appState.userGovernorate}، ${appState.userDistrict}'),
                           textColor: textColor,
                           subColor: subColor,
                         ),
@@ -556,8 +555,7 @@ class AdminAccountPage extends StatelessWidget {
                     ),
                     onPressed: () => showAgriTechLogoutDialog(context),
                     icon: const Icon(Icons.logout, size: 20),
-                    label: Text(
-                      'تسجيل الخروج',
+                    label: Text(AppStrings.of(context).tr('تسجيل الخروج'),
                       style: AppTextStyles.labelLg.copyWith(
                         color: const Color(0xFFB91C1C),
                         fontWeight: FontWeight.w700,

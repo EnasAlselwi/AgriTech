@@ -97,7 +97,7 @@ class AdminDirectoryController extends Controller
         $query = Farmer::query()
             ->with([
                 'user:user_id,username,email,account_status,registration_date',
-                'farms:farm_id,farmer_id,farm_name,governorate,district',
+                'farms:farm_id,farmer_id,farm_name,governorate,governorate_id,district,district_id',
             ]);
 
         if (! empty($filters['search'])) {
@@ -106,6 +106,11 @@ class AdminDirectoryController extends Controller
                 $q->where('full_name', 'like', $term)
                     ->orWhereHas('user', fn ($u) => $u->where('username', 'like', $term)->orWhere('email', 'like', $term));
             });
+        }
+
+        if (! empty($filters['governorate_id'])) {
+            $govId = (int) $filters['governorate_id'];
+            $query->whereHas('farms', fn ($f) => $f->where('governorate_id', $govId));
         }
 
         if (! empty($filters['governorate'])) {

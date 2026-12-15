@@ -3,6 +3,7 @@ import {
   isFirebaseConfigured,
   auth,
   googleProvider,
+  facebookProvider,
   signInWithPopup,
   signOut as firebaseSignOut,
 } from '../config/firebase';
@@ -13,18 +14,13 @@ import {
 } from '../services/api';
 import { SITE_CONFIG } from '../config/siteConfig';
 
-// إنشاء سياق إدارة حالة المصادقة وحسابات المستخدمين
 const AuthContext = createContext(null);
-
-// المفتاح المخصص لحفظ جلسة المستخدم في التخزين المحلي
 const AUTH_STORAGE_KEY = 'agritech_coffee_user';
 
-// دالة مساعدة لتنظيف رقم الهاتف أو المعرف من أي مسافات أو رموز
 const sanitizePhone = (val) => {
   return String(val || '').replace(/[\s\-_]/g, '').trim();
 };
 
-// فحص ما إذا كان المعرف يطابق حساب المالك التجريبي (في الوضع التجريبي فقط)
 const checkIsAdminMock = (val) => {
   if (!USE_MOCK_API) return false;
   const raw = String(val || '').trim().toLowerCase();
@@ -38,15 +34,37 @@ const checkIsAdminMock = (val) => {
   );
 };
 
-// مزود سياق المصادقة لكافة أنحاء التطبيق
+const mapApiUser = (apiUser = {}, fallback = {}) => {
+  const fullName =
+    [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') ||
+    apiUser.buyer?.buyer_name ||
+    apiUser.farmer?.full_name ||
+    apiUser.name ||
+    fallback.name ||
+    `عميل ${SITE_CONFIG.brand.name}`;
+
+  return {
+    ...apiUser,
+    id: apiUser.user_id || apiUser.id || fallback.id,
+    name: fullName,
+    first_name: apiUser.first_name || fallback.first_name || '',
+    last_name: apiUser.last_name || fallback.last_name || '',
+    email: apiUser.email || fallback.email || '',
+    phone: apiUser.phone || fallback.phone || '',
+    emailOrPhone: apiUser.email || apiUser.phone || fallback.emailOrPhone || '',
+    role: apiUser.role || 'buyer',
+    provider: fallback.provider || apiUser.auth_provider || 'local',
+    avatar: fallback.avatar || '',
+    photoURL: fallback.photoURL || '',
+  };
+};
+
 export function AuthProvider({ children }) {
-  // حالة المستخدم الحالي مع استرجاع الصلاحية (دور المشتري أو المالك)
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem(AUTH_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        // في وضع المحاكاة فقط: التأكد من مطابقة صلاحية المالك
         if (USE_MOCK_API) {
           const isMockAdmin =
             checkIsAdminMock(parsed.phone) ||
@@ -55,9 +73,6 @@ export function AuthProvider({ children }) {
           if (isMockAdmin) {
             parsed.role = 'admin';
             parsed.badge = 'مالك المنصة';
-            if (!parsed.name || parsed.name === 'عميل سوق البن' || parsed.name === `عميل ${SITE_CONFIG.brand.name}` || parsed.name === 'مدير المنصة') {
-              parsed.name = 'مالك المنصة';
-            }
           }
         } else if (!parsed.role) {
           parsed.role = 'buyer';
@@ -70,13 +85,9 @@ export function AuthProvider({ children }) {
     }
   });
 
-  // حالة فتح وإغلاق نافذة تسجيل الدخول المنبثقة
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-
-  // رسالة إرشادية توضيحية لسبب طلب تسجيل الدخول إن وجدت
   const [authPromptMessage, setAuthPromptMessage] = useState('');
 
-  // حفظ بيانات المستخدم في التخزين المحلي عند تسجيل الدخول أو تحديثه
   useEffect(() => {
     try {
       if (user) {
@@ -89,7 +100,7 @@ export function AuthProvider({ children }) {
     }
   }, [user]);
 
-  // استرجاع المستخدم الموثق تلقائياً من خادم Laravel عند بدء التطبيق في الوضع الحقيقي
+  // استرجاع المستخدم الموثق تلقائياً من خادم Laravel عبر توكن Sanctum عند بدء التطبيق
   useEffect(() => {
     if (USE_MOCK_API) return;
 
@@ -102,15 +113,8 @@ export function AuthProvider({ children }) {
       .then((res) => {
         if (!isMounted) return;
         const apiUser = res?.data || res?.user || res;
-        if (apiUser) {
-          const fullName = [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') || apiUser.name || `عميل ${SITE_CONFIG.brand.name}`;
-          setUser({
-            ...apiUser,
-            name: fullName,
-            phone: apiUser.phone || '',
-            emailOrPhone: apiUser.phone || apiUser.email || '',
-            role: apiUser.role || 'buyer',
-          });
+        if (apiUser && (apiUser.user_id || apiUser.email)) {
+          setUser(mapApiUser(apiUser));
         }
       })
       .catch((err) => {
@@ -122,7 +126,6 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // الاستماع لحدث انتهاء صلاحية الجلسة لتسجيل الخروج تلقائياً
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -137,34 +140,25 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // دالة تسجيل الدخول مع دعم التبديل السلس بين المحاكاة وخادم Laravel
+  // تسجيل الدخول بالبريد الإلكتروني وكلمة المرور (POST /api/v1/auth/login)
   const login = async (credentials = {}) => {
-    const rawIdentifier = String(credentials.phone || credentials.identifier || '');
-    const cleanIdentifier = sanitizePhone(rawIdentifier);
+    const normalizedEmail = String(credentials.email || credentials.identifier || '').trim().toLowerCase();
+    const cleanPhone = sanitizePhone(credentials.phone || '');
 
-    // 1. في حال تفعيل وضع الـ API الحقيقي
     if (!USE_MOCK_API) {
       try {
         const res = await authApi.login({
-          phone: cleanIdentifier,
+          email: normalizedEmail,
           password: credentials.password,
         });
 
-        const token = res?.token || res?.data?.token || res?.access_token;
+        const token = res?.data?.token || res?.token || res?.access_token;
         if (token) {
           tokenStorage.setToken(token);
         }
 
         const apiUser = res?.data?.user || res?.user || res?.data || {};
-        const fullName = [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') || apiUser.name || `عميل ${SITE_CONFIG.brand.name}`;
-
-        const loggedUser = {
-          ...apiUser,
-          name: fullName,
-          phone: apiUser.phone || cleanIdentifier,
-          emailOrPhone: apiUser.phone || apiUser.email || cleanIdentifier,
-          role: apiUser.role || 'buyer',
-        };
+        const loggedUser = mapApiUser(apiUser, { email: normalizedEmail, provider: 'local' });
 
         setUser(loggedUser);
         setAuthPromptMessage('');
@@ -176,33 +170,26 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. في حال وضع المحاكاة المحلية (حساب المالك التجريبي برقم 770000000 أو البريد admin@agrimarket.com)
     const hasExplicitName = Boolean(credentials.name && credentials.name.trim());
-    const isAdminUser = USE_MOCK_API && (checkIsAdminMock(cleanIdentifier) || checkIsAdminMock(rawIdentifier));
+    const isAdminUser = USE_MOCK_API && (checkIsAdminMock(normalizedEmail) || checkIsAdminMock(cleanPhone));
     const userRole = isAdminUser ? 'admin' : 'buyer';
-
-    let displayName = `عميل ${SITE_CONFIG.brand.name}`;
-    if (hasExplicitName) {
-      displayName = credentials.name.trim();
-    } else if (isAdminUser) {
-      displayName = 'مالك المنصة';
-    }
+    const displayName = hasExplicitName
+      ? credentials.name.trim()
+      : (isAdminUser ? 'مالك المنصة' : `عميل ${SITE_CONFIG.brand.name}`);
 
     const nameParts = displayName.trim().split(/\s+/);
-    const firstName = nameParts[0] || '';
-    const lastName = nameParts.slice(1).join(' ') || '';
-
     const loggedUser = {
       id: userRole === 'admin' ? 'USR-ADMIN-01' : 'USR-2026-101',
       name: displayName,
-      first_name: firstName,
-      last_name: lastName,
-      phone: cleanIdentifier || (userRole === 'admin' ? '770000000' : '771234567'),
-      emailOrPhone: rawIdentifier.trim() || cleanIdentifier || (userRole === 'admin' ? '770000000' : '771234567'),
-      email: rawIdentifier.includes('@') ? rawIdentifier.trim() : (userRole === 'admin' ? 'admin@agrimarket.com' : 'buyer@agrimarket.com'),
+      first_name: nameParts[0] || '',
+      last_name: nameParts.slice(1).join(' ') || '',
+      phone: cleanPhone || (userRole === 'admin' ? '770000000' : '771234567'),
+      emailOrPhone: normalizedEmail || cleanPhone || 'buyer@agrimarket.com',
+      email: normalizedEmail.includes('@') ? normalizedEmail : (userRole === 'admin' ? 'admin@agrimarket.com' : 'buyer@agrimarket.com'),
       role: userRole,
       badge: userRole === 'admin' ? 'مالك المنصة' : '',
       isFarmerPartner: false,
+      provider: 'local',
     };
 
     setUser(loggedUser);
@@ -211,46 +198,38 @@ export function AuthProvider({ children }) {
     return { success: true, user: loggedUser };
   };
 
-  // دالة إنشاء حساب جديد متوافقة تماماً مع حقول جدول users في Laravel
+  // إنشاء حساب مشتري جديد (POST /api/v1/auth/register)
   const register = async (userData = {}) => {
     const firstName = String(userData.first_name || '').trim();
     const lastName = String(userData.last_name || '').trim();
     const username = String(userData.username || '').replace(/\s+/g, '').trim();
     const email = String(userData.email || '').trim().toLowerCase();
-    const rawPhone = String(userData.phone || userData.identifier || '');
-    const cleanPhone = sanitizePhone(rawPhone);
+    const cleanPhone = sanitizePhone(userData.phone || '');
 
-    // 1. في حال تفعيل وضع الـ API الحقيقي
     if (!USE_MOCK_API) {
       try {
         const res = await authApi.register({
           first_name: firstName,
           last_name: lastName,
-          username: username,
-          email: email,
+          username,
+          email,
           phone: cleanPhone,
           password: userData.password,
         });
 
-        const token = res?.token || res?.data?.token || res?.access_token;
+        const token = res?.data?.token || res?.token || res?.access_token;
         if (token) {
           tokenStorage.setToken(token);
         }
 
         const apiUser = res?.data?.user || res?.user || res?.data || {};
-        const fullName = [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') || apiUser.name || `${firstName} ${lastName}`.trim();
-
-        const registeredUser = {
-          ...apiUser,
+        const registeredUser = mapApiUser(apiUser, {
           first_name: firstName,
           last_name: lastName,
-          name: fullName,
-          username: username,
-          email: email,
+          email,
           phone: cleanPhone,
-          emailOrPhone: cleanPhone || email,
-          role: apiUser.role || 'buyer',
-        };
+          provider: 'local',
+        });
 
         setUser(registeredUser);
         setAuthPromptMessage('');
@@ -262,8 +241,7 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. في حال وضع المحاكاة المحلية
-    const fullName = [firstName, lastName].filter(Boolean).join(' ') || userData.name || `عميل ${SITE_CONFIG.brand.name}`;
+    const fullName = [firstName, lastName].filter(Boolean).join(' ') || `عميل ${SITE_CONFIG.brand.name}`;
     const isAdminUser = USE_MOCK_API && (checkIsAdminMock(cleanPhone) || checkIsAdminMock(email));
     const assignedRole = isAdminUser ? 'admin' : 'buyer';
 
@@ -271,11 +249,11 @@ export function AuthProvider({ children }) {
       id: assignedRole === 'admin' ? 'USR-ADMIN-01' : `USR-${Date.now().toString().slice(-4)}`,
       first_name: firstName,
       last_name: lastName,
-      name: assignedRole === 'admin' && (!fullName || fullName === `عميل ${SITE_CONFIG.brand.name}`) ? 'مالك المنصة' : fullName,
+      name: fullName,
       username: username || `user_${Date.now().toString().slice(-4)}`,
-      email: email || (assignedRole === 'admin' ? 'admin@agrimarket.com' : 'buyer@agrimarket.com'),
-      phone: cleanPhone || (assignedRole === 'admin' ? '770000000' : '771234567'),
-      emailOrPhone: cleanPhone || email || (assignedRole === 'admin' ? '770000000' : '771234567'),
+      email: email || 'buyer@agrimarket.com',
+      phone: cleanPhone,
+      emailOrPhone: email || cleanPhone,
       role: assignedRole,
       badge: assignedRole === 'admin' ? 'مالك المنصة' : '',
       isFarmerPartner: false,
@@ -288,36 +266,82 @@ export function AuthProvider({ children }) {
     return { success: true, user: newUser };
   };
 
-  // دالة تسجيل الدخول عبر Google باستخدام Firebase Authentication
-  const loginWithGoogle = async (isEnglish = false) => {
-    // التحقق من اكتمال إعدادات Firebase لتفادي تعطل التطبيق
-    if (!isFirebaseConfigured || !auth || !googleProvider) {
+  // دالة مشتركة لتسجيل الدخول الاجتماعي (Google أو Facebook) عبر Firebase ثم التحقق في Laravel
+  const loginWithSocialProvider = async (providerName, providerInstance, isEnglish = false) => {
+    const label = providerName === 'facebook' ? 'Facebook' : 'Google';
+    if (!isFirebaseConfigured || !auth || !providerInstance) {
       const errorMsg = isEnglish
-        ? 'Firebase is not configured in .env. Please configure your project keys.'
-        : 'إعدادات Firebase غير مكتملة في ملف .env. يرجى إضافة مفاتيح المشروع.';
+        ? `Firebase (${label}) is not configured in .env. Please configure your project keys.`
+        : `إعدادات Firebase (${label}) غير مكتملة في ملف .env. يرجى إضافة مفاتيح المشروع.`;
       return { success: false, error: errorMsg };
     }
 
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, providerInstance);
       const fbUser = result?.user;
 
       if (!fbUser) {
-        throw new Error(isEnglish ? 'No user data received from Google.' : 'لم يتم استرجاع بيانات المستخدم من Google.');
+        throw new Error(isEnglish ? `No user data received from ${label}.` : `لم يتم استرجاع بيانات المستخدم من ${label}.`);
       }
 
-      // استخراج الاسم وتجزئته إلى الاسم الأول واسم العائلة
-      const fullDisplayName = fbUser.displayName || (isEnglish ? 'Google User' : 'مستخدم جوجل');
-      const nameParts = fullDisplayName.trim().split(/\s+/);
-      const firstName = nameParts[0] || '';
-      const lastName = nameParts.slice(1).join(' ') || '';
+      // في الوضع الحقيقي: إرسال Firebase ID Token إلى Laravel POST /api/v1/auth/social
+      // وتخزين Laravel Sanctum Token فقط (لا يُخزَّن Firebase ID Token أبداً)
+      if (!USE_MOCK_API) {
+        const firebaseIdToken = await fbUser.getIdToken(true);
+        try {
+          const res = await authApi.socialLogin({
+            provider: providerName,
+            id_token: firebaseIdToken,
+          });
+          const sanctumToken = res?.data?.token || res?.token;
+          if (!sanctumToken) {
+            throw new Error(isEnglish ? 'Backend did not return a session token.' : 'لم يُعد الخادم رمز جلسة صالحاً.');
+          }
+          tokenStorage.setToken(sanctumToken);
 
-      const googleUser = {
-        id: fbUser.uid || `USR-GGL-${Date.now().toString().slice(-4)}`,
+          let verifiedUser = res?.data?.user || res?.user || {};
+          try {
+            const meRes = await authApi.getCurrentUser();
+            if (meRes?.data) verifiedUser = meRes.data;
+          } catch {
+            // الاحتفاظ ببيانات المستخدم المرجعة من /auth/social
+          }
+
+          const mapped = mapApiUser(verifiedUser, {
+            avatar: fbUser.photoURL || '',
+            photoURL: fbUser.photoURL || '',
+            provider: providerName,
+          });
+
+          setUser(mapped);
+          setAuthPromptMessage('');
+          setIsAuthModalOpen(false);
+          return { success: true, user: mapped };
+        } catch (backendErr) {
+          // إنهاء جلسة Firebase فوراً إذا رفض Laravel الحساب (مثل 403 لمزارع/مشرف أو 409/422)
+          try {
+            await firebaseSignOut(auth);
+          } catch {
+            // تجاهل
+          }
+          tokenStorage.removeToken();
+          return {
+            success: false,
+            error: backendErr?.message || (isEnglish ? `${label} authentication rejected by server.` : `رفض الخادم تسجيل الدخول عبر ${label}.`),
+            status: backendErr?.status,
+          };
+        }
+      }
+
+      // وضع المحاكاة المحلية فقط
+      const fullDisplayName = fbUser.displayName || (isEnglish ? `${label} User` : `مستخدم ${label}`);
+      const nameParts = fullDisplayName.trim().split(/\s+/);
+      const mockSocialUser = {
+        id: fbUser.uid || `USR-SOC-${Date.now().toString().slice(-4)}`,
         uid: fbUser.uid,
         name: fullDisplayName,
-        first_name: firstName,
-        last_name: lastName,
+        first_name: nameParts[0] || '',
+        last_name: nameParts.slice(1).join(' ') || '',
         email: fbUser.email || '',
         emailOrPhone: fbUser.email || fbUser.phoneNumber || '',
         phone: fbUser.phoneNumber || '',
@@ -325,20 +349,19 @@ export function AuthProvider({ children }) {
         photoURL: fbUser.photoURL || '',
         role: 'buyer',
         isFarmerPartner: false,
-        provider: 'google',
+        provider: providerName,
       };
 
-      setUser(googleUser);
+      setUser(mockSocialUser);
       setAuthPromptMessage('');
       setIsAuthModalOpen(false);
-
-      return { success: true, user: googleUser };
+      return { success: true, user: mockSocialUser };
     } catch (err) {
-      console.warn('Firebase Google Auth error:', err?.code, err?.message);
+      console.warn(`Firebase ${label} Auth error:`, err?.code, err?.message);
 
       let friendlyMessage = isEnglish
-        ? 'An unexpected error occurred during Google sign-in.'
-        : 'حدث خطأ غير متوقع أثناء تسجيل الدخول عبر Google.';
+        ? `An unexpected error occurred during ${label} sign-in.`
+        : `حدث خطأ غير متوقع أثناء تسجيل الدخول عبر ${label}.`;
 
       if (err?.code === 'auth/popup-closed-by-user') {
         friendlyMessage = isEnglish
@@ -352,14 +375,18 @@ export function AuthProvider({ children }) {
         friendlyMessage = isEnglish
           ? 'Pop-up window was blocked by your browser. Please allow pop-ups.'
           : 'تم حظر النافذة المنبثقة من قِبل المتصفح. يرجى السماح بالنوافذ المنبثقة.';
+      } else if (err?.code === 'auth/account-exists-with-different-credential') {
+        friendlyMessage = isEnglish
+          ? 'An account already exists with this email using a different sign-in method.'
+          : 'يوجد حساب مسجل بهذا البريد الإلكتروني باستخدام طريقة دخول أخرى.';
       } else if (err?.code === 'auth/unauthorized-domain') {
         friendlyMessage = isEnglish
           ? 'This domain is not authorized in Firebase Console settings.'
-          : 'نطاق الموقع غير مصرح به في إعدادات Firebase Console (تأكد من إضافة localhost).';
+          : 'نطاق الموقع غير مصرح به في إعدادات Firebase Console.';
       } else if (err?.code === 'auth/network-request-failed') {
         friendlyMessage = isEnglish
           ? 'Network error. Please check your internet connection.'
-          : 'تعذر الاتصال بخوادم Google، يرجى التحقق من اتصال الإنترنت.';
+          : 'تعذر الاتصال بالإنترنت، يرجى التحقق من الشبكة والمحاولة مجدداً.';
       } else if (err?.message && !err?.code) {
         friendlyMessage = err.message;
       }
@@ -368,9 +395,13 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // دالة تسجيل الخروج ومسح الجلسة مع إنهاء جلسة الخادم وFirebase بأمان
+  const loginWithGoogle = (isEnglish = false) =>
+    loginWithSocialProvider('google', googleProvider, isEnglish);
+
+  const loginWithFacebook = (isEnglish = false) =>
+    loginWithSocialProvider('facebook', facebookProvider, isEnglish);
+
   const logout = async () => {
-    // 1. إنهاء جلسة خادم Laravel وإزالة التوكن عند تفعيل الـ API الحقيقي
     if (!USE_MOCK_API) {
       try {
         await authApi.logout();
@@ -381,7 +412,6 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. تسجيل الخروج من Firebase إن كان مفعلاً
     try {
       if (isFirebaseConfigured && auth) {
         await firebaseSignOut(auth);
@@ -394,7 +424,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // دالة التحقق من المصادقة: تنفذ الإجراء إذا كان مسجلاً أو تفتح النافذة مع رسالة تنبيه
   const requireAuth = (callback, promptMessage = '') => {
     if (user) {
       if (typeof callback === 'function') {
@@ -408,19 +437,16 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // فتح نافذة المصادقة مع إمكانية تمرير رسالة إرشادية للمستخدم
   const openAuthModal = (message = '') => {
     setAuthPromptMessage(message);
     setIsAuthModalOpen(true);
   };
 
-  // إغلاق نافذة المصادقة ومسح أي رسالة إرشادية
   const closeAuthModal = () => {
     setAuthPromptMessage('');
     setIsAuthModalOpen(false);
   };
 
-  // متغير مساعد للتحقق من امتلاك المستخدم صلاحية المالك (Admin)
   const isAdmin = user?.role === 'admin';
 
   const value = {
@@ -433,6 +459,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     loginWithGoogle,
+    loginWithFacebook,
     logout,
     requireAuth,
     openAuthModal,
@@ -442,7 +469,6 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// دالة مخصصة لسهولة الوصول إلى سياق المصادقة
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {

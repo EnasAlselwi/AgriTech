@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 
@@ -21,6 +22,7 @@ class SocialAuthButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -34,7 +36,7 @@ class SocialAuthButtons extends StatelessWidget {
       children: [
         _SocialButtonTile(
           key: const Key('social_google_button'),
-          label: 'المتابعة باستخدام Google',
+          label: strings.continueWithGoogle,
           bgColor: bgColor,
           borderColor: borderColor,
           isLoading: loadingProvider == 'google',
@@ -49,7 +51,7 @@ class SocialAuthButtons extends StatelessWidget {
         const SizedBox(height: 12),
         _SocialButtonTile(
           key: const Key('social_facebook_button'),
-          label: 'المتابعة باستخدام Facebook',
+          label: strings.continueWithFacebook,
           bgColor: bgColor,
           borderColor: borderColor,
           isLoading: loadingProvider == 'facebook',
@@ -116,11 +118,15 @@ class _SocialButtonTile extends StatelessWidget {
                 else
                   leadingIcon,
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: AppTextStyles.labelMd.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

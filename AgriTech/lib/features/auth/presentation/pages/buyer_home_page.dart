@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
@@ -30,15 +31,16 @@ class BuyerHomePage extends StatelessWidget {
         ? AppColors.outlineVariant
         : AppColors.onSurfaceVariant;
 
+    final strings = AppStrings.of(context);
     final hasPhone = user?.hasPhone ?? false;
     final buyerName = user?.fullName ?? appState.userFullName;
     final buyerEmail = user?.email ?? appState.userEmail;
     final profileStatusLabel = (user?.buyerProfile?.isComplete ?? false)
-        ? 'مكتمل'
-        : 'غير مكتمل';
+        ? strings.tr('مكتمل')
+        : strings.tr('غير مكتمل');
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         key: const Key('buyer_home_screen'),
         backgroundColor: bgColor,
@@ -115,7 +117,7 @@ class BuyerHomePage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'صفة الحساب: مشتري',
+                                strings.tr('صفة الحساب: مشتري'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w700,
@@ -132,7 +134,9 @@ class BuyerHomePage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'حالة الملف: $profileStatusLabel',
+                                strings.isAr
+                                    ? 'حالة الملف: $profileStatusLabel'
+                                    : 'Profile Status: $profileStatusLabel',
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                   fontWeight: FontWeight.w600,
@@ -165,7 +169,9 @@ class BuyerHomePage extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'لم يتم ربط رقم هاتف بحسابك بعد. سيُطلب إدخال رقم الهاتف عند إتمام أول طلب حجز.',
+                              strings.isAr
+                                  ? 'لم يتم ربط رقم هاتف بحسابك بعد. سيُطلب إدخال رقم الهاتف عند إتمام أول طلب حجز.'
+                                  : 'No phone number is linked to your account yet. A phone number will be required before confirming your first reservation order.',
                               style: AppTextStyles.bodySm.copyWith(
                                 color: const Color(0xFF92400E),
                                 height: 1.5,
@@ -189,7 +195,7 @@ class BuyerHomePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'بيانات الحساب الموثقة',
+                          strings.tr('بيانات الحساب الموثقة'),
                           style: AppTextStyles.labelLg.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
@@ -197,7 +203,7 @@ class BuyerHomePage extends StatelessWidget {
                         ),
                         const Divider(height: 18),
                         _BuyerDetailLine(
-                          label: 'اسم المستخدم',
+                          label: strings.tr('اسم المستخدم'),
                           value: user?.username ?? '-',
                           textColor: textColor,
                           subColor: subColor,
@@ -205,8 +211,10 @@ class BuyerHomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         _BuyerDetailLine(
-                          label: 'رقم الهاتف',
-                          value: hasPhone ? user!.phone! : 'غير مضاف بعد',
+                          label: strings.tr('رقم الهاتف'),
+                          value: hasPhone
+                              ? user!.phone!
+                              : strings.tr('غير مضاف بعد'),
                           textColor: textColor,
                           subColor: subColor,
                           isLtr: hasPhone,
@@ -229,7 +237,7 @@ class BuyerHomePage extends StatelessWidget {
                     onPressed: () => showAgriTechLogoutDialog(context),
                     icon: const Icon(Icons.logout, size: 20),
                     label: Text(
-                      'تسجيل الخروج',
+                      strings.logoutTitle,
                       style: AppTextStyles.labelLg.copyWith(
                         color: AppColors.error,
                         fontWeight: FontWeight.w700,

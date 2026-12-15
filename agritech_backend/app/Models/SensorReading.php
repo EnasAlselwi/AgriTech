@@ -20,21 +20,39 @@ class SensorReading extends Model
         'temperature',
         'air_humidity',
         'soil_humidity',
+        'soil_moisture_raw_adc',
         'reading_timestamp',
         'sync_status',
         'client_event_id',
     ];
 
+    protected $appends = [
+        'temperature_c',
+        'air_humidity_percent',
+    ];
+
     protected function casts(): array
     {
         return [
+            'sensor_id' => 'integer',
             'temperature' => 'float',
             'air_humidity' => 'float',
             'soil_humidity' => 'float',
+            'soil_moisture_raw_adc' => 'integer',
             'reading_timestamp' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    public function getTemperatureCAttribute(): ?float
+    {
+        return $this->temperature;
+    }
+
+    public function getAirHumidityPercentAttribute(): ?float
+    {
+        return $this->air_humidity;
     }
 
     public function sensor(): BelongsTo

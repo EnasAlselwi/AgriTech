@@ -52,7 +52,7 @@ class AdminBottomNavigation extends StatelessWidget {
         : AppColors.surfaceContainer;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Container(
         key: const Key('admin_bottom_nav'),
         decoration: BoxDecoration(
@@ -165,24 +165,26 @@ class _AdminNavItem extends StatelessWidget {
           children: [
             if (isSelected)
               Container(
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: const BoxDecoration(
                   color: AppColors.tertiary,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: Colors.white, size: 21),
+                child: Icon(icon, color: Colors.white, size: 20),
               )
             else
               SizedBox(
-                height: 30,
-                child: Icon(icon, size: 23, color: inactiveColor),
+                height: 28,
+                child: Icon(icon, size: 22, color: inactiveColor),
               ),
-            SizedBox(height: isSelected ? 2 : 4),
+            const SizedBox(height: 2),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSm.copyWith(
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                 color: textColor,
               ),

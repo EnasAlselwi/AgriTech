@@ -26,9 +26,14 @@ import '../features/home/presentation/pages/farm_fields_page.dart';
 import '../features/home/presentation/pages/home_page.dart';
 import '../features/home/presentation/pages/my_farms_page.dart';
 import '../features/home/presentation/pages/my_products_page.dart';
+import '../features/monitoring/presentation/pages/esp32_connection_page.dart';
+import '../features/monitoring/presentation/pages/field_sensor_management_page.dart';
+import '../features/monitoring/presentation/pages/iot_sensor_details_page.dart';
 import '../features/monitoring/presentation/pages/monitoring_page.dart';
 import '../features/monitoring/presentation/pages/recommendations_page.dart';
+import '../features/monitoring/presentation/pages/register_sensor_page.dart';
 import '../features/monitoring/presentation/pages/sensor_details_page.dart';
+import '../features/monitoring/presentation/pages/sensor_reading_history_page.dart';
 import '../features/profile/presentation/pages/general_settings_page.dart';
 import '../features/profile/presentation/pages/my_account_page.dart';
 import '../features/profile/presentation/pages/settings_page.dart';
@@ -53,6 +58,26 @@ abstract final class AppPages {
     AppRoutes.sensorDetails: (context) => const RoleGuard(
       requiredRole: UserRole.farmer,
       child: SensorDetailsPage(),
+    ),
+    AppRoutes.fieldSensors: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: FieldSensorManagementPage(),
+    ),
+    AppRoutes.registerSensor: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: RegisterSensorPage(),
+    ),
+    AppRoutes.esp32Connect: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: Esp32ConnectionPage(),
+    ),
+    AppRoutes.iotSensorDetails: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: IoTSensorDetailsPage(),
+    ),
+    AppRoutes.sensorReadingHistory: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: SensorReadingHistoryPage(),
     ),
     AppRoutes.diagnosis: (context) =>
         const RoleGuard(requiredRole: UserRole.farmer, child: DiagnosisPage()),

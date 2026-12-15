@@ -4,8 +4,10 @@ import '../../../../core/config/app_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
+import '../../../../services/api/agritech_api_service.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 12 (`agritech_5` — My Products Management / `إدارة منتجاتي`).
 /// Reproduces `design_reference/stitch_agritech_mobile_auth_redesign/agritech_5/screen.png`
@@ -37,7 +39,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
       context: context,
       builder: (dialogContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Dialog(
             backgroundColor: Colors.black.withValues(alpha: 0.92),
             insetPadding: const EdgeInsets.all(16),
@@ -119,7 +121,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
             final maxHeight = MediaQuery.of(sheetContext).size.height * 0.88;
 
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: ConstrainedBox(
                 key: const Key('product_details_modal'),
                 constraints: BoxConstraints(maxHeight: maxHeight),
@@ -168,8 +170,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            'تفاصيل المنتج الزراعي',
+                                          Text(AppStrings.of(context).tr('تفاصيل المنتج الزراعي'),
                                             style: AppTextStyles.headlineSm
                                                 .copyWith(
                                                   color: textColor,
@@ -177,8 +178,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                                   fontWeight: FontWeight.w700,
                                                 ),
                                           ),
-                                          Text(
-                                            'معلومات كاملة ومفصلة عن المحصول وحالته الحالية',
+                                          Text(AppStrings.of(context).tr('معلومات كاملة ومفصلة عن المحصول وحالته الحالية'),
                                             style: AppTextStyles.labelSm
                                                 .copyWith(color: subColor),
                                           ),
@@ -409,15 +409,14 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                Text(
-                                                  'الكمية المتاحة',
+                                                Text(AppStrings.of(context).tr('الكمية المتاحة'),
                                                   style: AppTextStyles.labelSm
                                                       .copyWith(
                                                         color: subColor,
                                                       ),
                                                 ),
                                                 Text(
-                                                  '${product.quantity.toInt()} ${product.unit}',
+                                                  '${AgriTechApiService.formatQuantity(product.quantity)} ${product.unit}',
                                                   style: AppTextStyles.labelLg
                                                       .copyWith(
                                                         color: textColor,
@@ -466,8 +465,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.start,
                                               children: [
-                                                Text(
-                                                  'السعر للوحدة',
+                                                Text(AppStrings.of(context).tr('السعر للوحدة'),
                                                   style: AppTextStyles.labelSm
                                                       .copyWith(
                                                         color: subColor,
@@ -533,8 +531,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                'المزرعة الموردة',
+                                              Text(AppStrings.of(context).tr('المزرعة الموردة'),
                                                 style: AppTextStyles.labelSm
                                                     .copyWith(color: subColor),
                                               ),
@@ -578,8 +575,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Text(
-                                                'الموقع الجغرافي',
+                                              Text(AppStrings.of(context).tr('الموقع الجغرافي'),
                                                 style: AppTextStyles.labelSm
                                                     .copyWith(color: subColor),
                                               ),
@@ -602,8 +598,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          'حالة النشر:',
+                                        Text(AppStrings.of(context).tr('حالة النشر:'),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: subColor,
                                           ),
@@ -616,8 +611,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          'تاريخ الإضافة:',
+                                        Text(AppStrings.of(context).tr('تاريخ الإضافة:'),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: subColor,
                                           ),
@@ -656,7 +650,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                 );
                               },
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('تعديل المنتج'),
+                              label: Text(AppStrings.of(context).tr('تعديل المنتج')),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -664,7 +658,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             child: OutlinedButton(
                               key: const Key('product_details_close_button'),
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إغلاق'),
+                              child: Text(AppStrings.of(context).tr('إغلاق')),
                             ),
                           ),
                         ],
@@ -701,7 +695,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             child: Column(
@@ -714,15 +708,13 @@ class _MyProductsPageState extends State<MyProductsPage> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'الحجوزات والمشتريات',
+                        Text(AppStrings.of(context).tr('الحجوزات والمشتريات'),
                           style: AppTextStyles.headlineSm.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        Text(
-                          'قائمة طلبات الشراء والحجز الواردة من المشترين',
+                        Text(AppStrings.of(context).tr('قائمة طلبات الشراء والحجز الواردة من المشترين'),
                           style: AppTextStyles.labelSm.copyWith(
                             color: subColor,
                           ),
@@ -746,16 +738,14 @@ class _MyProductsPageState extends State<MyProductsPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
-                        child: Text(
-                          'المنتج المحدد: ${product.name}',
+                        child: Text(AppStrings.of(context).tr('المنتج المحدد: ${product.name}'),
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      Text(
-                        '${product.reservations.length} طلبات نشطة',
+                      Text(AppStrings.of(context).tr('${product.reservations.length} طلبات نشطة'),
                         style: AppTextStyles.labelSm.copyWith(
                           color: AppColors.primaryContainer,
                           fontWeight: FontWeight.w700,
@@ -768,8 +758,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                 if (product.reservations.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'لا توجد حجوزات واردة لهذا المنتج حالياً.',
+                    child: Text(AppStrings.of(context).tr('لا توجد حجوزات واردة لهذا المنتج حالياً.'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodyMd.copyWith(color: subColor),
                     ),
@@ -840,7 +829,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                 const SizedBox(height: 6),
                 ElevatedButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('إغلاق'),
+                  child: Text(AppStrings.of(context).tr('إغلاق')),
                 ),
               ],
             ),
@@ -870,7 +859,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
     );
     final qtyCtrl = TextEditingController(
       text: existingProduct != null
-          ? existingProduct.quantity.toInt().toString()
+          ? AgriTechApiService.formatQuantity(existingProduct.quantity)
           : '80',
     );
     final priceCtrl = TextEditingController(
@@ -912,11 +901,11 @@ class _MyProductsPageState extends State<MyProductsPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Padding(
-                padding: EdgeInsets.only(
-                  right: 20,
-                  left: 20,
+                padding: EdgeInsetsDirectional.only(
+                  start: 20,
+                  end: 20,
                   top: 18,
                   bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
                 ),
@@ -933,15 +922,14 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             children: [
                               Text(
                                 existingProduct == null
-                                    ? 'إضافة منتج جديد'
-                                    : 'تعديل بيانات المنتج',
+                                    ? AppStrings.of(context).tr('إضافة منتج جديد')
+                                    : AppStrings.of(context).tr('تعديل بيانات المنتج'),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   color: textColor,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Text(
-                                'أدخل تفاصيل المحصول أو المنتج لعرضه في المنصة',
+                              Text(AppStrings.of(context).tr('أدخل تفاصيل المحصول أو المنتج لعرضه في المنصة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
@@ -983,15 +971,13 @@ class _MyProductsPageState extends State<MyProductsPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'صورة المنتج (معرض الصور)',
+                                  Text(AppStrings.of(context).tr('صورة المنتج (معرض الصور)'),
                                     style: AppTextStyles.labelMd.copyWith(
                                       color: textColor,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                  Text(
-                                    'اضغط لاختيار صورة من الاستوديو (PNG, JPG)',
+                                  Text(AppStrings.of(context).tr('اضغط لاختيار صورة من الاستوديو (PNG, JPG)'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                     ),
@@ -1003,8 +989,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'اسم المنتج *',
+                      Text(AppStrings.of(context).tr('اسم المنتج *'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -1013,13 +998,12 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'مثال: بن حرازي مجفف طبيعي',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.of(context).tr('مثال: بن حرازي مجفف طبيعي'),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'صنف المنتج أو نوع المحصول *',
+                      Text(AppStrings.of(context).tr('صنف المنتج أو نوع المحصول *'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -1057,8 +1041,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'الكمية المتوفرة *',
+                                Text(AppStrings.of(context).tr('الكمية المتوفرة *'),
                                   style: AppTextStyles.labelMd.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -1067,7 +1050,10 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                 const SizedBox(height: 6),
                                 TextField(
                                   controller: qtyCtrl,
-                                  keyboardType: TextInputType.number,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
                                 ),
                               ],
                             ),
@@ -1077,8 +1063,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'السعر لكل وحدة *',
+                                Text(AppStrings.of(context).tr('السعر لكل وحدة *'),
                                   style: AppTextStyles.labelMd.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -1112,8 +1097,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Text(
-                            'العملة:',
+                          Text(AppStrings.of(context).tr('العملة:'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -1121,7 +1105,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ),
                           const SizedBox(width: 10),
                           ChoiceChip(
-                            label: const Text('دولار (\$)'),
+                            label: Text(AppStrings.of(context).tr('دولار (\$)')),
                             selected: selectedCurrency == '\$',
                             onSelected: (_) {
                               setSheetState(() => selectedCurrency = '\$');
@@ -1129,7 +1113,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ),
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: const Text('ريال يمني (YER)'),
+                            label: Text(AppStrings.of(context).tr('ريال يمني (YER)')),
                             selected: selectedCurrency == 'ر.ي',
                             onSelected: (_) {
                               setSheetState(() => selectedCurrency = 'ر.ي');
@@ -1138,8 +1122,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Text(
-                        'وصف المنتج',
+                      Text(AppStrings.of(context).tr('وصف المنتج'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -1149,8 +1132,8 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       TextField(
                         controller: descCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          hintText: 'اكتب وصفاً موجزاً عن درجة الجودة والتحميص',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.of(context).tr('اكتب وصفاً موجزاً عن درجة الجودة والتحميص'),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -1158,7 +1141,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         children: [
                           Expanded(
                             child: ChoiceChip(
-                              label: const Text('نشر المنتج مباشرة'),
+                              label: Text(AppStrings.of(context).tr('نشر المنتج مباشرة')),
                               selected: selectedStatus == 'منشور',
                               onSelected: (_) {
                                 setSheetState(() => selectedStatus = 'منشور');
@@ -1168,7 +1151,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: ChoiceChip(
-                              label: const Text('حفظ كمسودة'),
+                              label: Text(AppStrings.of(context).tr('حفظ كمسودة')),
                               selected: selectedStatus == 'مسودة',
                               onSelected: (_) {
                                 setSheetState(() => selectedStatus = 'مسودة');
@@ -1187,8 +1170,20 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                 final name = nameCtrl.text.trim();
                                 if (name.isEmpty) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('يرجى إدخال اسم المنتج'),
+                                    SnackBar(
+                                      content: Text(AppStrings.of(context).tr('يرجى إدخال اسم المنتج')),
+                                    ),
+                                  );
+                                  return;
+                                }
+                                final parsedQuantity = double.tryParse(
+                                  qtyCtrl.text.trim(),
+                                );
+                                if (parsedQuantity == null ||
+                                    parsedQuantity < 0) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(AppStrings.of(context).tr('يرجى إدخال كمية صالحة')),
                                     ),
                                   );
                                   return;
@@ -1205,9 +1200,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                   description: descCtrl.text.trim().isEmpty
                                       ? 'محصول بن يمني مختار بعناية من المدرجات الجبلية.'
                                       : descCtrl.text.trim(),
-                                  quantity:
-                                      double.tryParse(qtyCtrl.text.trim()) ??
-                                      50,
+                                  quantity: parsedQuantity,
                                   unit: selectedUnit,
                                   price:
                                       double.tryParse(priceCtrl.text.trim()) ??
@@ -1240,8 +1233,8 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                   SnackBar(
                                     content: Text(
                                       existingProduct == null
-                                          ? 'تم حفظ المنتج بنجاح'
-                                          : 'تم تحديث بيانات المنتج بنجاح',
+                                          ? AppStrings.of(context).tr('تم حفظ المنتج بنجاح')
+                                          : AppStrings.of(context).tr('تم تحديث بيانات المنتج بنجاح'),
                                     ),
                                   ),
                                 );
@@ -1249,8 +1242,8 @@ class _MyProductsPageState extends State<MyProductsPage> {
                               icon: const Icon(Icons.check_circle_outline),
                               label: Text(
                                 existingProduct == null
-                                    ? 'حفظ المنتج'
-                                    : 'حفظ التعديلات',
+                                    ? AppStrings.of(context).tr('حفظ المنتج')
+                                    : AppStrings.of(context).tr('حفظ التعديلات'),
                               ),
                             ),
                           ),
@@ -1258,7 +1251,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -1309,15 +1302,14 @@ class _MyProductsPageState extends State<MyProductsPage> {
     ];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة منتجاتي',
-              subtitle:
-                  'أضف منتجاتك وتابع المنتجات المنشورة والطلبات والحجوزات.',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إدارة منتجاتي'),
+              subtitle: AppStrings.of(context).tr('أضف منتجاتك وتابع المنتجات المنشورة والطلبات والحجوزات.'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -1336,12 +1328,16 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       ),
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Text(
-                              'إحصائيات المنتجات',
+                              AppStrings.of(context).tr('إحصائيات المنتجات'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -1357,7 +1353,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                'محدّث تلقائيًا',
+                                AppStrings.of(context).tr('محدّث تلقائيًا'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w700,
@@ -1372,7 +1368,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             Expanded(
                               child: _ProductStatBox(
                                 value: '${allProducts.length}',
-                                label: 'إجمالي المنتجات',
+                                label: AppStrings.of(context).tr('إجمالي المنتجات'),
                                 isDark: isDark,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -1382,7 +1378,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             Expanded(
                               child: _ProductStatBox(
                                 value: '$publishedCount',
-                                label: 'المنتجات المنشورة',
+                                label: AppStrings.of(context).tr('المنتجات المنشورة'),
                                 isDark: isDark,
                                 textColor: AppColors.primaryContainer,
                                 subColor: subColor,
@@ -1392,7 +1388,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             Expanded(
                               child: _ProductStatBox(
                                 value: '$totalReservations',
-                                label: 'الطلبات الجديدة',
+                                label: AppStrings.of(context).tr('الطلبات الجديدة'),
                                 isDark: isDark,
                                 textColor: AppColors.secondary,
                                 subColor: subColor,
@@ -1417,8 +1413,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                     ),
                     onPressed: () => _showProductFormSheet(context),
                     icon: const Icon(Icons.add_box_outlined, size: 22),
-                    label: Text(
-                      'إضافة منتج جديد',
+                    label: Text(AppStrings.of(context).tr('إضافة منتج جديد'),
                       style: AppTextStyles.labelLg.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -1428,13 +1423,15 @@ class _MyProductsPageState extends State<MyProductsPage> {
                   const SizedBox(height: 18),
 
                   // 3. Section Header Row: `منتجاتي` + count badge + `معاينة الحالة الفارغة`
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Row(
                         children: [
-                          Text(
-                            'منتجاتي',
+                          Text(AppStrings.of(context).tr('منتجاتي'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontSize: 18,
@@ -1453,8 +1450,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                               ),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: Text(
-                              '${allProducts.length} منتجات',
+                            child: Text(AppStrings.of(context).tr('${allProducts.length} منتجات'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primaryContainer,
                                 fontWeight: FontWeight.w700,
@@ -1471,8 +1467,8 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         },
                         child: Text(
                           _previewEmptyState
-                              ? 'العودة إلى قائمة المنتجات'
-                              : 'معاينة الحالة الفارغة',
+                              ? AppStrings.of(context).tr('العودة إلى قائمة المنتجات')
+                              : AppStrings.of(context).tr('معاينة الحالة الفارغة'),
                           style: AppTextStyles.labelSm.copyWith(
                             color: AppColors.primaryContainer,
                             fontWeight: FontWeight.w700,
@@ -1491,7 +1487,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       children: filterTabs.map((tab) {
                         final isSelected = _selectedFilter == tab.$1;
                         return Padding(
-                          padding: const EdgeInsets.only(left: 8),
+                          padding: const EdgeInsetsDirectional.only(end: 8),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () {
@@ -1564,8 +1560,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            'لا توجد منتجات مضافة حالياً',
+                          Text(AppStrings.of(context).tr('لا توجد منتجات مضافة حالياً'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontSize: 17,
@@ -1573,8 +1568,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            'ابدأ بإضافة منتجات مزرعتك من البن والمحاصيل لعرضها ومتابعة الطلبات والحجوزات الواردة عليها.',
+                          Text(AppStrings.of(context).tr('ابدأ بإضافة منتجات مزرعتك من البن والمحاصيل لعرضها ومتابعة الطلبات والحجوزات الواردة عليها.'),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodyMd.copyWith(
                               color: subColor,
@@ -1584,7 +1578,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ElevatedButton.icon(
                             onPressed: () => _showProductFormSheet(context),
                             icon: const Icon(Icons.add),
-                            label: const Text('إضافة أول منتج'),
+                            label: Text(AppStrings.of(context).tr('إضافة أول منتج')),
                           ),
                         ],
                       ),
@@ -1842,18 +1836,18 @@ class _ProductCard extends StatelessWidget {
                             : AppColors.surfaceContainerLow,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 8,
+                        runSpacing: 4,
                         children: [
-                          Text(
-                            'الكمية: ${product.quantity.toInt()} ${product.unit}',
+                          Text(AppStrings.of(context).tr('الكمية: ${AgriTechApiService.formatQuantity(product.quantity)} ${product.unit}'),
                             style: AppTextStyles.labelSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          Text(
-                            'السعر: ${product.price.toInt()} ${product.currency} / ${product.unit}',
+                          Text(AppStrings.of(context).tr('السعر: ${product.price.toInt()} ${product.currency} / ${product.unit}'),
                             style: AppTextStyles.labelSm.copyWith(
                               color: AppColors.primaryContainer,
                               fontWeight: FontWeight.w700,
@@ -1886,8 +1880,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                   onPressed: onDetails,
-                  child: Text(
-                    'عرض التفاصيل ←',
+                  child: Text(AppStrings.of(context).tr('عرض التفاصيل ←'),
                     style: AppTextStyles.labelSm.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
@@ -1911,8 +1904,7 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                   onPressed: onEdit,
-                  child: Text(
-                    'تعديل',
+                  child: Text(AppStrings.of(context).tr('تعديل'),
                     style: AppTextStyles.labelSm.copyWith(
                       color: textColor,
                       fontWeight: FontWeight.w700,
@@ -1937,8 +1929,7 @@ class _ProductCard extends StatelessWidget {
                   ),
                   onPressed: onReservations,
                   icon: const Icon(Icons.bookmark_border, size: 15),
-                  label: Text(
-                    'الحجوزات (${product.reservations.length})',
+                  label: Text(AppStrings.of(context).tr('الحجوزات (${product.reservations.length})'),
                     style: AppTextStyles.labelSm.copyWith(
                       color: AppColors.primaryContainer,
                       fontWeight: FontWeight.w700,

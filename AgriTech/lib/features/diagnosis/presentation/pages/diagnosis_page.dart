@@ -11,6 +11,7 @@ import '../../../../models/agritech_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 7: Plant Disease Diagnosis (`تشخيص مرض نباتي`) — Faithful implementation of `agritech_14`.
 /// Implements real Android Camera2 live preview + capture and device Gallery
@@ -152,7 +153,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: SingleChildScrollView(
                 key: const Key('gallery_preview_confirm_modal'),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -164,8 +165,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: Text(
-                            'معاينة الصورة المختارة من المعرض',
+                          child: Text(AppStrings.of(context).tr('معاينة الصورة المختارة من المعرض'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -179,8 +179,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      'تأكد من وضوح ورقة البن قبل تأكيد الصورة وإعدادها للتشخيص.',
+                    Text(AppStrings.of(context).tr('تأكد من وضوح ورقة البن قبل تأكيد الصورة وإعدادها للتشخيص.'),
                       style: AppTextStyles.bodySm.copyWith(color: subColor),
                     ),
                     const SizedBox(height: 12),
@@ -222,7 +221,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                               );
                             },
                             icon: const Icon(Icons.check_circle_outline),
-                            label: const Text('تأكيد الصورة'),
+                            label: Text(AppStrings.of(context).tr('تأكيد الصورة')),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -248,7 +247,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                               } catch (_) {}
                             },
                             icon: const Icon(Icons.swap_horiz, size: 18),
-                            label: const Text('استبدال'),
+                            label: Text(AppStrings.of(context).tr('استبدال')),
                           ),
                         ),
                       ],
@@ -266,7 +265,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
   void _handleStartDiagnosis(BuildContext context, AppState appState) {
     if (appState.farms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إضافة مزرعة أولاً قبل بدء الفحص.')),
+        SnackBar(content: Text(AppStrings.of(context).tr('يرجى إضافة مزرعة أولاً قبل بدء الفحص.'))),
       );
       return;
     }
@@ -284,7 +283,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
       context: context,
       builder: (dialogContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Dialog(
             key: const Key('diagnosis_workflow_status_dialog'),
             backgroundColor: bgColor,
@@ -315,8 +314,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          'حالة معالجة التشخيص',
+                        child: Text(AppStrings.of(context).tr('حالة معالجة التشخيص'),
                           style: AppTextStyles.headlineSm.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
@@ -350,8 +348,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                             ),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(
-                                'المزرعة المرتبطة: ${selectedFarm.name}',
+                              child: Text(AppStrings.of(context).tr('المزرعة المرتبطة: ${selectedFarm.name}'),
                                 style: AppTextStyles.labelMd.copyWith(
                                   color: textColor,
                                   fontWeight: FontWeight.w700,
@@ -402,8 +399,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'معالجة التشخيص بالذكاء الاصطناعي غير متاحة حالياً لأنه لم يتم دمج نموذج الذكاء الاصطناعي أو الخادم بعد. تم حفظ الصورة المؤكدة وربطها بالمزرعة استعداداً لمرحلة ربط النموذج، ولن يتم عرض نتائج تشخيص آلية وهمية.',
+                          child: Text(AppStrings.of(context).tr('معالجة التشخيص بالذكاء الاصطناعي غير متاحة حالياً لأنه لم يتم دمج نموذج الذكاء الاصطناعي أو الخادم بعد. تم حفظ الصورة المؤكدة وربطها بالمزرعة استعداداً لمرحلة ربط النموذج، ولن يتم عرض نتائج تشخيص آلية وهمية.'),
                             style: AppTextStyles.bodySm.copyWith(
                               color: const Color(0xFF92400E),
                               fontWeight: FontWeight.w600,
@@ -418,7 +414,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                   ElevatedButton(
                     key: const Key('diagnosis_status_ok_button'),
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('حسناً، فهمت'),
+                    child: Text(AppStrings.of(context).tr('حسناً، فهمت')),
                   ),
                   const SizedBox(height: 8),
                   TextButton.icon(
@@ -430,8 +426,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                       ).pushNamed(AppRoutes.diagnosisResult);
                     },
                     icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: Text(
-                      'معاينة شاشة نتيجة التشخيص المرجعية (Stitch)',
+                    label: Text(AppStrings.of(context).tr('معاينة شاشة نتيجة التشخيص المرجعية (Stitch)'),
                       style: AppTextStyles.labelSm.copyWith(
                         color: AppColors.primaryContainer,
                         fontWeight: FontWeight.w700,
@@ -465,7 +460,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             child: Column(
@@ -475,8 +470,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'المزارع المسجلة (${appState.farms.length})',
+                    Text(AppStrings.of(context).tr('المزارع المسجلة (${appState.farms.length})'),
                       style: AppTextStyles.headlineSm.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w700,
@@ -488,7 +482,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                         Navigator.of(context).pushNamed(AppRoutes.myFarms);
                       },
                       icon: const Icon(Icons.add_circle_outline, size: 18),
-                      label: const Text('إضافة مزرعة'),
+                      label: Text(AppStrings.of(context).tr('إضافة مزرعة')),
                     ),
                   ],
                 ),
@@ -582,7 +576,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
               'asset:lib/assets/images/sample_leaf_rust.png');
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -591,9 +585,9 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'تشخيص مرض نباتي',
-              subtitle: 'افحص أوراق البن وتعرّف على الحالة المحتملة',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('تشخيص مرض نباتي'),
+              subtitle: AppStrings.of(context).tr('افحص أوراق البن وتعرّف على الحالة المحتملة'),
               replaceSettingsWithBackWhenCanPop: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -602,8 +596,11 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // --- AI Badge Row ---
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -614,8 +611,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           color: AppColors.badgeSoftGreen,
                           borderRadius: BorderRadius.circular(99),
                         ),
-                        child: Text(
-                          'الذكاء الاصطناعي الزراعي v2.4',
+                        child: Text(AppStrings.of(context).tr('الذكاء الاصطناعي الزراعي v2.4'),
                           style: AppTextStyles.labelSm.copyWith(
                             color: AppColors.primaryContainer,
                             fontWeight: FontWeight.w700,
@@ -633,8 +629,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            'جاهز للفحص الميداني',
+                          Text(AppStrings.of(context).tr('جاهز للفحص الميداني'),
                             style: AppTextStyles.labelSm.copyWith(
                               color: subColor,
                             ),
@@ -644,8 +639,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'افحص أوراق البن وتعرّف على الحالة المحتملة بدقة وسرعة عبر تصوير الأعراض مباشرة في الحقل.',
+                  Text(AppStrings.of(context).tr('افحص أوراق البن وتعرّف على الحالة المحتملة بدقة وسرعة عبر تصوير الأعراض مباشرة في الحقل.'),
                     style: AppTextStyles.bodySm.copyWith(color: subColor),
                   ),
 
@@ -705,8 +699,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                         color: AppColors.badgeSoftGreen,
                                         borderRadius: BorderRadius.circular(99),
                                       ),
-                                      child: Text(
-                                        'نشطة',
+                                      child: Text(AppStrings.of(context).tr('نشطة'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: AppColors.primaryContainer,
                                           fontWeight: FontWeight.w700,
@@ -812,10 +805,14 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 32,
@@ -831,12 +828,14 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  'صورة ورقة البن',
-                                  style: AppTextStyles.headlineSm.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.of(context).tr('صورة ورقة البن'),
+                                    style: AppTextStyles.headlineSm.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -853,7 +852,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'أبعاد 1:1 مربعة',
+                                AppStrings.of(context).tr('أبعاد 1:1 مربعة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
@@ -895,8 +894,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                     ),
                                     const SizedBox(width: 6),
                                     Flexible(
-                                      child: Text(
-                                        'مواصفات الفحص: 2400 × 2400 بكسل (1:1 مربعة)',
+                                      child: Text(AppStrings.of(context).tr('مواصفات الفحص: 2400 × 2400 بكسل (1:1 مربعة)'),
                                         textAlign: TextAlign.center,
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: subColor,
@@ -933,8 +931,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                         color: AppColors.primaryContainer,
                                       ),
                                       const SizedBox(height: 8),
-                                      Text(
-                                        'ضع الورقة داخل\nالإطار',
+                                      Text(AppStrings.of(context).tr('ضع الورقة داخل\nالإطار'),
                                         textAlign: TextAlign.center,
                                         style: AppTextStyles.labelMd.copyWith(
                                           color: subColor,
@@ -1008,8 +1005,8 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                     Flexible(
                                       child: Text(
                                         appState.isDiagnosisImageConfirmed
-                                            ? 'تم تأكيد الصورة (${appState.diagnosisImageSource}) وربطها بـ ${selectedFarm.name}'
-                                            : 'الصورة جاهزة، يمكنك التقاطها الآن.',
+                                            ? AppStrings.of(context).tr('تم تأكيد الصورة (${appState.diagnosisImageSource}) وربطها بـ ${selectedFarm.name}')
+                                            : AppStrings.of(context).tr('الصورة جاهزة، يمكنك التقاطها الآن.'),
                                         textAlign: TextAlign.center,
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: AppColors.primaryContainer,
@@ -1038,7 +1035,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                   Icons.photo_camera_outlined,
                                   size: 18,
                                 ),
-                                label: const Text('التقاط صورة'),
+                                label: Text(AppStrings.of(context).tr('التقاط صورة')),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -1051,7 +1048,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                   Icons.image_outlined,
                                   size: 18,
                                 ),
-                                label: const Text('اختيار صورة'),
+                                label: Text(AppStrings.of(context).tr('اختيار صورة')),
                               ),
                             ),
                           ],
@@ -1076,26 +1073,32 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primaryContainer,
-                                    shape: BoxShape.circle,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primaryContainer,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'معاينة العينة الملتقطة',
-                                  style: AppTextStyles.labelLg.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      AppStrings.of(context).tr('معاينة العينة الملتقطة'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelLg.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             OutlinedButton.icon(
                               key: const Key('retake_or_replace_image_button'),
                               style: OutlinedButton.styleFrom(
@@ -1115,9 +1118,9 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                               },
                               icon: const Icon(Icons.cached, size: 16),
                               label: Text(
-                                appState.diagnosisImageSource == 'معرض الصور'
-                                    ? 'استبدال الصورة'
-                                    : 'إعادة التقاط الصورة',
+                                appState.diagnosisImageSource == AppStrings.of(context).tr('معرض الصور')
+                                    ? AppStrings.of(context).tr('استبدال الصورة')
+                                    : AppStrings.of(context).tr('إعادة التقاط الصورة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primaryContainer,
                                   fontWeight: FontWeight.w700,
@@ -1163,8 +1166,8 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                       const SizedBox(width: 4),
                                       Text(
                                         appState.isDiagnosisImageConfirmed
-                                            ? 'مؤكدة (${selectedFarm.name})'
-                                            : 'تم التحقق من الوضوح',
+                                            ? AppStrings.of(context).tr('مؤكدة (${selectedFarm.name})')
+                                            : AppStrings.of(context).tr('تم التحقق من الوضوح'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: AppColors.onSurface,
                                           fontWeight: FontWeight.w700,
@@ -1197,8 +1200,8 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                     ),
                                     child: Text(
                                       _showOriginalAspectRatio
-                                          ? 'الأصلية الكاملة'
-                                          : '1:1 مربع (نموذج)',
+                                          ? AppStrings.of(context).tr('الأصلية الكاملة')
+                                          : AppStrings.of(context).tr('1:1 مربع (نموذج)'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: AppColors.primaryContainer,
                                         fontWeight: FontWeight.w700,
@@ -1211,17 +1214,17 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            Text(
-                              'أبعاد العينة: 2400 × 2400 بكسل (1:1 مربعة)',
+                            Text(AppStrings.of(context).tr('أبعاد العينة: 2400 × 2400 بكسل (1:1 مربعة)'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),
                             ),
-                            Text(
-                              'تركيز البؤرة: 98%',
+                            Text(AppStrings.of(context).tr('تركيز البؤرة: 98%'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primaryContainer,
                                 fontWeight: FontWeight.w700,
@@ -1234,16 +1237,14 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Flexible(
-                              child: Text(
-                                'الأمراض والآفات التي يدعم النموذج تشخيصها:',
+                              child: Text(AppStrings.of(context).tr('الأمراض والآفات التي يدعم النموذج تشخيصها:'),
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: textColor,
                                 ),
                               ),
                             ),
-                            Text(
-                              '4 فئات مدعومة',
+                            Text(AppStrings.of(context).tr('4 فئات مدعومة'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primaryContainer,
                                 fontWeight: FontWeight.w700,
@@ -1290,7 +1291,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           onPressed: () =>
                               _handleStartDiagnosis(context, appState),
                           icon: const Icon(Icons.troubleshoot, size: 20),
-                          label: const Text('بدء التشخيص'),
+                          label: Text(AppStrings.of(context).tr('بدء التشخيص')),
                         ),
                       ],
                     ),
@@ -1324,8 +1325,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            'تعتمد نتيجة التشخيص على جودة الصورة وقدرات نموذج الذكاء الاصطناعي، ويُنصح دائمًا باستشارة المرشد الزراعي المعتمد في الحالات المعقدة.',
+                          child: Text(AppStrings.of(context).tr('تعتمد نتيجة التشخيص على جودة الصورة وقدرات نموذج الذكاء الاصطناعي، ويُنصح دائمًا باستشارة المرشد الزراعي المعتمد في الحالات المعقدة.'),
                             style: AppTextStyles.bodySm.copyWith(
                               color: subColor,
                               height: 1.55,
@@ -1498,7 +1498,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
     final hasCaptured = _capturedOriginalPath != null;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Container(
         key: const Key('live_camera_capture_sheet'),
         decoration: BoxDecoration(
@@ -1527,8 +1527,8 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                           Flexible(
                             child: Text(
                               hasCaptured
-                                  ? 'معاينة الصورة الملتقطة'
-                                  : 'تصوير ورقة البن (معاينة الكاميرا)',
+                                  ? AppStrings.of(context).tr('معاينة الصورة الملتقطة')
+                                  : AppStrings.of(context).tr('تصوير ورقة البن (معاينة الكاميرا)'),
                               style: AppTextStyles.headlineSm.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -1548,8 +1548,8 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                 const SizedBox(height: 6),
                 Text(
                   hasCaptured
-                      ? 'تحقق من وضوح الأعراض على ورقة البن، ثم اضغط تأكيد أو إعادة الالتقاط.'
-                      : 'وجّه الكاميرا وضع ورقة البن داخل الإطار المربع (1:1) ثم اضغط زر الالتقاط.',
+                      ? AppStrings.of(context).tr('تحقق من وضوح الأعراض على ورقة البن، ثم اضغط تأكيد أو إعادة الالتقاط.')
+                      : AppStrings.of(context).tr('وجّه الكاميرا وضع ورقة البن داخل الإطار المربع (1:1) ثم اضغط زر الالتقاط.'),
                   style: AppTextStyles.bodySm.copyWith(color: subColor),
                 ),
                 const SizedBox(height: 14),
@@ -1596,7 +1596,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                                 OutlinedButton.icon(
                                   onPressed: _initCamera,
                                   icon: const Icon(Icons.refresh),
-                                  label: const Text('إعادة المحاولة'),
+                                  label: Text(AppStrings.of(context).tr('إعادة المحاولة')),
                                 ),
                               ],
                             ),
@@ -1646,8 +1646,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                                     color: Colors.black.withValues(alpha: 0.6),
                                     borderRadius: BorderRadius.circular(99),
                                   ),
-                                  child: Text(
-                                    'ضع ورقة البن داخل الإطار (1:1)',
+                                  child: Text(AppStrings.of(context).tr('ضع ورقة البن داخل الإطار (1:1)'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,
@@ -1678,7 +1677,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                             widget.onConfirmed(orig, prep);
                           },
                           icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('تأكيد الصورة'),
+                          label: Text(AppStrings.of(context).tr('تأكيد الصورة')),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1692,7 +1691,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                             });
                           },
                           icon: const Icon(Icons.replay, size: 18),
-                          label: const Text('إعادة الالتقاط'),
+                          label: Text(AppStrings.of(context).tr('إعادة الالتقاط')),
                         ),
                       ),
                     ],
@@ -1722,7 +1721,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                           )
                         : const Icon(Icons.camera, size: 22),
                     label: Text(
-                      _isCapturing ? 'جارٍ الالتقاط...' : 'التقاط الصورة الآن',
+                      _isCapturing ? AppStrings.of(context).tr('جارٍ الالتقاط...') : AppStrings.of(context).tr('التقاط الصورة الآن'),
                       style: AppTextStyles.labelLg.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,

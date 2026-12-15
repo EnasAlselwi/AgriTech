@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingBag,
@@ -8,20 +8,27 @@ import {
   Lock,
   ArrowRight,
   User,
+  Phone,
   MapPin,
   AlertCircle,
   Loader2,
   FileText,
+  CheckCircle2,
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { mockProducts, mockOrders } from '../../data/mockData';
 import { openWhatsApp } from '../../services/whatsapp';
-import { USE_MOCK_API, ordersApi } from '../../services/api';
+import {
+  USE_MOCK_API,
+  ordersApi,
+  formatApiOrder,
+  formatQuantity,
+} from '../../services/api';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
 
-// مكوّن السلة الجانبية المنبثقة مع فرض تسجيل الدخول عند تأكيد الطلب وحفظ المعاملة
+// مكوّن السلة الجانبية المنبثقة مع المزامنة الحية مع سلة Laravel وتأكيد طلبات الحجز
 export default function CartDrawer({ onBrowseProducts }) {
   const {
     cartItems,
@@ -30,32 +37,43 @@ export default function CartDrawer({ onBrowseProducts }) {
     updateQuantity,
     removeFromCart,
     clearCart,
+    refreshCart,
+    isCartSyncing,
+    cartError,
+    cartCurrency,
     totalPrice,
+    totalPriceUsd,
+    totalPriceYer,
     totalCount,
   } = useCart();
 
   const { user, openAuthModal } = useAuth();
-  const { t, isEnglish } = useSettings();
+  const { t, isEnglish, convertUsdToYer, convertYerToUsd, exchangeRateStatus } = useSettings();
 
-  // بيانات استلام الطلب السريعة لربطها برسالة واتساب
+  // بيانات استلام الطلب السريعة
   const [customBuyerName, setCustomBuyerName] = useState('');
   const defaultBuyerName = user?.name || (isEnglish ? 'Website Guest' : 'زائر عبر الموقع');
   const resolvedBuyerName = customBuyerName.trim() || defaultBuyerName;
+  const [buyerPhone, setBuyerPhone] = useState(user?.phone || '');
   const [buyerAddress, setBuyerAddress] = useState(user?.address || user?.city || '');
   const [orderNotes, setOrderNotes] = useState('');
+  const [lastCreatedReservation, setLastCreatedReservation] = useState(null);
 
-  // مزامنة العنوان تلقائياً عند توفر بيانات في حساب المستخدم
+  // قفل متزامن يمنع إرسال طلبات حجز مكررة عند النقر المتكرر السريع
+  const checkoutLockRef = useRef(false);
+
   useEffect(() => {
+    if (user?.phone) {
+      setBuyerPhone(user.phone);
+    }
     if (user?.address || user?.city) {
       setBuyerAddress(user.address || user.city);
     }
   }, [user]);
 
-  // حالة جاري الإرسال وحالة الخطأ للطلب في الوضع الحي
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
-  // مسح رسالة الخطأ عند إغلاق أو فتح السلة
   useEffect(() => {
     if (!isCartOpen) {
       setSubmitError('');
@@ -88,11 +106,11 @@ export default function CartDrawer({ onBrowseProducts }) {
     }
   };
 
-  // دالة تأكيد الطلب مع الربط المباشر بـ Laravel في الوضع الحي
+  // دالة تأكيد طلب الحجز بالربط الحقيقي مع سلة Laravel و POST /api/v1/reservation-orders
   const handleCheckoutWhatsApp = async () => {
-    if (cartItems.length === 0 || isSubmitting) return;
+    if (cartItems.length === 0 || isSubmitting || checkoutLockRef.current) return;
 
-    // 1. إذا كان المستخدم غير مسجل، يتم إغلاق السلة وفتح نافذة المصادقة مع رسالة إرشادية وتفادي واتساب تماماً
+    // 1. فرض تسجيل الدخول قبل تأكيد الحجز
     if (!user) {
       closeCart();
       openAuthModal(t('auth.orderLoginPrompt'));
@@ -100,89 +118,74 @@ export default function CartDrawer({ onBrowseProducts }) {
     }
 
     setSubmitError('');
+    setLastCreatedReservation(null);
 
-    // 2. في الوضع الحي (!USE_MOCK_API): إرسال الطلب أولاً إلى خادم Laravel مع معالجة الأخطاء
+    // 2. الوضع الحي (!USE_MOCK_API): استرجاع أحدث سلة من الخادم ثم إرسال POST /api/v1/reservation-orders
     if (!USE_MOCK_API) {
+      const effectivePhone = (buyerPhone || user?.phone || '').replace(/[\s\-]+/g, '').trim();
+      if (!user?.phone && !effectivePhone) {
+        setSubmitError(
+          isEnglish
+            ? 'A valid phone number is required to complete your reservation order.'
+            : 'يرجى إدخال رقم هاتف صالح لإتمام طلب الحجز.'
+        );
+        return;
+      }
+
+      checkoutLockRef.current = true;
       setIsSubmitting(true);
       try {
-        const apiItems = cartItems.map((item) => ({
-          product_id: Number(item.product_id || item.id),
-          quantity: Number(item.quantity) || 1,
-        }));
-
-        // تجهيز الملاحظات الاختيارية بما لا يتجاوز 1000 حرف
-        const noteParts = [];
-        if (buyerAddress.trim()) noteParts.push(`العنوان: ${buyerAddress.trim()}`);
-        if (orderNotes.trim()) noteParts.push(`ملاحظات: ${orderNotes.trim()}`);
-        const itemNotes = cartItems.map((i) => i.notes).filter(Boolean);
-        if (itemNotes.length > 0 && !orderNotes.trim()) {
-          noteParts.push(`ملاحظات المحاصيل: ${itemNotes.join(' | ')}`);
+        // استرجاع أحدث حالة للسلة من الخادم قبل إرسال الحجز
+        const latestServerItems = await refreshCart();
+        if (!Array.isArray(latestServerItems) || latestServerItems.length === 0) {
+          setSubmitError(
+            isEnglish
+              ? 'Your server cart is empty. Please add an approved product and try again.'
+              : 'سلتك على الخادم فارغة. يرجى إضافة محصول معتمد والمحاولة مجدداً.'
+          );
+          return;
         }
-        const finalNotes = noteParts.length > 0 ? noteParts.join(' - ').slice(0, 1000) : null;
 
-        // استدعاء خدمة إنشاء الطلب وحجب أي أسعار أو معرفات مستخدم
-        const res = await ordersApi.create({
-          type: 'purchase',
-          items: apiItems,
-          notes: finalNotes,
+        // تجهيز وصف الحجز (بحد أقصى 500 حرف وفق CreateReservationOrderRequest)
+        const descParts = [];
+        if (buyerAddress.trim()) descParts.push(`${isEnglish ? 'Address' : 'العنوان'}: ${buyerAddress.trim()}`);
+        if (orderNotes.trim()) descParts.push(`${isEnglish ? 'Notes' : 'ملاحظات'}: ${orderNotes.trim()}`);
+        const finalDescription = descParts.length > 0 ? descParts.join(' - ').slice(0, 500) : '';
+
+        const res = await ordersApi.createFromCart({
+          description: finalDescription,
+          phone: !user?.phone ? effectivePhone : '',
         });
 
-        const apiOrderData = res?.data || res;
-        const returnedOrderId = apiOrderData?.order_id || apiOrderData?.id;
-        const finalOrderId = returnedOrderId ? `ORD-${returnedOrderId}` : `ORD-2026-${Date.now().toString().slice(-4)}`;
+        const formattedOrder = formatApiOrder(res?.data || res);
+        setLastCreatedReservation(formattedOrder);
 
-        const confirmedOrder = {
-          id: finalOrderId,
-          order_id: returnedOrderId,
-          type: apiOrderData?.type || 'order',
-          status: apiOrderData?.order_status || 'confirmed',
-          total_price: Number(apiOrderData?.total_price || totalPrice),
-          created_at: apiOrderData?.order_date ? apiOrderData.order_date.split('T')[0] : new Date().toISOString().split('T')[0],
-          items: cartItems.map((item) => {
-            const matched = mockProducts.find((p) => p.id === item.id);
-            const baseName = isEnglish
-              ? (item.name_en || matched?.name_en || item.name)
-              : (item.name || matched?.name);
-
-            const variantText = item.selectedVariant
-              ? ` (${isEnglish ? (item.selectedVariant.label_en || item.selectedVariant.label) : item.selectedVariant.label})`
-              : '';
-
-            return {
-              product_id: item.id,
-              name: `${baseName}${variantText}`,
-              quantity: item.quantity,
-              price: item.price,
-              notes: item.notes || null,
-              selectedVariant: item.selectedVariant,
-            };
-          }),
-        };
-
-        // إشعار سياق لوحة المشتري بتحديث الطلبات الحية
+        // إشعار لوحة المشتري بتحديث سجل الطلبات الحية
         window.dispatchEvent(new Event('orders_updated'));
 
-        // تفريغ السلة بالكامل وإغلاق النافذة فور نجاح الطلب
-        clearCart();
-        closeCart();
+        // Laravel أفرغ السلة داخل المعاملة، لذا نفرغ الحالة المحلية فقط
+        await clearCart({ skipServer: true });
 
-        // فتح محادثة واتساب موثقة برقم الطلب الحقيقي وبيانات العميل الرسمية
-        openWhatsApp(confirmedOrder, {
-          name: resolvedBuyerName,
-          phone: user?.phone || user?.emailOrPhone || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
-          city: buyerAddress.trim() || user?.address || user?.city || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
-          isEnglish,
-        });
+        // فتح محادثة واتساب بتفاصيل الحجز الحقيقية من الخادم
+        if (formattedOrder) {
+          openWhatsApp(formattedOrder, {
+            name: resolvedBuyerName,
+            phone: effectivePhone || user?.phone || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+            city: buyerAddress.trim() || user?.address || user?.city || (isEnglish ? 'To be confirmed' : 'يُحدَّد عند التواصل'),
+            isEnglish,
+          });
+        }
       } catch (err) {
-        const errorMsg = err?.message || (isEnglish ? 'Failed to process order. Please check quantity or try again.' : 'تعذر إتمام الطلب في الخادم. يرجى التحقق من توفر الكمية أو إعادة المحاولة.');
+        const errorMsg = err?.message || (isEnglish ? 'Failed to create reservation order. Please check stock and try again.' : 'تعذر إتمام طلب الحجز في الخادم. يرجى التحقق من توفر الكمية أو رقم الهاتف والمحاولة مجدداً.');
         setSubmitError(errorMsg);
       } finally {
+        checkoutLockRef.current = false;
         setIsSubmitting(false);
       }
       return;
     }
 
-    // 3. في الوضع التجريبي (USE_MOCK_API === true): توليد رقم الطلب محلياً وحفظه وتوجيهه لواتساب
+    // 3. وضع المحاكاة التجريبية (USE_MOCK_API === true) فقط
     const newOrderId = `ORD-2026-${Date.now().toString().slice(-4)}`;
     const newOrder = {
       id: newOrderId,
@@ -235,8 +238,19 @@ export default function CartDrawer({ onBrowseProducts }) {
     });
   };
 
-  // احتساب المقابل بالريال اليمني
-  const totalPriceYer = Math.round(totalPrice * 250).toLocaleString();
+  // تنسيق إجماليات السلة بالعملة الأصلية والمقابل المعتمد من سعر الصرف الحي فقط (بدون 250 ثابت)
+  const cartTotalPrimary = cartCurrency === 'YER'
+    ? `${Math.round(totalPrice).toLocaleString()} ${t('product.yerUnit')}`
+    : `$${Number(totalPriceUsd ?? totalPrice).toFixed(2)}`;
+
+  const cartTotalSecondary = (() => {
+    if (cartCurrency === 'USD') {
+      if (totalPriceYer !== null) return `(${totalPriceYer.toLocaleString()} ${t('product.yerUnit')})`;
+      return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+    }
+    if (totalPriceUsd !== null) return `($${totalPriceUsd.toFixed(2)})`;
+    return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+  })();
 
   return (
     <AnimatePresence>
@@ -294,8 +308,41 @@ export default function CartDrawer({ onBrowseProducts }) {
               </button>
             </div>
 
-            {/* 2. محتوى قائمة المنتجات أو الحالة الفارغة */}
+            {/* 2. محتوى قائمة المنتجات أو الحالة الفارغة أو تأكيد الحجز */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {lastCreatedReservation && cartItems.length === 0 && (
+                <div className="p-4 rounded-2xl bg-[#E9F2E4] dark:bg-emerald-950/50 border border-[#31691D]/25 text-start space-y-2">
+                  <div className="flex items-center gap-2 text-[#31691D] dark:text-[#7BC662] font-bold text-sm">
+                    <CheckCircle2 className="w-5 h-5 shrink-0" />
+                    <span>
+                      {isEnglish
+                        ? `Reservation ${lastCreatedReservation.id} created`
+                        : `تم إنشاء طلب الحجز ${lastCreatedReservation.id} بنجاح`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#1A2B15] dark:text-gray-200">
+                    {isEnglish
+                      ? `Status: ${lastCreatedReservation.status} • Items: ${lastCreatedReservation.items?.length || 0}`
+                      : `الحالة: ${lastCreatedReservation.status} • العناصر: ${lastCreatedReservation.items?.length || 0}`}
+                  </p>
+                  {lastCreatedReservation.total_price_usd !== null && (
+                    <p className="text-xs font-bold text-[#31691D] dark:text-[#7BC662]" dir="ltr">
+                      ${Number(lastCreatedReservation.total_price_usd).toFixed(2)}
+                      {lastCreatedReservation.total_price_yer !== null
+                        ? ` (${Math.round(lastCreatedReservation.total_price_yer).toLocaleString()} ${t('product.yerUnit')})`
+                        : ''}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {cartError && (
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-800 dark:text-red-200 text-xs font-semibold flex items-start gap-2 text-start">
+                  <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                  <span>{cartError}</span>
+                </div>
+              )}
+
               {cartItems.length === 0 ? (
                 /* حالة السلة الفارغة بتصميم أنيق */
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-4">
@@ -321,15 +368,30 @@ export default function CartDrawer({ onBrowseProducts }) {
                 </div>
               ) : (
                 <>
-                  {/* قائمة بطاقات المنتجات المضافة مع عرض الخيارات الديناميكية المحددة */}
+                  {/* قائمة بطاقات المنتجات المضافة */}
                   {cartItems.map((item) => {
-                    const matched = mockProducts.find((p) => p.id === item.id);
+                    const matched = USE_MOCK_API ? mockProducts.find((p) => p.id === item.id) : null;
                     const itemKey = item.cartItemId || item.id;
                     const itemName = isEnglish
                       ? (item.name_en || matched?.name_en || item.name)
                       : (item.name || matched?.name);
-                    const itemTotalUsd = (item.price * item.quantity).toFixed(2);
-                    const itemTotalYer = Math.round(item.price * item.quantity * 250).toLocaleString();
+                    const itemCurrency = item.currency === 'YER' ? 'YER' : 'USD';
+                    const lineRaw = item.line_total ?? (Number(item.price || 0) * Number(item.quantity || 0));
+                    const linePrimary = itemCurrency === 'YER'
+                      ? `${Math.round(lineRaw).toLocaleString()} ${t('product.yerUnit')}`
+                      : `$${Number(item.line_total_usd ?? lineRaw).toFixed(2)}`;
+                    const lineSecondary = (() => {
+                      if (itemCurrency === 'USD') {
+                        const yer = item.line_total_yer !== null && item.line_total_yer !== undefined
+                          ? Math.round(Number(item.line_total_yer))
+                          : convertUsdToYer(lineRaw);
+                        return yer !== null ? `(${yer.toLocaleString()} ${t('product.yerUnit')})` : null;
+                      }
+                      const usd = item.line_total_usd !== null && item.line_total_usd !== undefined
+                        ? Number(item.line_total_usd)
+                        : convertYerToUsd(lineRaw);
+                      return usd !== null ? `($${usd.toFixed(2)})` : null;
+                    })();
 
                     return (
                       <div
@@ -338,7 +400,7 @@ export default function CartDrawer({ onBrowseProducts }) {
                       >
                         {/* صورة المنتج */}
                         <img
-                          src={item.image_url || matched?.image_url}
+                          src={item.image_url || matched?.image_url || '/images/coffee-1.jpg'}
                           alt={itemName}
                           className="w-20 h-20 rounded-xl object-cover flex-shrink-0 bg-surface-container-low border border-surface-container"
                         />
@@ -352,9 +414,10 @@ export default function CartDrawer({ onBrowseProducts }) {
                             {/* زر حذف المنتج من السلة */}
                             <button
                               type="button"
+                              disabled={isCartSyncing}
                               onClick={() => removeFromCart(itemKey)}
                               aria-label={t('cart.removeItem')}
-                              className="text-on-surface-variant hover:text-error p-1 rounded-lg hover:bg-error-container/60 transition-colors cursor-pointer"
+                              className="text-on-surface-variant hover:text-error p-1 rounded-lg hover:bg-error-container/60 transition-colors cursor-pointer disabled:opacity-50"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -386,32 +449,36 @@ export default function CartDrawer({ onBrowseProducts }) {
                             <div className="flex items-center gap-2 bg-surface-container-low rounded-lg p-1">
                               <button
                                 type="button"
+                                disabled={isCartSyncing}
                                 onClick={() => updateQuantity(itemKey, item.quantity - 1)}
                                 aria-label="إنقاص الكمية"
-                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                               >
                                 -
                               </button>
                               <span className="font-label-md text-label-md font-bold px-2 text-on-surface min-w-[20px] text-center">
-                                {item.quantity}
+                                {formatQuantity(item.quantity)}
                               </span>
                               <button
                                 type="button"
+                                disabled={isCartSyncing}
                                 onClick={() => updateQuantity(itemKey, item.quantity + 1)}
                                 aria-label="زيادة الكمية"
-                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer"
+                                className="w-6 h-6 rounded flex items-center justify-center bg-surface hover:bg-surface-container text-on-surface text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                               >
                                 +
                               </button>
                             </div>
 
                             <div className="text-end">
-                              <div className="font-headline-sm text-[15px] text-primary font-bold">
-                                ${itemTotalUsd}
+                              <div className="font-headline-sm text-[15px] text-primary font-bold" dir="ltr">
+                                {linePrimary}
                               </div>
-                              <div className="font-body-sm text-[11px] text-on-surface-variant">
-                                ({itemTotalYer} {t('product.yerUnit')})
-                              </div>
+                              {lineSecondary && (
+                                <div className="font-body-sm text-[11px] text-on-surface-variant">
+                                  {lineSecondary}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -447,6 +514,29 @@ export default function CartDrawer({ onBrowseProducts }) {
                         className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md"
                       />
                     </div>
+
+                    {!USE_MOCK_API && user && !user.phone && (
+                      <div>
+                        <label
+                          htmlFor="buyer-phone"
+                          className="block font-label-md text-xs text-on-surface font-semibold mb-1 flex items-center gap-1"
+                        >
+                          <Phone className="w-3.5 h-3.5 text-primary" />
+                          <span>
+                            {isEnglish ? 'Phone Number (Required for Reservation)' : 'رقم الهاتف (مطلوب لإتمام الحجز)'}
+                          </span>
+                        </label>
+                        <input
+                          id="buyer-phone"
+                          type="tel"
+                          dir="ltr"
+                          value={buyerPhone}
+                          onChange={(e) => setBuyerPhone(e.target.value)}
+                          placeholder="+967771234567"
+                          className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-outline-variant bg-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-body-md text-start"
+                        />
+                      </div>
+                    )}
 
                     <div>
                       <label
@@ -504,7 +594,7 @@ export default function CartDrawer({ onBrowseProducts }) {
                 <div className="space-y-1.5 px-1">
                   <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
                     <span>{t('cart.subtotal')}</span>
-                    <span className="font-bold text-on-surface dark:text-white">${totalPrice.toFixed(2)}</span>
+                    <span className="font-bold text-on-surface dark:text-white" dir="ltr">{cartTotalPrimary}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
@@ -517,12 +607,14 @@ export default function CartDrawer({ onBrowseProducts }) {
                       {t('cart.total')}
                     </span>
                     <div className="text-end">
-                      <div className="font-headline-lg text-headline-lg text-primary font-bold">
-                        ${totalPrice.toFixed(2)}
+                      <div className="font-headline-lg text-headline-lg text-primary font-bold" dir="ltr">
+                        {cartTotalPrimary}
                       </div>
-                      <div className="font-body-sm text-body-sm text-secondary font-semibold">
-                        ({totalPriceYer} {t('product.yerUnit')})
-                      </div>
+                      {cartTotalSecondary && (
+                        <div className="font-body-sm text-body-sm text-secondary font-semibold">
+                          {cartTotalSecondary}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

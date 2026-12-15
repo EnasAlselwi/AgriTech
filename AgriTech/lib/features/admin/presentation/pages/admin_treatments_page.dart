@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 4: Treatment Management (`إدارة المعالجات / العلاجات`).
 class AdminTreatmentsPage extends StatefulWidget {
@@ -54,7 +55,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Padding(
                 key: const Key('admin_add_treatment_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -71,8 +72,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'إضافة بروتوكول معالجة جديد',
+                          Text(AppStrings.of(context).tr('إضافة بروتوكول معالجة جديد'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -85,8 +85,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                         ],
                       ),
                       const Divider(height: 18),
-                      Text(
-                        'عنوان المعالجة',
+                      Text(AppStrings.of(context).tr('عنوان المعالجة'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -97,7 +96,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                         key: const Key('admin_treatment_title_field'),
                         controller: titleCtrl,
                         decoration: InputDecoration(
-                          hintText: 'مثال: رش مستخلص الثوم والنيم الوقائي',
+                          hintText: AppStrings.of(context).tr('مثال: رش مستخلص الثوم والنيم الوقائي'),
                           errorText: errorMsg,
                         ),
                       ),
@@ -132,9 +131,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                               items:
                                   const ['عضوي / حيوي', 'وقائي', 'كيميائي مرخص']
                                       .map(
-                                        (t) => DropdownMenuItem(
-                                          value: t,
-                                          child: Text(t),
+                                        (t) => DropdownMenuItem(value: t, child: Text(AppStrings.of(context).tr(t)),
                                         ),
                                       )
                                       .toList(),
@@ -148,8 +145,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'الجرعة الموصى بها',
+                      Text(AppStrings.of(context).tr('الجرعة الموصى بها'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -158,13 +154,12 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: dosageCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'مثال: 3 مل لكل لتر ماء',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.of(context).tr('مثال: 3 مل لكل لتر ماء'),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'طريقة التطبيق الميداني',
+                      Text(AppStrings.of(context).tr('طريقة التطبيق الميداني'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -174,8 +169,8 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                       TextField(
                         controller: methodCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          hintText: 'اشرح خطوات الرش أو الإضافة مع الري...',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.of(context).tr('اشرح خطوات الرش أو الإضافة مع الري...'),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -188,7 +183,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                               onPressed: () {
                                 if (titleCtrl.text.trim().isEmpty) {
                                   setSheetState(() {
-                                    errorMsg = 'يرجى إدخال عنوان المعالجة';
+                                    errorMsg = AppStrings.of(context).tr('يرجى إدخال عنوان المعالجة');
                                   });
                                   return;
                                 }
@@ -207,21 +202,20 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                                 );
                                 Navigator.of(sheetContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'تمت إضافة بروتوكول المعالجة بنجاح',
+                                  SnackBar(
+                                    content: Text(AppStrings.of(context).tr('تمت إضافة بروتوكول المعالجة بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('حفظ المعالجة'),
+                              child: Text(AppStrings.of(context).tr('حفظ المعالجة')),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.of(context).tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -246,22 +240,21 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
       context: context,
       builder: (dialogCtx) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(context),
           child: AlertDialog(
-            title: const Text('تأكيد حذف المعالجة'),
+            title: Text(AppStrings.of(context).tr('تأكيد حذف المعالجة')),
             content: Text('هل أنت متأكد من حذف "${item.title}"؟'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(),
-                child: const Text('إلغاء'),
+                child: Text(AppStrings.of(context).tr('إلغاء')),
               ),
               TextButton(
                 onPressed: () {
                   appState.deleteAdminTreatment(item.id);
                   Navigator.of(dialogCtx).pop();
                 },
-                child: const Text(
-                  'حذف',
+                child: Text(AppStrings.of(context).tr('حذف'),
                   style: TextStyle(color: AppColors.error),
                 ),
               ),
@@ -303,7 +296,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
     }).toList();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -312,10 +305,9 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة المعالجات',
-              subtitle:
-                  'إدارة البروتوكولات العلاجية والوقائية المعتمدة لأمراض النباتات',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إدارة المعالجات'),
+              subtitle: AppStrings.of(context).tr('إدارة البروتوكولات العلاجية والوقائية المعتمدة لأمراض النباتات'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -327,15 +319,15 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                     key: const Key('admin_open_add_treatment_btn'),
                     onPressed: () => _showAddTreatmentModal(context),
                     icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text('إضافة معالجة جديدة'),
+                    label: Text(AppStrings.of(context).tr('إضافة معالجة جديدة')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('admin_treatments_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث باسم المعالجة أو المرض المستهدف...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.of(context).tr('ابحث باسم المعالجة أو المرض المستهدف...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -355,9 +347,9 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                           ('كيميائي مرخص', 'كيميائي مرخص'),
                         ])
                           Padding(
-                            padding: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsetsDirectional.only(end: 6),
                             child: ChoiceChip(
-                              label: Text(item.$2),
+                              label: Text(AppStrings.of(context).tr(item.$2)),
                               selected: _selectedType == item.$1,
                               selectedColor: AppColors.primaryContainer,
                               labelStyle: AppTextStyles.labelSm.copyWith(
@@ -429,8 +421,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              'المرض المستهدف: ${item.targetDiseaseName} • الجرعة: ${item.dosage}',
+                            Text(AppStrings.of(context).tr('المرض المستهدف: ${item.targetDiseaseName} • الجرعة: ${item.dosage}'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
@@ -445,8 +436,7 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                               ),
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              'فترة الأمان: ${item.safetyInterval}',
+                            Text(AppStrings.of(context).tr('فترة الأمان: ${item.safetyInterval}'),
                               style: AppTextStyles.labelSm.copyWith(
                                 fontSize: 10.5,
                                 color: subColor,

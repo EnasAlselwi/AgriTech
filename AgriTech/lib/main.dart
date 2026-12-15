@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/auth/auth_user.dart';
 import 'core/config/app_state.dart';
+import 'core/localization/app_strings.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
@@ -11,6 +12,7 @@ import 'features/auth/data/auth_repository.dart';
 import 'features/auth/data/social_auth_provider_client.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
+import 'services/database/app_database.dart';
 import 'services/network/api_client.dart';
 import 'services/storage/secure_token_storage.dart';
 
@@ -36,6 +38,7 @@ class MyApp extends StatefulWidget {
     this.apiClient,
     this.tokenStorage,
     this.socialIdentityClient,
+    this.database,
     this.restoreSessionOnStart = false,
   });
 
@@ -45,6 +48,7 @@ class MyApp extends StatefulWidget {
   final ApiClient? apiClient;
   final TokenStorage? tokenStorage;
   final SocialIdentityClient? socialIdentityClient;
+  final AppDatabase? database;
   final bool restoreSessionOnStart;
 
   @override
@@ -73,8 +77,13 @@ class _MyAppState extends State<MyApp> {
       apiClient: widget.apiClient,
       tokenStorage: widget.tokenStorage,
       socialIdentityClient: widget.socialIdentityClient,
+      database: widget.database,
     );
     _appState.onSessionExpiredRedirect = _redirectToLoginOnExpiry;
+    _appState.loadSavedPreferences();
+    if (widget.restoreSessionOnStart) {
+      _appState.loadReferenceData();
+    }
 
     if (widget.restoreSessionOnStart &&
         widget.initialRoute == AppRoutes.login) {
@@ -95,6 +104,9 @@ class _MyAppState extends State<MyApp> {
     final result = await _appState.restoreSession();
     if (!mounted) return;
     if (result.user != null) {
+      if (!_appState.syncEngine.isAutoSyncRunning) {
+        _appState.syncEngine.startAutoSyncMonitor();
+      }
       setState(() {
         _showRestoreSplash = false;
         _restoreNetworkError = false;
@@ -151,24 +163,29 @@ class _MyAppState extends State<MyApp> {
             initialRoute: widget.initialRoute,
             routes: AppPages.routes,
             builder: (context, child) {
+              final strings = AppStrings(_appState.languageCode);
+              final content = child ?? const SizedBox.shrink();
               if (!_showRestoreSplash && !_restoreNetworkError) {
-                return child ?? const SizedBox.shrink();
+                return Directionality(
+                  textDirection: _appState.textDirection,
+                  child: content,
+                );
               }
-              return Stack(
-                children: [
-                  if (child != null) child,
-                  if (_showRestoreSplash) const _SessionRestoreSplashOverlay(),
-                  if (!_showRestoreSplash && _restoreNetworkError)
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 24,
-                      child: Material(
-                        elevation: 6,
-                        borderRadius: BorderRadius.circular(14),
-                        color: AppColors.inverseSurface,
-                        child: Directionality(
-                          textDirection: TextDirection.rtl,
+              return Directionality(
+                textDirection: _appState.textDirection,
+                child: Stack(
+                  children: [
+                    content,
+                    if (_showRestoreSplash) const _SessionRestoreSplashOverlay(),
+                    if (!_showRestoreSplash && _restoreNetworkError)
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 24,
+                        child: Material(
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(14),
+                          color: AppColors.inverseSurface,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -184,7 +201,7 @@ class _MyAppState extends State<MyApp> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'تعذر الاتصال بالخادم لاستعادة الجلسة المحفوظة.',
+                                    strings.offlineRestoreNotice,
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: Colors.white,
                                     ),
@@ -193,7 +210,7 @@ class _MyAppState extends State<MyApp> {
                                 TextButton(
                                   onPressed: _restoreSavedSession,
                                   child: Text(
-                                    'إعادة المحاولة',
+                                    strings.retryLabel,
                                     style: AppTextStyles.labelMd.copyWith(
                                       color: AppColors.inversePrimary,
                                       fontWeight: FontWeight.w700,
@@ -205,8 +222,8 @@ class _MyAppState extends State<MyApp> {
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               );
             },
           );
@@ -307,9 +324,10 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         key: const Key('session_restore_splash'),
         backgroundColor: isDark
@@ -346,7 +364,9 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'جاري التحقق من الجلسة المحفوظة...',
+                  strings.isAr
+                      ? 'جاري التحقق من الجلسة المحفوظة...'
+                      : 'Verifying saved session...',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodyMd.copyWith(
                     color: isDark

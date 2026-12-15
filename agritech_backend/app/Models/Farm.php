@@ -19,7 +19,9 @@ class Farm extends Model
         'farmer_id',
         'farm_name',
         'governorate',
+        'governorate_id',
         'district',
+        'district_id',
         'address',
         'image_url',
     ];
@@ -27,6 +29,8 @@ class Farm extends Model
     protected function casts(): array
     {
         return [
+            'governorate_id' => 'integer',
+            'district_id' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -35,6 +39,16 @@ class Farm extends Model
     public function farmer(): BelongsTo
     {
         return $this->belongsTo(Farmer::class, 'farmer_id', 'farmer_id');
+    }
+
+    public function governorateRef(): BelongsTo
+    {
+        return $this->belongsTo(Governorate::class, 'governorate_id', 'governorate_id');
+    }
+
+    public function districtRef(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'district_id', 'district_id');
     }
 
     public function fields(): HasMany

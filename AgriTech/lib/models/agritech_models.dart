@@ -8,6 +8,8 @@
 // agricultural rules, and recommendations) are not part of the current 15
 // approved Stitch screens and are reserved for a future approved design phase.
 
+import 'reference_data_models.dart';
+
 class FarmSensorSummaryModel {
   const FarmSensorSummaryModel({
     required this.name,
@@ -30,6 +32,10 @@ class FieldModel {
     this.areaValue,
     this.areaUnit = 'hectare',
     this.cropType = '',
+    this.cropId,
+    this.varietyId,
+    this.cropRef,
+    this.varietyRef,
     this.notes = '',
   });
 
@@ -39,7 +45,26 @@ class FieldModel {
   double? areaValue;
   String areaUnit; // 'hectare' | 'm2' | 'acre'
   String cropType;
+  int? cropId;
+  int? varietyId;
+  CropRef? cropRef;
+  CropVarietyRef? varietyRef;
   String notes;
+
+  String localizedCropLabel(bool isArabic, {ReferenceCatalog? catalog}) {
+    final resolvedCrop = cropRef ?? catalog?.findCropById(cropId);
+    final resolvedVariety = varietyRef ?? catalog?.findVarietyById(varietyId);
+    if (resolvedCrop != null && resolvedVariety != null) {
+      return '${resolvedCrop.localizedName(isArabic)} — ${resolvedVariety.localizedName(isArabic)}';
+    }
+    if (resolvedVariety != null) {
+      return resolvedVariety.localizedName(isArabic);
+    }
+    if (resolvedCrop != null) {
+      return resolvedCrop.localizedName(isArabic);
+    }
+    return cropType;
+  }
 
   double get areaInHectares {
     final val = areaValue ?? 0.0;
@@ -80,6 +105,12 @@ class FarmModel {
     required this.featureBadge,
     required this.connectedSensors,
     required this.bannerAsset,
+    this.governorateId,
+    this.districtId,
+    this.governorateName = '',
+    this.districtName = '',
+    this.governorateRef,
+    this.districtRef,
     this.imageUrl,
     this.isActive = true,
     this.notes = '',
@@ -96,11 +127,29 @@ class FarmModel {
   String featureBadge;
   int connectedSensors;
   final String bannerAsset;
+  int? governorateId;
+  int? districtId;
+  String governorateName;
+  String districtName;
+  GovernorateRef? governorateRef;
+  DistrictRef? districtRef;
   String? imageUrl;
   bool isActive;
   String notes;
   List<FarmSensorSummaryModel> registeredSensors;
   List<FieldModel> fields;
+
+  String localizedLocation(bool isArabic, {ReferenceCatalog? catalog}) {
+    final gov = governorateRef ?? catalog?.findGovernorateById(governorateId);
+    final dist = districtRef ?? catalog?.findDistrictById(districtId);
+    if (gov != null && dist != null) {
+      return '${gov.localizedName(isArabic)} - ${dist.localizedName(isArabic)}';
+    }
+    if (gov != null && districtName.isNotEmpty) {
+      return '${gov.localizedName(isArabic)} - $districtName';
+    }
+    return location;
+  }
 
   void recalculateAreaFromFields() {
     if (fields.isEmpty) return;

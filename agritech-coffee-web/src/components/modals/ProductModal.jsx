@@ -21,7 +21,7 @@ export default function ProductModal({
   onReserve = () => {},
 }) {
   const { user, requireAuth } = useAuth();
-  const { t, isEnglish } = useSettings();
+  const { t, isEnglish, convertUsdToYer, convertYerToUsd, exchangeRateStatus } = useSettings();
 
   // الاحتفاظ بنسخة المحصول محلياً لتمكين حركات الإغلاق المتناسقة
   const [cachedProduct, setCachedProduct] = useState(product);
@@ -103,12 +103,31 @@ export default function ProductModal({
     .filter((val, idx, arr) => arr.indexOf(val) === idx);
   const displayProcessing = processingItems.join(' • ');
 
-  // احتساب السعر الفعلي بناءً على الحجم المختار
-  const effectiveUnitPrice = selectedVariant ? Number(selectedVariant.price) : Number(activeProduct.price);
+  // احتساب السعر الفعلي بالعملة الأصلية (USD أو YER) والمقابل من بيانات الخادم أو سعر الصرف الحي
+  const productCurrency = activeProduct.currency === 'YER' ? 'YER' : 'USD';
+  const effectiveUnitPrice = selectedVariant ? Number(selectedVariant.price) : Number(activeProduct.price || 0);
+  const totalOriginal = effectiveUnitPrice * quantity;
 
-  // احتساب الإجمالي النهائي بالدولار وما يعادله بالريال اليمني
-  const totalPriceUsd = (effectiveUnitPrice * quantity).toFixed(2);
-  const totalPriceYer = Math.round(effectiveUnitPrice * quantity * 250).toLocaleString();
+  const primaryTotalLabel = productCurrency === 'YER'
+    ? `${Math.round(totalOriginal).toLocaleString()} ${t('product.yerUnit')}`
+    : `$${totalOriginal.toFixed(2)}`;
+
+  const secondaryTotalLabel = (() => {
+    if (productCurrency === 'USD') {
+      const unitYer = !selectedVariant && activeProduct.price_yer !== null && activeProduct.price_yer !== undefined
+        ? Number(activeProduct.price_yer)
+        : null;
+      const totalYer = unitYer !== null ? Math.round(unitYer * quantity) : convertUsdToYer(totalOriginal);
+      if (totalYer !== null) return `(${totalYer.toLocaleString()} ${t('product.yerUnit')})`;
+      return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+    }
+    const unitUsd = !selectedVariant && activeProduct.price_usd !== null && activeProduct.price_usd !== undefined
+      ? Number(activeProduct.price_usd)
+      : null;
+    const totalUsd = unitUsd !== null ? Number((unitUsd * quantity).toFixed(2)) : convertYerToUsd(totalOriginal);
+    if (totalUsd !== null) return `($${totalUsd.toFixed(2)})`;
+    return exchangeRateStatus === 'loading' ? (isEnglish ? '(Loading rate...)' : '(جاري جلب الصرف...)') : null;
+  })();
 
   // دالة زيادة كمية الحصص
   const handleIncrease = () => {
@@ -264,14 +283,16 @@ export default function ProductModal({
                       </div>
                     )}
 
-                    {/* عرض السعر بالدولار وما يعادله بالريال اليمني */}
-                    <div className="flex items-baseline gap-2.5">
+                    {/* عرض السعر بالعملة الأصلية وما يعادله باستخدام سعر الصرف المعتمد من الخادم */}
+                    <div className="flex items-baseline gap-2.5 flex-wrap">
                       <span className="font-headline-lg text-2xl sm:text-[26px] text-primary dark:text-[#7BC662] font-extrabold tracking-tight" dir="ltr">
-                        ${totalPriceUsd}
+                        {primaryTotalLabel}
                       </span>
-                      <span className="font-body-md text-xs sm:text-sm text-secondary dark:text-gray-400 font-semibold">
-                        ({totalPriceYer} {t('product.yerUnit')})
-                      </span>
+                      {secondaryTotalLabel && (
+                        <span className="font-body-md text-xs sm:text-sm text-secondary dark:text-gray-400 font-semibold">
+                          {secondaryTotalLabel}
+                        </span>
+                      )}
                     </div>
                   </div>
 

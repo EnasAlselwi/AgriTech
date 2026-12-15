@@ -1,5 +1,11 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  FacebookAuthProvider,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 
 // قراءة بيانات تهيئة Firebase من متغيرات البيئة ببادئة Vite
 const firebaseConfig = {
@@ -21,23 +27,30 @@ export const isFirebaseConfigured = Boolean(
   String(firebaseConfig.projectId).trim() !== ''
 );
 
-// تهيئة تطبيق ومزود المصادقة فقط عند توفر مفاتيح المشروع
+// تهيئة تطبيق ومزودي المصادقة (Google و Facebook) فقط عند توفر مفاتيح المشروع
 let app = null;
 let auth = null;
 let googleProvider = null;
+let facebookProvider = null;
 
 if (isFirebaseConfigured) {
   try {
     app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     auth = getAuth(app);
+
     googleProvider = new GoogleAuthProvider();
-    // إتاحة نافذة اختيار حساب Gmail للمستخدم دائماً
+    googleProvider.addScope('email');
+    googleProvider.addScope('profile');
     googleProvider.setCustomParameters({
       prompt: 'select_account',
     });
+
+    facebookProvider = new FacebookAuthProvider();
+    facebookProvider.addScope('email');
+    facebookProvider.addScope('public_profile');
   } catch (error) {
     console.warn('تعذر تهيئة Firebase Auth:', error);
   }
 }
 
-export { app, auth, googleProvider, signInWithPopup, signOut };
+export { app, auth, googleProvider, facebookProvider, signInWithPopup, signOut };

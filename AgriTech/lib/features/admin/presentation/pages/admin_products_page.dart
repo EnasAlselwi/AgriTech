@@ -7,6 +7,7 @@ import '../../../../models/admin_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 9: Platform and Product Management (`إدارة المنصة والمنتجات`).
 /// Faithful implementation of `design_reference/stitch_agritech_admin/.../agritech_3/code.html`.
@@ -82,7 +83,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
     final rejectedDisplay = rejectedDelta;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -91,10 +92,9 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة المنصة والمنتجات',
-              subtitle:
-                  'مراجعة وإدارة المنتجات المنشورة من المزارعين في المنصة.',
+            AgriTechInternalHeader(
+              title: AppStrings.of(context).tr('إدارة المنصة والمنتجات'),
+              subtitle: AppStrings.of(context).tr('مراجعة وإدارة المنتجات المنشورة من المزارعين في المنصة.'),
               replaceSettingsWithBackWhenCanPop: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -115,27 +115,33 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'ملخص المنتجات',
-                                  style: AppTextStyles.headlineSm.copyWith(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      AppStrings.of(context).tr('ملخص المنتجات'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.headlineSm.copyWith(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -145,8 +151,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                 color: AppColors.badgeSoftGreen,
                                 borderRadius: BorderRadius.circular(99),
                               ),
-                              child: Text(
-                                'محدث الآن',
+                              child: Text(AppStrings.of(context).tr('محدث الآن'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   fontSize: 10.5,
                                   color: AppColors.primary,
@@ -165,7 +170,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.view_in_ar_outlined,
                                   color: AppColors.primary,
                                   value: '$totalDisplay',
-                                  label: 'إجمالي المنتجات',
+                                  label: AppStrings.of(context).tr('إجمالي المنتجات'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -175,7 +180,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.check_circle,
                                   color: const Color(0xFF22874E),
                                   value: '$approvedDisplay',
-                                  label: 'معتمدة',
+                                  label: AppStrings.of(context).tr('معتمدة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -185,7 +190,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.access_time_rounded,
                                   color: const Color(0xFFDF6800),
                                   value: '$pendingDisplay',
-                                  label: 'بانتظار المراجعة',
+                                  label: AppStrings.of(context).tr('بانتظار المراجعة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -195,7 +200,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.cancel,
                                   color: const Color(0xFFCB2020),
                                   value: '$rejectedDisplay',
-                                  label: 'مرفوضة',
+                                  label: AppStrings.of(context).tr('مرفوضة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -231,23 +236,30 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.view_in_ar_outlined,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'قائمة المنتجات المرسلة من المزارعين',
-                                style: AppTextStyles.labelLg.copyWith(
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.view_in_ar_outlined,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w700,
+                                  size: 20,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.of(context).tr(
+                                      'قائمة المنتجات المرسلة من المزارعين',
+                                    ),
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           const Icon(
                             Icons.chevron_right,
                             color: Colors.white,
@@ -265,8 +277,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     key: const Key('admin_products_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث عن منتج أو اسم المزارع...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.of(context).tr('ابحث عن منتج أو اسم المزارع...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -284,7 +296,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                       children: [
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_all'),
-                          label: 'الكل',
+                          label: AppStrings.of(context).tr('الكل'),
                           selected: _selectedFilter == 'all',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -295,7 +307,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         const SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_approved'),
-                          label: 'معتمد',
+                          label: AppStrings.of(context).tr('معتمد'),
                           selected: _selectedFilter == 'approved',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -307,7 +319,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         const SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_pending'),
-                          label: 'بانتظار',
+                          label: AppStrings.of(context).tr('بانتظار'),
                           selected: _selectedFilter == 'pending',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -319,7 +331,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         const SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_rejected'),
-                          label: 'مرفوض',
+                          label: AppStrings.of(context).tr('مرفوض'),
                           selected: _selectedFilter == 'rejected',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -353,7 +365,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  _sortNewestFirst ? 'الأحدث' : 'الأقدم',
+                                  _sortNewestFirst ? AppStrings.of(context).tr('الأحدث') : AppStrings.of(context).tr('الأقدم'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -378,11 +390,13 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         color: AppColors.primary,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'قائمة المنتجات ($totalDisplay)',
-                        style: AppTextStyles.labelLg.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          AppStrings.of(context).tr('قائمة المنتجات ($totalDisplay)'),
+                          style: AppTextStyles.labelLg.copyWith(
+                            color: textColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -399,8 +413,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: borderColor),
                       ),
-                      child: Text(
-                        'لا توجد منتجات مطابقة للتصفية الحالية.',
+                      child: Text(AppStrings.of(context).tr('لا توجد منتجات مطابقة للتصفية الحالية.'),
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodyMd.copyWith(color: subColor),
                       ),
@@ -702,8 +715,7 @@ class _AdminProductCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'عرض التفاصيل',
+                      Text(AppStrings.of(context).tr('عرض التفاصيل'),
                         style: AppTextStyles.labelSm.copyWith(
                           fontSize: 10,
                           color: Colors.white,

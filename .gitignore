@@ -11,3 +11,25 @@ build/
 .dart_tool/
 .gradle/
 .idea/
+
+# Generated Flutter files
+.flutter-plugins-dependencies
+.dart_tool/
+build/
+*.iml
+
+# Local Android configuration
+**/local.properties
+
+# Laravel runtime files
+agritech_backend/storage/framework/*
+!agritech_backend/storage/framework/.gitignore
+
+/# Generated and accidental root Android directory
+/android/
+
+# Laravel runtime and test files
+/agritech_backend/storage/framework/*
+!/agritech_backend/storage/framework/.gitignore
+
+AgriTech/android/app/google-services.json

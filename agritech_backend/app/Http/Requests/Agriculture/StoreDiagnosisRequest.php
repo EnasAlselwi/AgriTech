@@ -18,6 +18,7 @@ class StoreDiagnosisRequest extends FormRequest
             'disease_id' => ['nullable', 'integer', 'exists:diseases,disease_id'],
             'detected_at' => ['nullable', 'date'],
             'confidence_score' => ['required', 'numeric', 'between:0,1'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
             'image_url' => ['nullable', 'string', 'max:500'],
             'client_event_id' => ['nullable', 'string', 'max:120'],
             'predicted_label' => ['nullable', 'string', 'max:150'],

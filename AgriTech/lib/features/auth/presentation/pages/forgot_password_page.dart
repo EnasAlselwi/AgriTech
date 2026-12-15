@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -24,11 +25,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   }
 
   void _handleSendResetLink() {
+    final strings = AppStrings.of(context);
     if (_formKey.currentState?.validate() ?? false) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'تم إرسال رابط إعادة تعيين كلمة المرور إلى ${_emailController.text.trim()}',
+            strings.isAr
+                ? 'تم إرسال رابط إعادة تعيين كلمة المرور إلى ${_emailController.text.trim()}'
+                : 'Password reset link sent to ${_emailController.text.trim()}',
             style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
           ),
           backgroundColor: AppColors.inverseSurface,
@@ -40,6 +44,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -53,7 +58,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         : AppColors.surfaceContainerLow;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
@@ -72,7 +77,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'البريد الإلكتروني',
+                      strings.emailLabel,
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -84,7 +89,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.right,
+                      textAlign: strings.isAr ? TextAlign.right : TextAlign.left,
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
@@ -99,7 +104,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty || !text.contains('@')) {
-                          return 'يرجى إدخال بريد إلكتروني صحيح';
+                          return strings.emailInvalidErr;
                         }
                         return null;
                       },
@@ -115,7 +120,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'إرسال رابط إعادة التعيين',
+                            strings.isAr
+                                ? 'إرسال رابط إعادة التعيين'
+                                : 'Send Reset Link',
                             style: AppTextStyles.labelLg.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -140,7 +147,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو',
+                            strings.isAr ? 'أو' : 'OR',
                             style: AppTextStyles.labelMd.copyWith(
                               color: subColor,
                             ),
@@ -168,7 +175,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'العودة إلى تسجيل الدخول',
+                            strings.isAr
+                                ? 'العودة إلى تسجيل الدخول'
+                                : 'Back to Sign In',
                             style: AppTextStyles.labelMd.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -190,7 +199,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
                     const SizedBox(height: 24),
                     Text(
-                      'تطبيق AgriTech للزراعة الذكية',
+                      strings.appFooterText,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 13,

@@ -41,6 +41,7 @@ class MainActivity : FlutterActivity() {
 
     private var pendingCameraResult: MethodChannel.Result? = null
     private var pendingGalleryResult: MethodChannel.Result? = null
+    private var esp32ConnectivityHandler: Esp32ConnectivityChannelHandler? = null
 
     private var surfaceTextureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var cameraDevice: CameraDevice? = null
@@ -70,6 +71,13 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val iotHandler = Esp32ConnectivityChannelHandler(this)
+        esp32ConnectivityHandler = iotHandler
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            Esp32ConnectivityChannelHandler.CHANNEL_NAME
+        ).setMethodCallHandler(iotHandler)
     }
 
     private fun handleStartCameraPreview(
@@ -96,6 +104,9 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (esp32ConnectivityHandler?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
+        }
         if (requestCode == REQ_CAMERA_PERMISSION) {
             val res = pendingCameraResult
             pendingCameraResult = null
@@ -491,6 +502,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        esp32ConnectivityHandler?.dispose()
+        esp32ConnectivityHandler = null
         closeCameraResources()
         super.onDestroy()
     }

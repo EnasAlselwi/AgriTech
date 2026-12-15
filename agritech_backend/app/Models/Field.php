@@ -21,6 +21,8 @@ class Field extends Model
         'area_value',
         'area_unit',
         'crop_type',
+        'crop_id',
+        'variety_id',
         'notes',
     ];
 
@@ -28,6 +30,8 @@ class Field extends Model
     {
         return [
             'area_value' => 'float',
+            'crop_id' => 'integer',
+            'variety_id' => 'integer',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -36,6 +40,16 @@ class Field extends Model
     public function farm(): BelongsTo
     {
         return $this->belongsTo(Farm::class, 'farm_id', 'farm_id');
+    }
+
+    public function crop(): BelongsTo
+    {
+        return $this->belongsTo(Crop::class, 'crop_id', 'crop_id');
+    }
+
+    public function variety(): BelongsTo
+    {
+        return $this->belongsTo(CropVariety::class, 'variety_id', 'variety_id');
     }
 
     public function sensors(): HasMany

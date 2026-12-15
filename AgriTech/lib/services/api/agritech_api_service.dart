@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../models/admin_models.dart';
 import '../../models/agritech_models.dart';
+import '../../models/reference_data_models.dart';
 import '../network/api_client.dart';
 
 /// Centralized REST API service for Farmer and Admin domain data.
@@ -13,6 +14,97 @@ class AgriTechApiService {
       : _apiClient = apiClient;
 
   final ApiClient _apiClient;
+
+  /// Scale factor matching Laravel `Product::QUANTITY_SCALE = 1000`
+  /// (e.g., `1` -> `1000`, `2.5` -> `2500`, `0.125` -> `125`).
+  static const int quantityScale = 1000;
+
+  /// Converts a user-facing decimal quantity to Laravel's scaled integer
+  /// representation (`quantity * 1000`). Handles null, NaN, infinity, and
+  /// negative values safely by clamping to `0`.
+  static int toScaledQuantity(double? quantity) {
+    if (quantity == null || quantity.isNaN || quantity.isInfinite || quantity <= 0) {
+      return 0;
+    }
+    return (quantity * quantityScale).round();
+  }
+
+  /// Converts a backend scaled integer `available_quantity` back into the
+  /// user-facing decimal representation (`scaled / 1000.0`).
+  static double fromScaledQuantity(dynamic raw) {
+    if (raw == null) return 0.0;
+    final parsed = raw is num
+        ? raw.toDouble()
+        : double.tryParse(raw.toString().trim());
+    if (parsed == null || parsed.isNaN || parsed.isInfinite || parsed <= 0) {
+      return 0.0;
+    }
+    return parsed / quantityScale;
+  }
+
+  /// Formats a user-facing quantity without truncating decimals or showing
+  /// trailing zeros (`1.0` -> `1`, `2.5` -> `2.5`, `0.125` -> `0.125`).
+  static String formatQuantity(double? quantity) {
+    if (quantity == null || quantity.isNaN || quantity.isInfinite || quantity <= 0) {
+      return '0';
+    }
+    final fixed = quantity.toStringAsFixed(3);
+    return fixed
+        .replaceFirst(RegExp(r'0+$'), '')
+        .replaceFirst(RegExp(r'\.$'), '');
+  }
+
+  // ===========================================================================
+  // Reference Data Endpoints (Public, Database-Driven, Bilingual)
+  // ===========================================================================
+
+  Future<ReferenceCatalog> fetchReferenceData() async {
+    final res = await _apiClient.get(
+      '/reference-data',
+      requiresAuth: false,
+      skipUnauthorizedCallback: true,
+    );
+    return ReferenceCatalog.fromJson(_asMap(res['data']));
+  }
+
+  Future<List<GovernorateRef>> fetchGovernorates() async {
+    final res = await _apiClient.get(
+      '/governorates',
+      requiresAuth: false,
+      skipUnauthorizedCallback: true,
+    );
+    return _asMapList(res['data']).map(GovernorateRef.fromJson).toList();
+  }
+
+  Future<List<DistrictRef>> fetchDistrictsByGovernorate(
+    int governorateId,
+  ) async {
+    final res = await _apiClient.get(
+      '/governorates/$governorateId/districts',
+      requiresAuth: false,
+      skipUnauthorizedCallback: true,
+    );
+    return _asMapList(res['data']).map(DistrictRef.fromJson).toList();
+  }
+
+  Future<List<CropRef>> fetchCrops({int? categoryId}) async {
+    final path = categoryId != null ? '/crops?category_id=$categoryId' : '/crops';
+    final res = await _apiClient.get(
+      path,
+      requiresAuth: false,
+      skipUnauthorizedCallback: true,
+    );
+    return _asMapList(res['data']).map(CropRef.fromJson).toList();
+  }
+
+  Future<List<CropVarietyRef>> fetchVarietiesByCrop(int cropId) async {
+    final res = await _apiClient.get(
+      '/crops/$cropId/varieties',
+      requiresAuth: false,
+      skipUnauthorizedCallback: true,
+    );
+    return _asMapList(res['data']).map(CropVarietyRef.fromJson).toList();
+  }
 
   // ===========================================================================
   // Farmer Endpoints
@@ -28,6 +120,8 @@ class AgriTechApiService {
     required String farmName,
     required String governorate,
     required String district,
+    int? governorateId,
+    int? districtId,
     String? address,
     String? imagePath,
   }) async {
@@ -38,8 +132,11 @@ class AgriTechApiService {
             '/farms',
             buildFormData: () => FormData.fromMap({
               'farm_name': farmName,
-              'governorate': governorate,
-              'district': district,
+              if (governorateId != null)
+                'governorate_id': governorateId.toString(),
+              if (districtId != null) 'district_id': districtId.toString(),
+              if (governorate.trim().isNotEmpty) 'governorate': governorate,
+              if (district.trim().isNotEmpty) 'district': district,
               if (trimmedAddress != null && trimmedAddress.isNotEmpty)
                 'address': trimmedAddress,
               'image': MultipartFile.fromFileSync(imagePath.trim()),
@@ -49,8 +146,10 @@ class AgriTechApiService {
             '/farms',
             data: {
               'farm_name': farmName,
-              'governorate': governorate,
-              'district': district,
+              if (governorateId != null) 'governorate_id': governorateId,
+              if (districtId != null) 'district_id': districtId,
+              if (governorate.trim().isNotEmpty) 'governorate': governorate,
+              if (district.trim().isNotEmpty) 'district': district,
               if (trimmedAddress != null && trimmedAddress.isNotEmpty)
                 'address': trimmedAddress,
             },
@@ -63,6 +162,8 @@ class AgriTechApiService {
     required String farmName,
     required String governorate,
     required String district,
+    int? governorateId,
+    int? districtId,
     String? address,
     String? imagePath,
     bool removeImage = false,
@@ -75,8 +176,10 @@ class AgriTechApiService {
         buildFormData: () => FormData.fromMap({
           '_method': 'PATCH',
           'farm_name': farmName,
-          'governorate': governorate,
-          'district': district,
+          if (governorateId != null) 'governorate_id': governorateId.toString(),
+          if (districtId != null) 'district_id': districtId.toString(),
+          if (governorate.trim().isNotEmpty) 'governorate': governorate,
+          if (district.trim().isNotEmpty) 'district': district,
           'address': (trimmedAddress == null || trimmedAddress.isEmpty)
               ? ''
               : trimmedAddress,
@@ -89,8 +192,10 @@ class AgriTechApiService {
         '/farms/$farmId',
         data: {
           'farm_name': farmName,
-          'governorate': governorate,
-          'district': district,
+          if (governorateId != null) 'governorate_id': governorateId,
+          if (districtId != null) 'district_id': districtId,
+          if (governorate.trim().isNotEmpty) 'governorate': governorate,
+          if (district.trim().isNotEmpty) 'district': district,
           'address': (trimmedAddress == null || trimmedAddress.isEmpty)
               ? null
               : trimmedAddress,
@@ -111,6 +216,8 @@ class AgriTechApiService {
     required String fieldName,
     double? areaValue,
     String areaUnit = 'hectare',
+    int? cropId,
+    int? varietyId,
     String? cropType,
     String? notes,
   }) async {
@@ -125,6 +232,8 @@ class AgriTechApiService {
           'area_value': areaValue,
           'area_unit': areaUnit,
         },
+        if (cropId != null) 'crop_id': cropId,
+        if (varietyId != null) 'variety_id': varietyId,
         if (trimmedCrop != null && trimmedCrop.isNotEmpty)
           'crop_type': trimmedCrop,
         if (trimmedNotes != null && trimmedNotes.isNotEmpty)
@@ -139,6 +248,8 @@ class AgriTechApiService {
     required String fieldName,
     double? areaValue,
     String areaUnit = 'hectare',
+    int? cropId,
+    int? varietyId,
     String? cropType,
     String? notes,
   }) async {
@@ -156,6 +267,8 @@ class AgriTechApiService {
           'area_value': null,
           'area_unit': null,
         },
+        'crop_id': cropId,
+        'variety_id': varietyId,
         'crop_type': (trimmedCrop == null || trimmedCrop.isEmpty)
             ? null
             : trimmedCrop,
@@ -504,7 +617,7 @@ class AgriTechApiService {
       'description': product.description,
       'price': (product.price * 100).round(),
       'currency': product.currency == 'USD' ? 'USD' : 'YER',
-      'available_quantity': product.quantity.round(),
+      'available_quantity': toScaledQuantity(product.quantity),
       'unit_of_measure': unit,
       'processing_method': product.category,
       'agricultural_region': product.location,
@@ -514,13 +627,28 @@ class AgriTechApiService {
   FieldModel _mapField(Map<String, dynamic> json) {
     final rawArea = json['area_value'];
     final areaVal = rawArea == null ? null : _toDouble(rawArea);
+    final rawCrop = _asMap(json['crop']);
+    final rawVariety = _asMap(json['variety']);
+    final cropRef = rawCrop.isNotEmpty ? CropRef.fromJson(rawCrop) : null;
+    final varietyRef =
+        rawVariety.isNotEmpty ? CropVarietyRef.fromJson(rawVariety) : null;
+    final cropId = (json['crop_id'] as num?)?.toInt() ?? cropRef?.id;
+    final varietyId = (json['variety_id'] as num?)?.toInt() ?? varietyRef?.id;
+    final rawCropType = (json['crop_type'] ?? '').toString().trim();
+    final fallbackCropLabel = rawCropType.isNotEmpty
+        ? rawCropType
+        : (varietyRef?.nameAr ?? cropRef?.nameAr ?? '');
     return FieldModel(
       id: (json['field_id'] ?? '').toString(),
       farmId: (json['farm_id'] ?? '').toString(),
       name: (json['field_name'] ?? '').toString(),
       areaValue: (areaVal != null && areaVal > 0) ? areaVal : null,
       areaUnit: (json['area_unit'] ?? 'hectare').toString(),
-      cropType: (json['crop_type'] ?? '').toString(),
+      cropType: fallbackCropLabel,
+      cropId: (cropId != null && cropId > 0) ? cropId : null,
+      varietyId: (varietyId != null && varietyId > 0) ? varietyId : null,
+      cropRef: cropRef,
+      varietyRef: varietyRef,
       notes: (json['notes'] ?? '').toString(),
     );
   }
@@ -550,8 +678,16 @@ class AgriTechApiService {
         );
       }
     }
-    final gov = (json['governorate'] ?? '').toString();
-    final dist = (json['district'] ?? '').toString();
+    final rawGovRef = _asMap(json['governorate_ref']);
+    final rawDistRef = _asMap(json['district_ref']);
+    final govRef =
+        rawGovRef.isNotEmpty ? GovernorateRef.fromJson(rawGovRef) : null;
+    final distRef =
+        rawDistRef.isNotEmpty ? DistrictRef.fromJson(rawDistRef) : null;
+    final govId = (json['governorate_id'] as num?)?.toInt() ?? govRef?.id;
+    final distId = (json['district_id'] as num?)?.toInt() ?? distRef?.id;
+    final gov = (json['governorate'] ?? govRef?.nameAr ?? '').toString();
+    final dist = (json['district'] ?? distRef?.nameAr ?? '').toString();
     final rawAddress = (json['address'] ?? '').toString().trim();
     final fieldCrops = mappedFields
         .map((f) => f.cropType.trim())
@@ -568,6 +704,12 @@ class AgriTechApiService {
       featureBadge: 'مزرعة موثقة',
       connectedSensors: summaries.length,
       bannerAsset: 'lib/assets/images/farm_banner_1.png',
+      governorateId: (govId != null && govId > 0) ? govId : null,
+      districtId: (distId != null && distId > 0) ? distId : null,
+      governorateName: gov,
+      districtName: dist,
+      governorateRef: govRef,
+      districtRef: distRef,
       imageUrl: _apiClient.resolveMediaUrl(json['image_url']?.toString()),
       notes: fieldNotes.join(' • '),
       registeredSensors: summaries,
@@ -747,7 +889,7 @@ class AgriTechApiService {
       category: (json['processing_method'] ?? 'محاصيل البن').toString(),
       originBadge: (json['agricultural_region'] ?? 'اليمن').toString(),
       description: (json['description'] ?? '').toString(),
-      quantity: _toDouble(json['available_quantity']),
+      quantity: fromScaledQuantity(json['available_quantity']),
       unit: (json['unit_of_measure'] ?? 'kg').toString(),
       price: _toDouble(json['price']) / 100.0,
       currency: (json['currency'] ?? 'USD').toString(),
@@ -835,7 +977,7 @@ class AgriTechApiService {
       publishedDate: (json['published_at'] ?? '-').toString(),
       priceLabel: '${priceVal.toStringAsFixed(2)} $curr',
       quantityLabel:
-          '${json['available_quantity'] ?? 0} ${json['unit_of_measure'] ?? 'kg'}',
+          '${formatQuantity(fromScaledQuantity(json['available_quantity']))} ${json['unit_of_measure'] ?? 'kg'}',
       viewsCount: 0,
       reviewStatus: statusRaw,
       isPublishedOnPlatform: statusRaw == 'approved',

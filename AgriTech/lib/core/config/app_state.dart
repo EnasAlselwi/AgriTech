@@ -1,15 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/auth_service.dart';
 import '../../features/auth/data/social_auth_provider_client.dart';
 import '../../models/admin_models.dart';
 import '../../models/agritech_models.dart';
+import '../../models/iot_models.dart';
+import '../../models/reference_data_models.dart';
 import '../../services/api/agritech_api_service.dart';
+import '../../services/database/app_database.dart';
+import '../../services/iot/esp32_connectivity_service.dart';
+import '../../services/iot/iot_repository.dart';
 import '../../services/network/api_client.dart';
 import '../../services/storage/secure_token_storage.dart';
+import '../../services/sync/sync_engine.dart';
 import '../auth/auth_user.dart';
 import '../auth/demo_auth_service.dart';
 import '../errors/api_exception.dart';
@@ -27,11 +34,40 @@ class AppState extends ChangeNotifier {
     ApiClient? apiClient,
     TokenStorage? tokenStorage,
     SocialIdentityClient? socialIdentityClient,
+    AppDatabase? database,
+    IoTRepository? iotRepository,
+    Esp32ConnectivityDriver? esp32ConnectivityDriver,
+    SyncEngine? syncEngine,
   }) : _activeRole = initialRole {
+    _db = database ?? AppDatabase.instance;
     final resolvedStorage = tokenStorage ?? FlutterSecureTokenStorage();
     _apiClient = apiClient ?? ApiClient(tokenStorage: resolvedStorage);
     _apiClient.setUnauthorizedHandler(handleSessionExpired);
     _domainApi = AgriTechApiService(apiClient: _apiClient);
+    this.iotRepository =
+        iotRepository ?? IoTRepository(apiClient: _apiClient, database: _db);
+    esp32Connectivity =
+        esp32ConnectivityDriver ?? Esp32ConnectivityService();
+    this.syncEngine =
+        syncEngine ??
+        SyncEngine(
+          apiClient: _apiClient,
+          iotRepository: this.iotRepository,
+          connectivityDriver: esp32Connectivity,
+          database: _db,
+          onStatusChanged: (status) {
+            pendingSyncCount = status.totalUnsynced;
+            notifyListeners();
+          },
+          onAuthExpired: () async {
+            await handleSessionExpired();
+          },
+          onSyncBatchCompleted: () async {
+            if (_currentUser != null) {
+              await _syncFarmerData();
+            }
+          },
+        );
     _authRepository =
         authRepository ??
         AuthRepository(
@@ -46,16 +82,45 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  late final AppDatabase _db;
   late final ApiClient _apiClient;
   late final AgriTechApiService _domainApi;
   late final AuthRepository _authRepository;
+  late final IoTRepository iotRepository;
+  late final Esp32ConnectivityDriver esp32Connectivity;
+  late final SyncEngine syncEngine;
+
+  AppDatabase get database => _db;
+  SyncEngineStatus get syncStatus => syncEngine.status;
+
+  // Real database-driven IoT state (zero fabricated sensor readings or fake states)
+  List<SensorTypeModel> iotSensorTypes = const [];
+  List<Esp32DeviceModel> iotDevices = const [];
+  List<IoTSensorModel> iotSensors = const [];
+  bool isLoadingIoT = false;
+  String? iotErrorMessage;
+  bool iotDataFromCache = false;
+  DateTime? iotLastSyncedUtc;
 
   bool isSyncingData = false;
   Map<String, dynamic> adminSummary = const {};
   Map<String, dynamic> adminReportsOverview = const {};
 
+  // Database-driven bilingual reference catalog (governorates, districts, crops, varieties)
+  ReferenceCatalog referenceCatalog = const ReferenceCatalog();
+  bool isLoadingReferenceData = false;
+  String? referenceDataError;
+  int pendingSyncCount = 0;
+
+  static const String _prefLanguageKey = 'agritech_language_code';
+  static const String _prefThemeKey = 'agritech_theme_mode';
+  static const String _referenceCacheKey = 'reference_catalog_v1';
+  static const String _authUserEntityType = 'auth_user';
+  static const String _authUserEntityId = 'current';
+
   AuthStatus _authStatus = AuthStatus.initial;
   AuthUser? _currentUser;
+  bool _isOfflineRestoredSession = false;
   bool _isAuthLoading = false;
   String? _authErrorMessage;
   bool _sessionExpired = false;
@@ -127,6 +192,7 @@ class AppState extends ChangeNotifier {
   AuthRepository get authRepository => _authRepository;
   AuthStatus get authStatus => _authStatus;
   AuthUser? get currentUser => _currentUser;
+  bool get isOfflineRestoredSession => _isOfflineRestoredSession;
   bool get isAuthenticated =>
       _authStatus == AuthStatus.authenticated && _currentUser != null;
   bool get isRestoringSession => _authStatus == AuthStatus.restoring;
@@ -148,10 +214,47 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void _applyAuthUser(AuthUser user) {
+  Future<void> _cacheAuthenticatedUser(AuthUser user) async {
+    // Persists ONLY non-sensitive user metadata; Sanctum tokens remain strictly
+    // in secure TokenStorage.
+    await _db.saveCachedEntity(
+      entityType: _authUserEntityType,
+      entityId: _authUserEntityId,
+      payload: user.toJson(),
+    );
+  }
+
+  Future<AuthUser?> _readCachedAuthenticatedUser() async {
+    final cached = await _db.readCachedEntity(
+      entityType: _authUserEntityType,
+      entityId: _authUserEntityId,
+    );
+    if (cached == null) return null;
+    try {
+      final user = AuthUser.fromJson(cached.payload);
+      return user.userId > 0 ? user : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _clearCachedAuthenticatedUser() async {
+    await _db.deleteCachedEntity(
+      entityType: _authUserEntityType,
+      entityId: _authUserEntityId,
+    );
+  }
+
+  bool _isServerIntId(String raw) {
+    final parsed = int.tryParse(raw.trim());
+    return parsed != null && parsed > 0;
+  }
+
+  void _applyAuthUser(AuthUser user, {bool offlineMode = false}) {
     _currentUser = user;
     _activeRole = user.role;
     _authStatus = AuthStatus.authenticated;
+    _isOfflineRestoredSession = offlineMode;
     _authErrorMessage = null;
     _sessionExpired = false;
     userFullName = user.fullName;
@@ -159,7 +262,27 @@ class AppState extends ChangeNotifier {
     userPhone = user.hasPhone ? user.phone! : 'غير مضاف بعد';
     userRole = user.role.labelAr;
     _clearDomainCollections();
-    unawaited(syncFromServer());
+    syncEngine.startAutoSyncMonitor();
+    if (!offlineMode) {
+      unawaited(_cacheAuthenticatedUser(user));
+      final wasAuthPaused = syncEngine.status.authPaused;
+      syncEngine.clearAuthPaused();
+      unawaited(_postAuthSync(wasAuthPaused: wasAuthPaused));
+    }
+  }
+
+  Future<void> _postAuthSync({required bool wasAuthPaused}) async {
+    final summary = await _db.getSyncQueueSummary();
+    if (wasAuthPaused || summary.pending + summary.failed > 0) {
+      await syncPendingNow(ignoreBackoff: true);
+    }
+    await syncFromServer();
+  }
+
+  @override
+  void dispose() {
+    syncEngine.stopAutoSyncMonitor();
+    super.dispose();
   }
 
   void _clearDomainCollections() {
@@ -190,18 +313,81 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await loadReferenceData();
       if (user.isFarmer) {
         await _syncFarmerData();
       } else if (user.isAdmin) {
         await _syncAdminData();
       }
+      pendingSyncCount = await _db.countPendingSyncItems();
       final now = TimeOfDay.now();
       final hour = now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod;
       final min = now.minute.toString().padLeft(2, '0');
-      final period = now.period == DayPeriod.am ? 'ص' : 'م';
-      _lastSyncText = 'اليوم، $hour:$min $period';
+      final period = now.period == DayPeriod.am ? (isArabic ? 'ص' : 'AM') : (isArabic ? 'م' : 'PM');
+      _lastSyncText = isArabic ? 'اليوم، $hour:$min $period' : 'Today, $hour:$min $period';
     } finally {
       isSyncingData = false;
+      notifyListeners();
+    }
+  }
+
+  /// Restores persisted language (`ar`/`en`) and theme preferences across sessions.
+  Future<void> loadSavedPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedLang = prefs.getString(_prefLanguageKey);
+      if (savedLang == 'ar' || savedLang == 'en') {
+        _languageCode = savedLang!;
+      }
+      final savedTheme = prefs.getString(_prefThemeKey);
+      if (savedTheme == 'dark') {
+        _themeMode = ThemeMode.dark;
+      } else if (savedTheme == 'system') {
+        _themeMode = ThemeMode.system;
+      } else if (savedTheme == 'light') {
+        _themeMode = ThemeMode.light;
+      }
+      notifyListeners();
+    } catch (_) {
+      // Ignore in test environments where platform preferences channel is unavailable.
+    }
+  }
+
+  /// Loads bilingual reference data using SQLite offline cache first, then
+  /// refreshes safely from Laravel `GET /api/v1/reference-data`.
+  Future<void> loadReferenceData({bool forceRefresh = false}) async {
+    if (isLoadingReferenceData && !forceRefresh) return;
+    isLoadingReferenceData = true;
+    referenceDataError = null;
+    notifyListeners();
+
+    try {
+      if (referenceCatalog.isEmpty) {
+        final cached = await _db.readReferenceCache(
+          _referenceCacheKey,
+        );
+        if (cached != null) {
+          referenceCatalog = ReferenceCatalog.fromJson(cached);
+          notifyListeners();
+        }
+      }
+
+      final fresh = await _domainApi.fetchReferenceData();
+      if (!fresh.isEmpty) {
+        referenceCatalog = fresh;
+        await _db.saveReferenceCache(
+          _referenceCacheKey,
+          fresh.toJson(),
+        );
+      }
+    } catch (e) {
+      if (referenceCatalog.isEmpty) {
+        referenceDataError = isArabic
+            ? 'تعذر تحميل القوائم المرجعية من الخادم.'
+            : 'Failed to load reference lists from server.';
+      }
+    } finally {
+      isLoadingReferenceData = false;
       notifyListeners();
     }
   }
@@ -213,7 +399,10 @@ class AppState extends ChangeNotifier {
         ..clear()
         ..addAll(fetchedFarms);
       if (selectedFarmIndex >= farms.length) selectedFarmIndex = 0;
-    } catch (_) {}
+      await _cacheFarmsSnapshot(fetchedFarms);
+    } catch (_) {
+      await _hydrateFarmsFromCacheIfEmpty();
+    }
 
     final fetchedSensors = <SensorItemModel>[];
     final fetchedRecs = <RecommendationModel>[];
@@ -252,6 +441,367 @@ class AppState extends ChangeNotifier {
         ..clear()
         ..addAll(fetchedDiagnoses);
     } catch (_) {}
+
+    await refreshIoTData();
+    await syncEngine.refreshQueueMetrics();
+  }
+
+  Future<void> _cacheFarmsSnapshot(List<FarmModel> farmList) async {
+    await _db.saveCachedEntity(
+      entityType: 'farmer_farms',
+      entityId: 'owned',
+      payload: {
+        'items': farmList
+            .map(
+              (f) => {
+                'id': f.id,
+                'name': f.name,
+                'location': f.location,
+                'regionSubtitle': f.regionSubtitle,
+                'cropType': f.cropType,
+                'areaHectares': f.areaHectares,
+                'connectedSensors': f.connectedSensors,
+                'featureBadge': f.featureBadge,
+                'bannerAsset': f.bannerAsset,
+                'governorateId': f.governorateId,
+                'districtId': f.districtId,
+                'fields': f.fields
+                    .map(
+                      (fld) => {
+                        'id': fld.id,
+                        'farmId': fld.farmId,
+                        'name': fld.name,
+                        'areaValue': fld.areaValue,
+                        'areaUnit': fld.areaUnit,
+                        'cropType': fld.cropType,
+                        'cropId': fld.cropId,
+                        'varietyId': fld.varietyId,
+                        'notes': fld.notes,
+                      },
+                    )
+                    .toList(),
+              },
+            )
+            .toList(),
+      },
+    );
+  }
+
+  Future<void> _hydrateFarmsFromCacheIfEmpty() async {
+    if (farms.isNotEmpty) return;
+    final cached = await _db.readCachedEntity(
+      entityType: 'farmer_farms',
+      entityId: 'owned',
+    );
+    if (cached == null) return;
+    final rawItems = cached.payload['items'];
+    if (rawItems is! List) return;
+    final restored = <FarmModel>[];
+    for (final entry in rawItems.whereType<Map>()) {
+      final m = Map<String, dynamic>.from(entry);
+      final rawFields = m['fields'];
+      final fieldList = rawFields is List
+          ? rawFields.whereType<Map>().map((fm) {
+              final fMap = Map<String, dynamic>.from(fm);
+              return FieldModel(
+                id: (fMap['id'] ?? '').toString(),
+                farmId: (fMap['farmId'] ?? '').toString(),
+                name: (fMap['name'] ?? '').toString(),
+                areaValue: (fMap['areaValue'] as num?)?.toDouble(),
+                areaUnit: (fMap['areaUnit'] ?? 'hectare').toString(),
+                cropType: (fMap['cropType'] ?? '').toString(),
+                cropId: (fMap['cropId'] as num?)?.toInt(),
+                varietyId: (fMap['varietyId'] as num?)?.toInt(),
+                notes: (fMap['notes'] ?? '').toString(),
+              );
+            }).toList()
+          : <FieldModel>[];
+      restored.add(
+        FarmModel(
+          id: (m['id'] ?? '').toString(),
+          name: (m['name'] ?? '').toString(),
+          location: (m['location'] ?? '').toString(),
+          regionSubtitle: (m['regionSubtitle'] ?? '').toString(),
+          cropType: (m['cropType'] ?? '').toString(),
+          areaHectares: (m['areaHectares'] as num?)?.toDouble() ?? 0,
+          connectedSensors: (m['connectedSensors'] as num?)?.toInt() ?? 0,
+          featureBadge: (m['featureBadge'] ?? '').toString(),
+          bannerAsset: (m['bannerAsset'] ?? 'lib/assets/images/farm_1.png')
+              .toString(),
+          governorateId: (m['governorateId'] as num?)?.toInt(),
+          districtId: (m['districtId'] as num?)?.toInt(),
+          fields: fieldList,
+        ),
+      );
+    }
+    if (restored.isNotEmpty) {
+      farms
+        ..clear()
+        ..addAll(restored);
+      notifyListeners();
+    }
+  }
+
+  Future<void> _hydrateIoTFromCache() async {
+    var anyCached = false;
+    DateTime? latestTs;
+
+    final cachedTypes = await _db.readCachedEntity(
+      entityType: 'iot_sensor_types',
+      entityId: 'all',
+    );
+    if (cachedTypes != null && cachedTypes.payload['items'] is List) {
+      iotSensorTypes = (cachedTypes.payload['items'] as List)
+          .whereType<Map>()
+          .map((e) => SensorTypeModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
+      anyCached = true;
+      latestTs = DateTime.tryParse(cachedTypes.updatedAtUtc) ?? latestTs;
+    }
+
+    final cachedDevices = await _db.readCachedEntity(
+      entityType: 'iot_devices',
+      entityId: 'owned',
+    );
+    if (cachedDevices != null && cachedDevices.payload['items'] is List) {
+      iotDevices = (cachedDevices.payload['items'] as List)
+          .whereType<Map>()
+          .map((e) => Esp32DeviceModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
+      anyCached = true;
+      latestTs = DateTime.tryParse(cachedDevices.updatedAtUtc) ?? latestTs;
+    }
+
+    final cachedSensors = await _db.readCachedEntity(
+      entityType: 'iot_sensors',
+      entityId: 'all',
+    );
+    if (cachedSensors != null && cachedSensors.payload['items'] is List) {
+      iotSensors = (cachedSensors.payload['items'] as List)
+          .whereType<Map>()
+          .map((e) => IoTSensorModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(growable: false);
+      anyCached = true;
+      latestTs = DateTime.tryParse(cachedSensors.updatedAtUtc) ?? latestTs;
+    }
+
+    if (anyCached) {
+      iotDataFromCache = true;
+      iotLastSyncedUtc = latestTs;
+    }
+  }
+
+  /// Hydrates cached farms, reference data, IoT devices/sensors, and pending
+  /// sync queue metrics when the app restarts without internet connectivity.
+  Future<void> hydrateOfflineState() async {
+    await _hydrateFarmsFromCacheIfEmpty();
+    await loadReferenceData();
+    await _hydrateIoTFromCache();
+    await syncEngine.refreshQueueMetrics();
+    pendingSyncCount = syncStatus.totalUnsynced;
+    notifyListeners();
+  }
+
+  /// Queues a supported offline mutation into SQLite `sync_queue` with a unique
+  /// immutable UUIDv4 `client_event_id`.
+  Future<SyncQueueItem> queueOfflineMutation({
+    required String entityType,
+    required String operation,
+    required Map<String, dynamic> payload,
+    String? clientEventId,
+  }) async {
+    final item = await syncEngine.enqueueOfflineOperation(
+      entityType: entityType,
+      operation: operation,
+      payload: payload,
+      clientEventId: clientEventId,
+    );
+    pendingSyncCount = syncStatus.totalUnsynced;
+    return item;
+  }
+
+  Future<SyncRunResult> syncPendingNow({bool ignoreBackoff = true}) async {
+    final result = await syncEngine.synchronizeNow(
+      ignoreBackoff: ignoreBackoff,
+    );
+    pendingSyncCount = syncStatus.totalUnsynced;
+    if (result.backendReachable && !result.authPaused) {
+      _isOfflineRestoredSession = false;
+      _lastSyncText = isArabic ? 'الآن (محدّث)' : 'Just now (Updated)';
+    }
+    notifyListeners();
+    return result;
+  }
+
+  /// Loads real sensor types, ESP32 devices, and field sensors from Laravel
+  /// (falling back to SQLite `cached_entities` only when backend is unreachable).
+  Future<void> refreshIoTData() async {
+    isLoadingIoT = true;
+    iotErrorMessage = null;
+    notifyListeners();
+
+    var anyFromCache = false;
+    DateTime? latestCacheTs;
+    String? firstErr;
+
+    try {
+      final typesRes = await iotRepository.fetchSensorTypes();
+      iotSensorTypes = typesRes.data;
+      if (typesRes.isFromCache) anyFromCache = true;
+      latestCacheTs = typesRes.cachedAtUtc ?? latestCacheTs;
+    } on ApiException catch (e) {
+      firstErr ??= e.localizedMessage(isArabic);
+    } catch (_) {
+      firstErr ??= isArabic
+          ? 'تعذر تحميل أنواع الحساسات.'
+          : 'Failed to load sensor types.';
+    }
+
+    if (_currentUser != null) {
+      try {
+        final devRes = await iotRepository.fetchDevices();
+        iotDevices = devRes.data;
+        if (devRes.isFromCache) anyFromCache = true;
+        latestCacheTs = devRes.cachedAtUtc ?? latestCacheTs;
+      } on ApiException catch (e) {
+        firstErr ??= e.localizedMessage(isArabic);
+      } catch (_) {
+        firstErr ??= isArabic
+            ? 'تعذر تحميل وحدات ESP32.'
+            : 'Failed to load ESP32 devices.';
+      }
+
+      try {
+        final sensRes = await iotRepository.fetchSensors();
+        iotSensors = sensRes.data;
+        if (sensRes.isFromCache) anyFromCache = true;
+        latestCacheTs = sensRes.cachedAtUtc ?? latestCacheTs;
+      } on ApiException catch (e) {
+        firstErr ??= e.localizedMessage(isArabic);
+      } catch (_) {
+        firstErr ??= isArabic
+            ? 'تعذر تحميل الحساسات من الخادم.'
+            : 'Failed to load sensors from server.';
+      }
+    }
+
+    iotDataFromCache = anyFromCache;
+    iotLastSyncedUtc = latestCacheTs;
+    iotErrorMessage =
+        (iotSensors.isEmpty && iotDevices.isEmpty) ? firstErr : null;
+    isLoadingIoT = false;
+    notifyListeners();
+  }
+
+  Future<Esp32DeviceModel> registerEsp32Device({
+    required String deviceCode,
+    String? deviceName,
+    String? firmwareVersion,
+  }) async {
+    final created = await iotRepository.registerDevice(
+      deviceCode: deviceCode,
+      deviceName: deviceName,
+      firmwareVersion: firmwareVersion,
+    );
+    iotDevices = [...iotDevices, created];
+    notifyListeners();
+    return created;
+  }
+
+  /// Online-only: registering a hardware sensor requires live server validation
+  /// of unique hardware `serial_number`, `device_id` ownership, `field_id`
+  /// ownership, and server-assigned `sensor_id`.
+  Future<IoTSensorModel> registerFieldSensor({
+    required int fieldId,
+    required int deviceId,
+    required String serialNumber,
+    required String sensorType,
+    required String unitOfMeasure,
+    String? description,
+    String status = 'active',
+  }) async {
+    final created = await iotRepository.registerSensor(
+      fieldId: fieldId,
+      deviceId: deviceId,
+      serialNumber: serialNumber,
+      sensorType: sensorType,
+      unitOfMeasure: unitOfMeasure,
+      description: description,
+      status: status,
+    );
+    iotSensors = [...iotSensors, created];
+    notifyListeners();
+    return created;
+  }
+
+  /// Updates an existing server-backed sensor (`PATCH /sensors/{id}`).
+  /// Safely queues `sensor:update` offline on network failure because PATCH by
+  /// numeric server ID is idempotent.
+  Future<IoTSensorModel> updateFieldSensor({
+    required int sensorId,
+    int? fieldId,
+    int? deviceId,
+    String? description,
+    String? status,
+  }) async {
+    try {
+      final updated = await iotRepository.updateSensor(
+        sensorId: sensorId,
+        fieldId: fieldId,
+        deviceId: deviceId,
+        description: description,
+        status: status,
+      );
+      iotSensors = iotSensors
+          .map((s) => s.id == updated.id ? updated : s)
+          .toList(growable: false);
+      notifyListeners();
+      return updated;
+    } on ApiException catch (e) {
+      if (e.statusCode != null || _currentUser == null || sensorId <= 0) {
+        rethrow;
+      }
+      await queueOfflineMutation(
+        entityType: 'sensor',
+        operation: 'update',
+        payload: {
+          'sensor_id': sensorId,
+          if (fieldId != null) 'field_id': fieldId,
+          if (deviceId != null) 'device_id': deviceId,
+          if (description != null) 'description': description.trim(),
+          if (status != null) 'status': status,
+        },
+      );
+      final idx = iotSensors.indexWhere((s) => s.id == sensorId);
+      final existing = idx != -1 ? iotSensors[idx] : null;
+      final optimistic = IoTSensorModel(
+        id: sensorId,
+        fieldId: fieldId ?? existing?.fieldId ?? 0,
+        fieldName: existing?.fieldName ?? '',
+        farmId: existing?.farmId,
+        farmName: existing?.farmName ?? '',
+        deviceId: deviceId ?? existing?.deviceId ?? 0,
+        deviceCode: existing?.deviceCode ?? '',
+        deviceName: existing?.deviceName ?? '',
+        serialNumber: existing?.serialNumber ?? '',
+        sensorType: existing?.sensorType ?? '',
+        description: description?.trim() ?? existing?.description ?? '',
+        unitOfMeasure: existing?.unitOfMeasure ?? '',
+        status: status ?? existing?.status ?? 'active',
+        effectiveConnectionState:
+            existing?.effectiveConnectionState ?? 'not_connected',
+        lastSeenAt: existing?.lastSeenAt,
+        installationDate: existing?.installationDate,
+        latestReading: existing?.latestReading,
+      );
+      if (idx != -1) {
+        iotSensors = iotSensors
+            .map((s) => s.id == sensorId ? optimistic : s)
+            .toList(growable: false);
+      }
+      notifyListeners();
+      return optimistic;
+    }
   }
 
   Future<void> _syncAdminData() async {
@@ -338,21 +888,43 @@ class AppState extends ChangeNotifier {
   }
 
   /// Restores an existing Sanctum session on app startup.
+  ///
+  /// - Online valid token -> restores verified [AuthUser] and starts auto-sync.
+  /// - Network error (`result.networkError == true`, NOT `tokenExpired`) with
+  ///   cached [AuthUser] metadata + preserved token -> enters offline mode,
+  ///   hydrates cached farms/reference/IoT/sync queue, and starts auto-sync.
+  /// - Expired/revoked token (`401`/`403`) -> clears token & cached user while
+  ///   preserving pending `sync_queue` rows safely until re-authentication.
   Future<SessionRestoreResult> restoreSession() async {
     _authStatus = AuthStatus.restoring;
     notifyListeners();
 
     final result = await _authRepository.restoreSession();
     if (result.user != null) {
-      _applyAuthUser(result.user!);
-    } else {
-      _currentUser = null;
-      _authStatus = AuthStatus.unauthenticated;
-      if (result.tokenExpired) {
-        _sessionExpired = true;
-        _authErrorMessage =
-            'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.';
+      _applyAuthUser(result.user!, offlineMode: false);
+      notifyListeners();
+      return result;
+    }
+
+    if (result.networkError && !result.tokenExpired) {
+      final cachedUser = await _readCachedAuthenticatedUser();
+      if (cachedUser != null && cachedUser.isActive) {
+        _applyAuthUser(cachedUser, offlineMode: true);
+        await hydrateOfflineState();
+        notifyListeners();
+        return SessionRestoreResult(user: cachedUser, networkError: true);
       }
+    }
+
+    syncEngine.stopAutoSyncMonitor();
+    _isOfflineRestoredSession = false;
+    _currentUser = null;
+    _authStatus = AuthStatus.unauthenticated;
+    if (result.tokenExpired) {
+      await _clearCachedAuthenticatedUser();
+      _sessionExpired = true;
+      _authErrorMessage =
+          'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.';
     }
     notifyListeners();
     return result;
@@ -424,15 +996,20 @@ class AppState extends ChangeNotifier {
     try {
       await _authRepository.logout();
     } finally {
+      await _clearCachedAuthenticatedUser();
       _isAuthLoading = false;
-      signOutSession();
+      signOutSession(clearCachedUser: false);
     }
   }
 
   /// Called automatically by [ApiClient] when a `401 Unauthorized` occurs on an
-  /// authenticated request.
+  /// authenticated request. Clears token & cached user metadata while keeping
+  /// pending `sync_queue` items intact for resumption after re-authentication.
   Future<void> handleSessionExpired() async {
+    syncEngine.stopAutoSyncMonitor();
     await _authRepository.clearLocalSession();
+    await _clearCachedAuthenticatedUser();
+    _isOfflineRestoredSession = false;
     _currentUser = null;
     _authStatus = AuthStatus.unauthenticated;
     _sessionExpired = true;
@@ -486,12 +1063,17 @@ class AppState extends ChangeNotifier {
   }
 
   /// Signs out the current user locally and resets session state.
-  void signOutSession() {
+  void signOutSession({bool clearCachedUser = true}) {
+    syncEngine.stopAutoSyncMonitor();
+    _isOfflineRestoredSession = false;
     _currentUser = null;
     _authStatus = AuthStatus.unauthenticated;
     _authErrorMessage = null;
     _sessionExpired = false;
     _resetProfileFields();
+    if (clearCachedUser) {
+      unawaited(_clearCachedAuthenticatedUser());
+    }
     notifyListeners();
   }
 
@@ -499,21 +1081,41 @@ class AppState extends ChangeNotifier {
     if (_themeMode != mode) {
       _themeMode = mode;
       notifyListeners();
+      unawaited(_persistThemeMode(mode));
     }
   }
 
   void toggleThemeMode() {
-    _themeMode = _themeMode == ThemeMode.dark
-        ? ThemeMode.light
-        : ThemeMode.dark;
-    notifyListeners();
+    setThemeMode(
+      _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
+    );
   }
 
   void setLanguageCode(String code) {
-    if (_languageCode != code) {
+    if (_languageCode != code && (code == 'ar' || code == 'en')) {
       _languageCode = code;
       notifyListeners();
+      unawaited(_persistLanguageCode(code));
     }
+  }
+
+  Future<void> _persistLanguageCode(String code) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefLanguageKey, code);
+    } catch (_) {}
+  }
+
+  Future<void> _persistThemeMode(ThemeMode mode) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = switch (mode) {
+        ThemeMode.dark => 'dark',
+        ThemeMode.system => 'system',
+        ThemeMode.light => 'light',
+      };
+      await prefs.setString(_prefThemeKey, encoded);
+    } catch (_) {}
   }
 
   void setAgriculturalNotifications(bool enabled) {
@@ -523,10 +1125,11 @@ class AppState extends ChangeNotifier {
 
   void triggerManualSync() {
     if (_currentUser != null) {
-      unawaited(syncFromServer());
+      unawaited(syncPendingNow(ignoreBackoff: true));
       return;
     }
-    _lastSyncText = 'الآن (محدّث)';
+    unawaited(syncEngine.checkConnectivityAndReachability());
+    _lastSyncText = isArabic ? 'الآن (محدّث)' : 'Just now (Updated)';
     notifyListeners();
   }
 
@@ -554,18 +1157,91 @@ class AppState extends ChangeNotifier {
         'marketplace' ||
         'product' ||
         'reservation_order' => requestType,
+        'sensors' => 'sensor',
         _ => 'other',
       };
-      unawaited(
-        _domainApi
-            .submitSupportTicket(
-              issueType: mappedType,
-              issueDetails: '$title: $description ($contactMethod: $contactValue)',
-            )
-            .catchError((_) {}),
-      );
+      final details = '$title: $description ($contactMethod: $contactValue)';
+      unawaited(() async {
+        try {
+          await _domainApi.submitSupportTicket(
+            issueType: mappedType,
+            issueDetails: details,
+          );
+        } on ApiException catch (e) {
+          if (e.statusCode == null) {
+            await queueOfflineMutation(
+              entityType: 'support_ticket',
+              operation: 'create',
+              payload: {
+                'issue_type': mappedType,
+                'issue_details': details,
+              },
+            );
+          }
+        } catch (_) {}
+      }());
     }
     notifyListeners();
+  }
+
+  /// Submits a plant disease diagnosis with an immutable UUIDv4
+  /// `client_event_id` (matching Laravel `POST /api/v1/diagnoses` idempotency
+  /// and `409` payload-conflict detection). On network failure, queues
+  /// `diagnosis:create` into `sync_queue` with the exact same `client_event_id`.
+  Future<({bool queuedOffline, String clientEventId, Map<String, dynamic>? data})>
+  submitDiagnosisOfflineSafe({
+    required int farmId,
+    int? diseaseId,
+    required double confidenceScore,
+    String? predictedLabel,
+    String? modelVersion,
+    DateTime? detectedAtUtc,
+    String? clientEventId,
+  }) async {
+    if (farmId <= 0) {
+      throw const ApiException(
+        type: ApiErrorType.validation,
+        userMessageAr: 'يجب اختيار مزرعة متزامنة قبل حفظ التشخيص.',
+        serverMessage: 'A synced numeric farm_id is required.',
+        statusCode: 422,
+      );
+    }
+
+    final eventId =
+        (clientEventId != null && clientEventId.trim().isNotEmpty)
+            ? clientEventId.trim()
+            : AppDatabase.generateClientEventId();
+    final detectedIso = (detectedAtUtc ?? DateTime.now()).toUtc().toIso8601String();
+    final payload = <String, dynamic>{
+      'farm_id': farmId,
+      if (diseaseId != null) 'disease_id': diseaseId,
+      'confidence_score': confidenceScore,
+      if (predictedLabel != null && predictedLabel.trim().isNotEmpty)
+        'predicted_label': predictedLabel.trim(),
+      if (modelVersion != null && modelVersion.trim().isNotEmpty)
+        'model_version': modelVersion.trim(),
+      'detected_at': detectedIso,
+      'client_event_id': eventId,
+    };
+
+    try {
+      final res = await _apiClient.post('/diagnoses', data: payload);
+      final rawData = res['data'];
+      return (
+        queuedOffline: false,
+        clientEventId: eventId,
+        data: rawData is Map ? Map<String, dynamic>.from(rawData) : null,
+      );
+    } on ApiException catch (e) {
+      if (e.statusCode != null || _currentUser == null) rethrow;
+      await queueOfflineMutation(
+        entityType: 'diagnosis',
+        operation: 'create',
+        payload: payload,
+        clientEventId: eventId,
+      );
+      return (queuedOffline: true, clientEventId: eventId, data: null);
+    }
   }
 
   void setDiagnosisCapturedImage({
@@ -730,46 +1406,87 @@ class AppState extends ChangeNotifier {
   Future<void> addFarm({
     required String name,
     required String location,
+    int? governorateId,
+    int? districtId,
     String address = '',
     double areaHectares = 0.0,
     String cropType = 'لم تُحدد حقول بعد',
     String notes = '',
     String? imagePath,
   }) async {
+    final govRef = referenceCatalog.findGovernorateById(governorateId);
+    final distRef = referenceCatalog.findDistrictById(districtId);
     final parts = location.split('-').map((e) => e.trim()).toList();
-    final gov = parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : 'صنعاء';
-    final dist = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : gov;
+    final gov = govRef?.nameAr ??
+        (parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : '');
+    final dist = distRef?.nameAr ??
+        (parts.length > 1 && parts[1].isNotEmpty ? parts[1] : gov);
+    final resolvedLocation = (gov.isNotEmpty && dist.isNotEmpty)
+        ? '$gov - $dist'
+        : location;
 
     if (_currentUser != null) {
-      final created = await _domainApi.createFarm(
-        farmName: name,
-        governorate: gov,
-        district: dist,
-        address: address,
-        imagePath: imagePath,
-      );
-      farms.insert(0, created);
-      notifyListeners();
-      return;
+      try {
+        final created = await _domainApi.createFarm(
+          farmName: name,
+          governorate: gov,
+          district: dist,
+          governorateId: governorateId,
+          districtId: districtId,
+          address: address,
+          imagePath: imagePath,
+        );
+        farms.insert(0, created);
+        await _cacheFarmsSnapshot(farms);
+        notifyListeners();
+        return;
+      } on ApiException catch (e) {
+        if (e.statusCode != null) rethrow;
+        // Multipart image uploads cannot be queued as JSON offline; require live upload.
+        if (imagePath != null && imagePath.trim().isNotEmpty) rethrow;
+        await queueOfflineMutation(
+          entityType: 'farm',
+          operation: 'create',
+          payload: {
+            'farm_name': name.trim(),
+            'governorate': gov,
+            'district': dist,
+            if (governorateId != null) 'governorate_id': governorateId,
+            if (districtId != null) 'district_id': districtId,
+            if (address.trim().isNotEmpty) 'address': address.trim(),
+          },
+        );
+      }
     }
 
     farms.insert(
       0,
       FarmModel(
-        id: 'farm_${DateTime.now().millisecondsSinceEpoch}',
+        id: _currentUser != null
+            ? 'local_farm_${DateTime.now().millisecondsSinceEpoch}'
+            : 'farm_${DateTime.now().millisecondsSinceEpoch}',
         name: name,
-        location: location,
-        regionSubtitle: address.isNotEmpty ? address : location,
+        location: resolvedLocation,
+        regionSubtitle: address.isNotEmpty ? address : resolvedLocation,
         areaHectares: areaHectares,
         cropType: cropType,
         featureBadge: 'مزرعة موثقة',
         connectedSensors: 0,
         bannerAsset: 'lib/assets/images/farm_banner_1.png',
+        governorateId: governorateId,
+        districtId: districtId,
+        governorateName: gov,
+        districtName: dist,
+        governorateRef: govRef,
+        districtRef: distRef,
         imageUrl: imagePath,
         notes: notes,
         registeredSensors: const [],
       ),
     );
+    if (_currentUser != null) {
+      await _cacheFarmsSnapshot(farms);
+    }
     notifyListeners();
   }
 
@@ -777,6 +1494,8 @@ class AppState extends ChangeNotifier {
     String id, {
     required String name,
     required String location,
+    int? governorateId,
+    int? districtId,
     String address = '',
     double areaHectares = 0.0,
     String cropType = '',
@@ -784,35 +1503,78 @@ class AppState extends ChangeNotifier {
     String? imagePath,
     bool removeImage = false,
   }) async {
+    final govRef = referenceCatalog.findGovernorateById(governorateId);
+    final distRef = referenceCatalog.findDistrictById(districtId);
+    final parts = location.split('-').map((e) => e.trim()).toList();
+    final gov = govRef?.nameAr ??
+        (parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : '');
+    final dist = distRef?.nameAr ??
+        (parts.length > 1 && parts[1].isNotEmpty ? parts[1] : gov);
+    final resolvedLocation = (gov.isNotEmpty && dist.isNotEmpty)
+        ? '$gov - $dist'
+        : location;
+
+    if (_currentUser != null) {
+      try {
+        final refreshed = await _domainApi.updateFarm(
+          farmId: id,
+          farmName: name,
+          governorate: gov,
+          district: dist,
+          governorateId: governorateId,
+          districtId: districtId,
+          address: address,
+          imagePath: imagePath,
+          removeImage: removeImage,
+        );
+        final i = farms.indexWhere((f) => f.id == id);
+        if (i != -1) {
+          farms[i] = refreshed;
+          await _cacheFarmsSnapshot(farms);
+          notifyListeners();
+        }
+        return;
+      } on ApiException catch (e) {
+        final hasImageMutation =
+            (imagePath != null && imagePath.trim().isNotEmpty) || removeImage;
+        if (e.statusCode != null || !_isServerIntId(id) || hasImageMutation) {
+          rethrow;
+        }
+        await queueOfflineMutation(
+          entityType: 'farm',
+          operation: 'update',
+          payload: {
+            'farm_id': int.parse(id.trim()),
+            'farm_name': name.trim(),
+            if (governorateId != null) 'governorate_id': governorateId,
+            if (districtId != null) 'district_id': districtId,
+            if (gov.trim().isNotEmpty) 'governorate': gov.trim(),
+            if (dist.trim().isNotEmpty) 'district': dist.trim(),
+            'address': address.trim().isEmpty ? null : address.trim(),
+          },
+        );
+      }
+    }
+
     final idx = farms.indexWhere((f) => f.id == id);
     if (idx != -1) {
       farms[idx]
         ..name = name
-        ..location = location
-        ..regionSubtitle = address.isNotEmpty ? address : location;
+        ..location = resolvedLocation
+        ..regionSubtitle = address.isNotEmpty ? address : resolvedLocation
+        ..governorateId = governorateId ?? farms[idx].governorateId
+        ..districtId = districtId ?? farms[idx].districtId
+        ..governorateName = gov.isNotEmpty ? gov : farms[idx].governorateName
+        ..districtName = dist.isNotEmpty ? dist : farms[idx].districtName
+        ..governorateRef = govRef ?? farms[idx].governorateRef
+        ..districtRef = distRef ?? farms[idx].districtRef;
       if (removeImage) {
         farms[idx].imageUrl = null;
       }
-      notifyListeners();
-    }
-    if (_currentUser != null) {
-      final parts = location.split('-').map((e) => e.trim()).toList();
-      final gov = parts.isNotEmpty && parts.first.isNotEmpty ? parts.first : 'صنعاء';
-      final dist = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : gov;
-      final refreshed = await _domainApi.updateFarm(
-        farmId: id,
-        farmName: name,
-        governorate: gov,
-        district: dist,
-        address: address,
-        imagePath: imagePath,
-        removeImage: removeImage,
-      );
-      final i = farms.indexWhere((f) => f.id == id);
-      if (i != -1) {
-        farms[i] = refreshed;
-        notifyListeners();
+      if (_currentUser != null) {
+        await _cacheFarmsSnapshot(farms);
       }
+      notifyListeners();
     }
   }
 
@@ -821,19 +1583,66 @@ class AppState extends ChangeNotifier {
     required String fieldName,
     double? areaValue,
     String areaUnit = 'hectare',
+    int? cropId,
+    int? varietyId,
     String? cropType,
     String? notes,
   }) async {
+    final cropRef = referenceCatalog.findCropById(cropId);
+    final varietyRef = referenceCatalog.findVarietyById(varietyId);
+    final resolvedCropType = (cropType != null && cropType.trim().isNotEmpty)
+        ? cropType.trim()
+        : (varietyRef?.nameAr ?? cropRef?.nameAr ?? '');
+
     final FieldModel created;
     if (_currentUser != null) {
-      created = await _domainApi.createField(
-        farmId: farmId,
-        fieldName: fieldName,
-        areaValue: areaValue,
-        areaUnit: areaUnit,
-        cropType: cropType,
-        notes: notes,
-      );
+      FieldModel? remoteCreated;
+      try {
+        remoteCreated = await _domainApi.createField(
+          farmId: farmId,
+          fieldName: fieldName,
+          areaValue: areaValue,
+          areaUnit: areaUnit,
+          cropId: cropId,
+          varietyId: varietyId,
+          cropType: resolvedCropType,
+          notes: notes,
+        );
+      } on ApiException catch (e) {
+        // Guardrail: never queue field:create against an unsynced local temp farm ID.
+        if (e.statusCode != null || !_isServerIntId(farmId)) rethrow;
+        await queueOfflineMutation(
+          entityType: 'field',
+          operation: 'create',
+          payload: {
+            'farm_id': int.parse(farmId.trim()),
+            'field_name': fieldName.trim(),
+            if (areaValue != null && areaValue > 0) ...{
+              'area_value': areaValue,
+              'area_unit': areaUnit,
+            },
+            if (cropId != null) 'crop_id': cropId,
+            if (varietyId != null) 'variety_id': varietyId,
+            if (resolvedCropType.isNotEmpty) 'crop_type': resolvedCropType,
+            if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+          },
+        );
+      }
+      created =
+          remoteCreated ??
+          FieldModel(
+            id: 'local_fld_${DateTime.now().millisecondsSinceEpoch}',
+            farmId: farmId,
+            name: fieldName.trim(),
+            areaValue: (areaValue != null && areaValue > 0) ? areaValue : null,
+            areaUnit: areaUnit,
+            cropType: resolvedCropType,
+            cropId: cropId,
+            varietyId: varietyId,
+            cropRef: cropRef,
+            varietyRef: varietyRef,
+            notes: notes?.trim() ?? '',
+          );
     } else {
       created = FieldModel(
         id: 'fld_${DateTime.now().millisecondsSinceEpoch}',
@@ -841,7 +1650,11 @@ class AppState extends ChangeNotifier {
         name: fieldName.trim(),
         areaValue: (areaValue != null && areaValue > 0) ? areaValue : null,
         areaUnit: areaUnit,
-        cropType: cropType?.trim() ?? '',
+        cropType: resolvedCropType,
+        cropId: cropId,
+        varietyId: varietyId,
+        cropRef: cropRef,
+        varietyRef: varietyRef,
         notes: notes?.trim() ?? '',
       );
     }
@@ -850,6 +1663,15 @@ class AppState extends ChangeNotifier {
     if (idx != -1) {
       farms[idx].fields.add(created);
       farms[idx].recalculateAreaFromFields();
+      final fieldCrops = farms[idx]
+          .fields
+          .map((f) => f.localizedCropLabel(isArabic, catalog: referenceCatalog))
+          .where((c) => c.trim().isNotEmpty)
+          .toSet()
+          .join('، ');
+      if (fieldCrops.isNotEmpty) {
+        farms[idx].cropType = fieldCrops;
+      }
       final fieldNotes = farms[idx]
           .fields
           .map((f) => f.notes.trim())
@@ -857,6 +1679,9 @@ class AppState extends ChangeNotifier {
           .toList();
       if (fieldNotes.isNotEmpty) {
         farms[idx].notes = fieldNotes.join(' • ');
+      }
+      if (_currentUser != null) {
+        await _cacheFarmsSnapshot(farms);
       }
       notifyListeners();
     }
@@ -869,19 +1694,72 @@ class AppState extends ChangeNotifier {
     required String fieldName,
     double? areaValue,
     String areaUnit = 'hectare',
+    int? cropId,
+    int? varietyId,
     String? cropType,
     String? notes,
   }) async {
+    final cropRef = referenceCatalog.findCropById(cropId);
+    final varietyRef = referenceCatalog.findVarietyById(varietyId);
+    final resolvedCropType = (cropType != null && cropType.trim().isNotEmpty)
+        ? cropType.trim()
+        : (varietyRef?.nameAr ?? cropRef?.nameAr ?? '');
+
     final FieldModel updated;
     if (_currentUser != null) {
-      updated = await _domainApi.updateField(
-        fieldId: fieldId,
-        fieldName: fieldName,
-        areaValue: areaValue,
-        areaUnit: areaUnit,
-        cropType: cropType,
-        notes: notes,
-      );
+      FieldModel? remoteUpdated;
+      try {
+        remoteUpdated = await _domainApi.updateField(
+          fieldId: fieldId,
+          fieldName: fieldName,
+          areaValue: areaValue,
+          areaUnit: areaUnit,
+          cropId: cropId,
+          varietyId: varietyId,
+          cropType: resolvedCropType,
+          notes: notes,
+        );
+      } on ApiException catch (e) {
+        if (e.statusCode != null || !_isServerIntId(fieldId)) rethrow;
+        final hasArea = areaValue != null && areaValue > 0;
+        final trimmedNotes = notes?.trim();
+        await queueOfflineMutation(
+          entityType: 'field',
+          operation: 'update',
+          payload: {
+            'field_id': int.parse(fieldId.trim()),
+            'field_name': fieldName.trim(),
+            if (hasArea) ...{
+              'area_value': areaValue,
+              'area_unit': areaUnit,
+            } else ...{
+              'area_value': null,
+              'area_unit': null,
+            },
+            'crop_id': cropId,
+            'variety_id': varietyId,
+            'crop_type': resolvedCropType.isEmpty ? null : resolvedCropType,
+            'notes': (trimmedNotes == null || trimmedNotes.isEmpty)
+                ? null
+                : trimmedNotes,
+          },
+        );
+      }
+      updated =
+          remoteUpdated ??
+          FieldModel(
+            id: fieldId,
+            farmId: farmId,
+            name: fieldName.trim(),
+            areaValue: (areaValue != null && areaValue > 0) ? areaValue : null,
+            areaUnit: areaUnit,
+            cropType: resolvedCropType,
+            cropId: cropId,
+            varietyId: varietyId,
+            cropRef: cropRef,
+            varietyRef: varietyRef,
+            notes: notes?.trim() ?? '',
+          );
     } else {
       updated = FieldModel(
         id: fieldId,
@@ -889,7 +1767,11 @@ class AppState extends ChangeNotifier {
         name: fieldName.trim(),
         areaValue: (areaValue != null && areaValue > 0) ? areaValue : null,
         areaUnit: areaUnit,
-        cropType: cropType?.trim() ?? '',
+        cropType: resolvedCropType,
+        cropId: cropId,
+        varietyId: varietyId,
+        cropRef: cropRef,
+        varietyRef: varietyRef,
         notes: notes?.trim() ?? '',
       );
     }
@@ -901,11 +1783,23 @@ class AppState extends ChangeNotifier {
         farms[farmIdx].fields[fIdx] = updated;
       }
       farms[farmIdx].recalculateAreaFromFields();
+      final fieldCrops = farms[farmIdx]
+          .fields
+          .map((f) => f.localizedCropLabel(isArabic, catalog: referenceCatalog))
+          .where((c) => c.trim().isNotEmpty)
+          .toSet()
+          .join('، ');
+      if (fieldCrops.isNotEmpty) {
+        farms[farmIdx].cropType = fieldCrops;
+      }
       farms[farmIdx].notes = farms[farmIdx]
           .fields
           .map((f) => f.notes.trim())
           .where((n) => n.isNotEmpty)
           .join(' • ');
+      if (_currentUser != null) {
+        await _cacheFarmsSnapshot(farms);
+      }
       notifyListeners();
     }
     return updated;
@@ -916,7 +1810,16 @@ class AppState extends ChangeNotifier {
     required String fieldId,
   }) async {
     if (_currentUser != null) {
-      await _domainApi.deleteField(fieldId);
+      try {
+        await _domainApi.deleteField(fieldId);
+      } on ApiException catch (e) {
+        if (e.statusCode != null || !_isServerIntId(fieldId)) rethrow;
+        await queueOfflineMutation(
+          entityType: 'field',
+          operation: 'delete',
+          payload: {'field_id': int.parse(fieldId.trim())},
+        );
+      }
     }
     final farmIdx = farms.indexWhere((f) => f.id == farmId);
     if (farmIdx != -1) {
@@ -931,6 +1834,9 @@ class AppState extends ChangeNotifier {
             .map((f) => f.notes.trim())
             .where((n) => n.isNotEmpty)
             .join(' • ');
+      }
+      if (_currentUser != null) {
+        await _cacheFarmsSnapshot(farms);
       }
       notifyListeners();
     }
@@ -1351,6 +2257,10 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
+  /// Online-only for authenticated farmers: marketplace `POST /products` lacks
+  /// server-side `client_event_id` deduplication, requires server-authoritative
+  /// moderation initialization (`publication_status = 'pending'`), and pairs
+  /// with multipart image uploads.
   void addProduct(ProductModel product) {
     if (_currentUser != null && farms.isNotEmpty) {
       final matchingFarm = farms.firstWhere(
@@ -1404,18 +2314,66 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<String, dynamic> _buildOfflineProductUpdatePayload(
+    int productId,
+    ProductModel product,
+  ) {
+    final unit = switch (product.unit.trim()) {
+      'كجم' || 'kg' => 'kg',
+      'جم' || 'g' => 'g',
+      'لتر' || 'liter' => 'liter',
+      'صندوق' || 'box' => 'box',
+      _ => 'unit',
+    };
+    return {
+      'product_id': productId,
+      'product_name': product.name,
+      'description': product.description,
+      'price': (product.price * 100).round(),
+      'currency': product.currency == 'USD' ? 'USD' : 'YER',
+      'available_quantity': AgriTechApiService.toScaledQuantity(
+        product.quantity,
+      ),
+      'unit_of_measure': unit,
+      'processing_method': product.category,
+      'agricultural_region': product.location,
+    };
+  }
+
+  /// Updates an existing server-backed product (`PATCH /products/{id}`).
+  /// Safely queues `product:update` offline on network loss; Laravel's model
+  /// hook enforces `approved -> pending` re-moderation authoritatively on sync.
   void updateProduct(String id, ProductModel updated) {
     final idx = products.indexWhere((p) => p.id == id);
     if (idx != -1) {
       products[idx] = updated;
       notifyListeners();
     }
-    if (_currentUser != null) {
-      unawaited(
-        _domainApi
-            .updateProduct(productId: id, product: updated)
-            .catchError((_) => updated),
-      );
+    if (_currentUser != null && _isServerIntId(id)) {
+      unawaited(() async {
+        try {
+          final remote = await _domainApi.updateProduct(
+            productId: id,
+            product: updated,
+          );
+          final i = products.indexWhere((p) => p.id == id);
+          if (i != -1) {
+            products[i] = remote;
+            notifyListeners();
+          }
+        } on ApiException catch (e) {
+          if (e.statusCode == null) {
+            await queueOfflineMutation(
+              entityType: 'product',
+              operation: 'update',
+              payload: _buildOfflineProductUpdatePayload(
+                int.parse(id.trim()),
+                updated,
+              ),
+            );
+          }
+        } catch (_) {}
+      }());
     }
   }
 

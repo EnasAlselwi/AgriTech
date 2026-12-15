@@ -1,12 +1,10 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import translations from '../data/translations';
 import { USE_MOCK_API, settingsApi } from '../services/api';
 import { SITE_CONFIG } from '../config/siteConfig';
 
-// مفتاح حفظ الإعدادات في التخزين المحلي
 const STORAGE_KEY = 'agritech_settings';
 
-// القيم الافتراضية المطابقة تماماً لتصميم المنصة الحالي مع اعتماد الوضع النهاري افتراضياً
 const DEFAULT_SETTINGS = {
   themeMode: 'light', // 'light' | 'dark'
   language: 'ar', // 'ar' | 'en'
@@ -14,16 +12,13 @@ const DEFAULT_SETTINGS = {
   heroBackground: 'ambient', // 'ambient' | 'particles' | 'minimal'
   buttonStyle: 'soft', // 'soft' | 'pill' | 'sharp'
   loaderStyle: 'logo', // 'logo' | 'bar' | 'none'
-  enableFlyToCart: false, // تأثير الطيران للسلة (معطل نهائياً)
-  enableCard3DTilt: false, // ميلان ثلاثي الأبعاد وتوهج للبطاقات (معطل نهائياً)
+  enableFlyToCart: false,
+  enableCard3DTilt: false,
 };
 
-// إنشاء سياق الإعدادات
 const SettingsContext = createContext(null);
 
-// مزود سياق الإعدادات لكافة أجزاء التطبيق
 export function SettingsProvider({ children }) {
-  // قراءة الإعدادات المحفوظة مسبقاً أو اعتماد القيم الافتراضية مع تعطيل الحركات الدقيقة نهائياً
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -38,35 +33,72 @@ export function SettingsProvider({ children }) {
         };
       }
     } catch {
-      // في حال تعذر القراءة يتم الاعتماد على القيم الافتراضية
+      // الاعتماد على القيم الافتراضية عند تعذر القراءة
     }
     return DEFAULT_SETTINGS;
   });
 
-  // حالة ظهور نافذة الإعدادات الجانبية
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // استرجاع الإعدادات العامة من خادم Laravel عند تفعيل الوضع الحي
+  // سعر الصرف الحي (USD -> YER) القادم من Laravel GET /api/v1/settings/exchange-rate
+  // لا يتم افتراض أو تثبيت 250 أبداً في الوضع الحي
+  const [exchangeRate, setExchangeRate] = useState(null);
+  const [exchangeRateStatus, setExchangeRateStatus] = useState(
+    USE_MOCK_API ? 'unavailable' : 'loading'
+  );
+  const [exchangeRateEffectiveAt, setExchangeRateEffectiveAt] = useState(null);
+
+  const refreshExchangeRate = useCallback(async () => {
+    if (USE_MOCK_API) {
+      setExchangeRate(null);
+      setExchangeRateStatus('unavailable');
+      return null;
+    }
+
+    setExchangeRateStatus('loading');
+    try {
+      const result = await settingsApi.getExchangeRate();
+      if (result?.rate && result.rate > 0) {
+        setExchangeRate(result.rate);
+        setExchangeRateEffectiveAt(result.effectiveAt || null);
+        setExchangeRateStatus('ready');
+        return result.rate;
+      }
+      setExchangeRate(null);
+      setExchangeRateStatus('unavailable');
+      return null;
+    } catch (err) {
+      console.warn('تعذر جلب سعر الصرف من خادم Laravel:', err?.message);
+      setExchangeRate(null);
+      setExchangeRateStatus('unavailable');
+      return null;
+    }
+  }, []);
+
+  // جلب سعر الصرف مرة واحدة عند بدء التطبيق في الوضع الحي
   useEffect(() => {
     if (USE_MOCK_API) return;
-
     let isMounted = true;
+
     settingsApi
-      .getPublic()
-      .then((res) => {
+      .getExchangeRate()
+      .then((result) => {
         if (!isMounted) return;
-        const apiData = res?.data;
-        if (apiData && typeof apiData === 'object') {
-          setSettings((prev) => ({
-            ...prev,
-            platform_name: apiData.platform_name || prev.platform_name,
-            themeMode: apiData.theme === 'dark' ? 'dark' : (apiData.theme === 'light' ? 'light' : prev.themeMode),
-            primaryColor: apiData.primary_color || prev.primaryColor,
-          }));
+        if (result?.rate && result.rate > 0) {
+          setExchangeRate(result.rate);
+          setExchangeRateEffectiveAt(result.effectiveAt || null);
+          setExchangeRateStatus('ready');
+        } else {
+          setExchangeRate(null);
+          setExchangeRateStatus('unavailable');
         }
       })
       .catch((err) => {
-        console.warn('تعذر استرجاع إعدادات المنصة من خادم Laravel:', err?.message);
+        console.warn('تعذر جلب سعر الصرف من خادم Laravel:', err?.message);
+        if (isMounted) {
+          setExchangeRate(null);
+          setExchangeRateStatus('unavailable');
+        }
       });
 
     return () => {
@@ -74,7 +106,30 @@ export function SettingsProvider({ children }) {
     };
   }, []);
 
-  // تطبيق التغييرات على عنصر الجذر document.documentElement وحفظها
+  // دوال تحويل الأسعار باستخدام سعر الصرف القادم من الخادم فقط
+  const convertUsdToYer = useCallback(
+    (usdAmount) => {
+      const amount = Number(usdAmount);
+      if (!Number.isFinite(amount) || !exchangeRate || exchangeRate <= 0) {
+        return null;
+      }
+      return Math.round(amount * exchangeRate);
+    },
+    [exchangeRate]
+  );
+
+  const convertYerToUsd = useCallback(
+    (yerAmount) => {
+      const amount = Number(yerAmount);
+      if (!Number.isFinite(amount) || !exchangeRate || exchangeRate <= 0) {
+        return null;
+      }
+      return Number((amount / exchangeRate).toFixed(2));
+    },
+    [exchangeRate]
+  );
+
+  // تطبيق الإعدادات على عنصر الجذر وحفظها في localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
@@ -83,26 +138,18 @@ export function SettingsProvider({ children }) {
     }
 
     const root = document.documentElement;
-
-    // تطبيق الوضع الليلي أو النهاري
     if (settings.themeMode === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
 
-    // تطبيق لغة واتجاه الصفحة
     root.setAttribute('lang', settings.language);
     root.setAttribute('dir', settings.language === 'ar' ? 'rtl' : 'ltr');
-
-    // تطبيق نسق الألوان
     root.setAttribute('data-theme', settings.colorTheme);
-
-    // تطبيق نمط انحناء الأزرار
     root.setAttribute('data-btn-style', settings.buttonStyle);
   }, [settings]);
 
-  // تحديث إعداد فردي محدد
   const updateSetting = (key, value) => {
     setSettings((prev) => ({
       ...prev,
@@ -110,32 +157,26 @@ export function SettingsProvider({ children }) {
     }));
   };
 
-  // استعادة جميع الإعدادات لقيمها الافتراضية
   const resetSettings = () => {
     setSettings(DEFAULT_SETTINGS);
   };
 
-  // دوال التحكم في فتح وإغلاق درج الإعدادات
   const openSettings = () => setIsSettingsOpen(true);
   const closeSettings = () => setIsSettingsOpen(false);
   const toggleSettings = () => setIsSettingsOpen((prev) => !prev);
 
-  // متغير مساعد لمعرفة ما إذا كانت اللغة الحالية هي الإنجليزية
   const isEnglish = settings.language === 'en';
 
-  // دالة الترجمة واستخراج النصوص بحسب المفتاح واللغة الحالية
   const t = (path) => {
     if (!path) return '';
     const lang = settings.language === 'en' ? 'en' : 'ar';
     const keys = path.split('.');
 
-    // البحث في كائن لغة العرض الحالية
     let current = translations[lang];
     for (const key of keys) {
       if (current && current[key] !== undefined) {
         current = current[key];
       } else {
-        // بديل احتياطي إلى العربية في حال تعذر العثور على المفتاح
         let fallback = translations['ar'];
         for (const fbKey of keys) {
           if (fallback && fallback[fbKey] !== undefined) {
@@ -150,7 +191,6 @@ export function SettingsProvider({ children }) {
     return current;
   };
 
-  // تحديث إعدادات المنصة وإرسالها لخادم Laravel عند توافر صلاحية المشرف
   const updateAdminSettings = async (customPayload) => {
     const payload = customPayload || {
       theme: settings.themeMode,
@@ -179,6 +219,12 @@ export function SettingsProvider({ children }) {
         toggleSettings,
         t,
         isEnglish,
+        exchangeRate,
+        exchangeRateStatus,
+        exchangeRateEffectiveAt,
+        refreshExchangeRate,
+        convertUsdToYer,
+        convertYerToUsd,
       }}
     >
       {children}
@@ -186,7 +232,6 @@ export function SettingsProvider({ children }) {
   );
 }
 
-// خطاف مخصص للوصول إلى إعدادات المنصة ودالة الترجمة
 export function useSettings() {
   const context = useContext(SettingsContext);
   if (!context) {
