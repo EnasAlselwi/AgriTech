@@ -107,11 +107,20 @@ export default function Hero({
     }
   };
 
-  // في الوضع الحي (!USE_MOCK_API) نعرض المنتجات المعتمدة الحقيقية فقط؛ ولا نستخدم mockProducts إلا في وضع المحاكاة
+  // في الوضع الحي (!USE_MOCK_API) نعرض أحدث 4 منتجات معتمدة مرتبة من الأحدث أولاً لضمان ظهور أي محصول جديد في المقدمة
   const sourceProducts = USE_MOCK_API
     ? (Array.isArray(products) && products.length > 0 ? products : mockProducts)
     : (Array.isArray(products) ? products : []);
-  const miniCrops = sourceProducts.slice(0, 4);
+  const miniCrops = [...sourceProducts]
+    .sort((a, b) => {
+      const dateA = a?.published_at ? Date.parse(a.published_at) : 0;
+      const dateB = b?.published_at ? Date.parse(b.published_at) : 0;
+      if (Number.isFinite(dateB) && Number.isFinite(dateA) && dateB !== dateA) {
+        return dateB - dateA;
+      }
+      return Number(b?.product_id ?? b?.id ?? 0) - Number(a?.product_id ?? a?.id ?? 0);
+    })
+    .slice(0, 4);
 
   return (
     <section
@@ -364,10 +373,12 @@ export default function Hero({
                     <span className="truncate">{t('hero.phoneSearchPlaceholder')}</span>
                   </div>
 
-                  {/* عنوان قائمة المحاصيل داخل الشاشة */}
+                  {/* عنوان قائمة المحاصيل داخل الشاشة مع مؤشر حالة الاتصال */}
                   <div className="flex items-center justify-between text-[10px] text-white/80 font-bold mb-1.5">
                     <span>{t('hero.phoneFeaturedTag')}</span>
-                    <span className="text-[#7BC662] text-[9px]">• حي</span>
+                    <span className="text-[#7BC662] text-[9px] font-semibold">
+                      • {isEnglish ? 'Connected' : 'متصل'}
+                    </span>
                   </div>
 
                   {/* شبكة مصغّرة من أول 4 محاصيل معتمدة (بمحاذاة علوية تمنع تمدد البطاقات عند قلة المنتجات) */}
