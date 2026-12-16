@@ -3,10 +3,6 @@ import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import {
   BadgeCheck,
   ArrowDown,
-  Mountain,
-  Award,
-  ShieldCheck,
-  Check,
   Search,
   ShoppingBag,
 } from 'lucide-react';
@@ -16,7 +12,8 @@ import { useSettings } from '../../context/SettingsContext';
 import { USE_MOCK_API } from '../../services/api';
 import { mockProducts } from '../../data/mockData';
 
-// مكوّن الواجهة الترحيبية العصري المفتوح بمجسم هاتف ثلاثي الأبعاد وكرات زجاجية وإحصائيات عائمة
+// مكوّن الواجهة الترحيبية بالهوية الزيتونية والكريمية مع مجسم هاتف ثلاثي الأبعاد يعرض أحدث المحاصيل الحية
+// المدخلات: products، isLoading، error، onSelectProduct، onBrowseStore | المخرجات: قسم الواجهة الرئيسية
 export default function Hero({
   products = [],
   isLoading = false,
@@ -27,7 +24,7 @@ export default function Hero({
   const { t, settings, isEnglish } = useSettings();
   const heroBg = settings?.heroBackground || 'ambient';
 
-  // تتبع إحداثيات مؤشر الماوس للمجسم ثلاثي الأبعاد والكرات العائمة
+  // تتبع إحداثيات مؤشر الماوس لميلان مجسم الهاتف ثلاثي الأبعاد
   const heroContainerRef = useRef(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -40,16 +37,6 @@ export default function Hero({
   // زوايا دوران مجسم الهاتف ثلاثي الأبعاد
   const phoneRotateX = useTransform(smoothMouseY, [-0.5, 0.5], ['10deg', '-10deg']);
   const phoneRotateY = useTransform(smoothMouseX, [-0.5, 0.5], ['-16deg', '8deg']);
-
-  // حركة عمق Parallax خفيفة للكرات الزجاجية الثلاث
-  const sphere1X = useTransform(smoothMouseX, [-0.5, 0.5], ['-18px', '18px']);
-  const sphere1Y = useTransform(smoothMouseY, [-0.5, 0.5], ['-16px', '16px']);
-
-  const sphere2X = useTransform(smoothMouseX, [-0.5, 0.5], ['22px', '-22px']);
-  const sphere2Y = useTransform(smoothMouseY, [-0.5, 0.5], ['18px', '-18px']);
-
-  const sphere3X = useTransform(smoothMouseX, [-0.5, 0.5], ['-12px', '12px']);
-  const sphere3Y = useTransform(smoothMouseY, [-0.5, 0.5], ['14px', '-14px']);
 
   // لمعة الإضاءة الزجاجية فوق شاشة الهاتف
   const [phoneGlare, setPhoneGlare] = useState({ x: 50, y: 50, opacity: 0 });
@@ -133,7 +120,7 @@ export default function Hero({
       {heroBg === 'particles' && <HeroParticlesBackground />}
       {heroBg === 'ambient' && <HeroAmbientBackground />}
 
-      {/* نقشة هندسية ناعمة من النقاط الخافتة في الخلفية (مخفية على الجوال ومخففة لسطح المكتب) */}
+      {/* نقشة هندسية ناعمة من النقاط الخافتة في الخلفية بدون كرات زخرفية */}
       <div
         className="absolute inset-0 pointer-events-none opacity-0 md:opacity-[0.035] dark:md:opacity-[0.05] hidden md:block"
         style={{
@@ -141,61 +128,6 @@ export default function Hero({
           backgroundSize: '24px 24px',
         }}
       />
-
-      {/* 3 كرات زجاجية لامعة ثلاثية الأبعاد تطفو في الخلفية مع حركة Parallax */}
-      {/* الكرة 1: كرة بتدرج أخضر زراعي ناعم */}
-      <motion.div
-        style={{ x: sphere1X, y: sphere1Y }}
-        animate={{ y: [0, -14, 0], x: [0, 8, 0] }}
-        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute top-16 rtl:right-10 ltr:left-10 w-32 h-32 sm:w-44 sm:h-44 rounded-full z-0 opacity-80 dark:opacity-90"
-      >
-        <div
-          className="w-full h-full rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle at 35% 28%, #A8C99B, rgba(168, 201, 155, 0.6) 45%, #4F8A3A 85%)',
-            boxShadow:
-              '0 25px 50px -12px rgba(49, 105, 29, 0.45), inset -6px -6px 14px rgba(0, 0, 0, 0.4), inset 6px 6px 14px rgba(255, 255, 255, 0.5)',
-          }}
-        />
-      </motion.div>
-
-      {/* الكرة 2: كرة كهرمانية دافئة وسط المشهد */}
-      <motion.div
-        style={{ x: sphere2X, y: sphere2Y }}
-        animate={{ y: [0, 12, 0], x: [0, -6, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-        className="pointer-events-none absolute top-1/2 rtl:right-1/3 ltr:left-1/3 w-20 h-20 sm:w-28 sm:h-28 rounded-full z-0 opacity-75 dark:opacity-85"
-      >
-        <div
-          className="w-full h-full rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle at 35% 30%, rgba(245, 158, 11, 0.65), rgba(217, 119, 6, 0.28) 50%, rgba(120, 53, 15, 0.45) 88%)',
-            boxShadow:
-              '0 20px 40px -10px rgba(180, 83, 9, 0.4), inset -4px -4px 10px rgba(0, 0, 0, 0.4), inset 5px 5px 12px rgba(255, 255, 255, 0.4)',
-          }}
-        />
-      </motion.div>
-
-      {/* الكرة 3: كرة بتدرج أخضر زراعي عميق متناسق */}
-      <motion.div
-        style={{ x: sphere3X, y: sphere3Y }}
-        animate={{ y: [0, -10, 0], x: [0, -10, 0] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-        className="pointer-events-none absolute bottom-10 rtl:left-12 ltr:right-12 w-36 h-36 sm:w-48 sm:h-48 rounded-full z-0 opacity-70 dark:opacity-85"
-      >
-        <div
-          className="w-full h-full rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle at 32% 28%, #A8C99B 15%, #4F8A3A 75%, #31691D 95%)',
-            boxShadow:
-              '0 30px 60px -15px rgba(49, 105, 29, 0.5), inset -8px -8px 16px rgba(0, 0, 0, 0.45), inset 8px 8px 16px rgba(255, 255, 255, 0.4)',
-          }}
-        />
-      </motion.div>
 
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-margin relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
@@ -221,7 +153,7 @@ export default function Hero({
               {t('hero.description')}
             </p>
 
-            {/* زر الإجراء الرئيسي: عرض كامل مريح على الجوال ومتناسق لسطح المكتب */}
+            {/* زر الإجراء الرئيسي: نص أساسي واضح بدون سطر فرعي مكرر */}
             <div className="w-full sm:w-auto pt-1 sm:pt-0">
               <motion.button
                 type="button"
@@ -234,110 +166,24 @@ export default function Hero({
                 whileTap={{ scale: 0.97 }}
                 className="w-full sm:w-auto inline-flex items-center justify-between gap-4 px-5 py-3.5 sm:py-3 rounded-2xl bg-white dark:bg-[#122019] text-[#1A2B15] dark:text-white hover:bg-[#F4F7F2] dark:hover:bg-[#16271f] active:scale-95 transition-all shadow-lg shadow-[#142610]/10 border border-[#DCE5D8] dark:border-[#31691D]/40 cursor-pointer group"
               >
-                <div className="flex flex-col text-start">
-                  <span className="font-bold text-sm sm:text-base text-[#1A2B15] dark:text-white leading-tight">
-                    {t('hero.browseStore')}
-                  </span>
-                  <span className="text-[10px] text-[#556650] dark:text-[#7BC662]/70 font-semibold mt-0.5">
-                    {t('hero.browseSubtext')}
-                  </span>
-                </div>
+                <span className="font-bold text-sm sm:text-base text-[#1A2B15] dark:text-white leading-tight">
+                  {t('hero.browseStore')}
+                </span>
                 <div className="w-8 h-8 rounded-xl bg-[#31691D] group-hover:bg-[#255215] text-white flex items-center justify-center shrink-0 group-hover:translate-y-0.5 transition-colors shadow-sm">
                   <ArrowDown className="w-4 h-4" />
                 </div>
               </motion.button>
             </div>
 
-            {/* سطر الثقة الناعم بثلاث علامات صح في الأسفل (مخفي على الجوال لتقليل الازدحام) */}
-            <div className="hidden md:flex flex-wrap items-center gap-3 pt-2 text-xs text-on-surface-variant dark:text-[#E9F2E4]/80 font-medium">
-              <div className="flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#31691D] dark:text-[#7BC662] stroke-[2.5]" />
-                <span>{t('hero.trustVerified')}</span>
-              </div>
-              <span className="text-[#31691D]/40">•</span>
-              <div className="flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#31691D] dark:text-[#7BC662] stroke-[2.5]" />
-                <span>{t('hero.trustAuthentic')}</span>
-              </div>
-              <span className="text-[#31691D]/40">•</span>
-              <div className="flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-[#31691D] dark:text-[#7BC662] stroke-[2.5]" />
-                <span>{t('hero.trustShipping')}</span>
-              </div>
-            </div>
-
           </div>
 
           {/* ============================================================== */}
-          {/* الجهة اليسرى: مجسم هاتف 3D تفاعلي مائل + بطاقات إحصائيات عائمة */}
+          {/* الجهة اليسرى: مجسم هاتف 3D تفاعلي مائل بالأبعاد الكاملة دون شارات عائمة */}
           {/* ============================================================== */}
           <div className="lg:col-span-5 min-w-0 w-full flex items-center justify-center relative pt-6 lg:pt-0">
             
             {/* حاوية المجسم ثلاثي الأبعاد مع منظور العمق وحصر العرض ضمن شاشة الجوال */}
             <div style={{ perspective: 1200 }} className="relative flex items-center justify-center max-w-full">
-
-              {/* 1. البطاقة الإحصائية العائمة العلوية (+42 مزرعة موثقة) */}
-              <motion.div
-                animate={{ y: [0, -8, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -top-3 rtl:left-0 sm:rtl:-left-4 ltr:right-0 sm:ltr:-right-4 z-20 pointer-events-none"
-              >
-                <div className="px-3 py-2 rounded-2xl bg-white/80 dark:bg-[#122019]/90 backdrop-blur-md border border-[#DCE5D8] dark:border-[#7BC662]/30 text-on-surface dark:text-white shadow-xl flex items-center gap-2 text-start">
-                  <div className="w-7 h-7 rounded-lg bg-[#31691D] hover:bg-[#255215] text-white flex items-center justify-center shrink-0 transition-colors">
-                    <Mountain className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="block font-black text-xs sm:text-sm text-[#31691D] dark:text-[#7BC662] leading-none">
-                      +42
-                    </span>
-                    <span className="block text-[10px] text-on-surface-variant dark:text-gray-300 font-medium mt-0.5 whitespace-nowrap">
-                      {t('hero.statsFarmsLabel')}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* 2. البطاقة الإحصائية العائمة الجانبية (100% أصالة وتوثيق مصدر) */}
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-                className="absolute top-1/2 rtl:-left-2 sm:rtl:-left-8 ltr:-right-2 sm:ltr:-right-8 z-20 pointer-events-none"
-              >
-                <div className="px-3 py-2 rounded-2xl bg-white/80 dark:bg-[#122019]/90 backdrop-blur-md border border-[#DCE5D8] dark:border-[#7BC662]/30 text-on-surface dark:text-white shadow-xl flex items-center gap-2 text-start">
-                  <div className="w-7 h-7 rounded-lg bg-[#31691D] hover:bg-[#255215] text-white flex items-center justify-center shrink-0 transition-colors">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="block font-black text-xs sm:text-sm text-[#31691D] dark:text-[#7BC662] leading-none">
-                      100%
-                    </span>
-                    <span className="block text-[10px] text-on-surface-variant dark:text-gray-300 font-medium mt-0.5 whitespace-nowrap">
-                      {t('hero.statsAuthenticityLabel')}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* 3. البطاقة الإحصائية العائمة السفلية (85+ تقييم SCAA مختص) بموضع داخلي آمن لا يُقص عند الحافة */}
-              <motion.div
-                animate={{ y: [0, 8, 0] }}
-                transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="absolute bottom-4 rtl:-right-2 sm:rtl:-right-6 ltr:-left-2 sm:ltr:-left-6 z-20 pointer-events-none"
-              >
-                <div className="px-3 py-2 rounded-2xl bg-[#FEF3C7] backdrop-blur-md border border-[#D97706]/30 text-[#D97706] shadow-xl flex items-center gap-2 text-start">
-                  <div className="w-7 h-7 rounded-lg bg-[#FEF3C7] text-[#D97706] flex items-center justify-center shrink-0">
-                    <Award className="w-4 h-4 text-[#D97706]" />
-                  </div>
-                  <div>
-                    <span className="block font-black text-xs sm:text-sm text-[#D97706] leading-none">
-                      85+
-                    </span>
-                    <span className="block text-[10px] text-[#D97706]/90 font-medium mt-0.5 whitespace-nowrap">
-                      {t('hero.statsScoringLabel')}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
 
               {/* مجسم الهاتف ثلاثي الأبعاد المائل باللون الزراعي الداكن #142610 */}
               <motion.div
