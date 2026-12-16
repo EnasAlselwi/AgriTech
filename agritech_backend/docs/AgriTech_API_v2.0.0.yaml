@@ -100,21 +100,24 @@ components:
         profile_status: { type: string, enum: [incomplete, complete] }
     FarmWrite:
       type: object
-      required: [farm_name, governorate, district]
+      required: [farm_name]
       properties:
-        farm_name: { type: string }
-        governorate: { type: string }
-        district: { type: string }
+        farm_name: { type: string, maxLength: 150 }
+        governorate_id: { type: integer, nullable: true, description: Active governorates.governorate_id FK (preferred) }
+        district_id: { type: integer, nullable: true, description: Active districts.district_id FK belonging to governorate_id }
+        governorate: { type: string, nullable: true, description: Legacy text fallback required only when governorate_id is omitted }
+        district: { type: string, nullable: true, description: Legacy text fallback required only when district_id is omitted }
         address: { type: string, nullable: true }
-        crop_type: { type: string, nullable: true }
     FieldWrite:
       type: object
       required: [field_name]
       properties:
-        field_name: { type: string }
+        field_name: { type: string, maxLength: 150 }
         area_value: { type: number, nullable: true }
         area_unit: { type: string, enum: [m2, hectare, acre], nullable: true }
-        crop_type: { type: string, nullable: true }
+        crop_id: { type: integer, nullable: true, description: Active crops.crop_id FK }
+        variety_id: { type: integer, nullable: true, description: Optional active crop_varieties.variety_id FK belonging to crop_id }
+        crop_type: { type: string, nullable: true, description: Historical/legacy text snapshot auto-synced when crop_id or variety_id is provided }
         notes: { type: string, nullable: true }
     Esp32DeviceWrite:
       type: object
@@ -122,6 +125,8 @@ components:
       properties:
         device_code: { type: string }
         device_name: { type: string, nullable: true }
+        firmware_version: { type: string, nullable: true }
+        farmer_id: { type: integer, nullable: true, description: Admin-only override; farmer calls auto-bind to authenticated farmer }
         status: { type: string, enum: [active, inactive, maintenance, retired] }
     SensorWrite:
       type: object
@@ -140,9 +145,12 @@ components:
       properties:
         client_event_id: { type: string, nullable: true }
         serial_number: { type: string }
-        temperature: { type: number, nullable: true }
-        air_humidity: { type: number, nullable: true }
-        soil_humidity: { type: number, nullable: true }
+        temperature_c: { type: number, minimum: -40, maximum: 80, nullable: true, description: DHT22 temperature in Celsius }
+        air_humidity_percent: { type: number, minimum: 0, maximum: 100, nullable: true, description: DHT22 relative air humidity percentage }
+        soil_moisture_raw_adc: { type: integer, minimum: 0, maximum: 4095, nullable: true, description: YL-69 uncalibrated raw 12-bit ESP32 ADC integer (0-4095); never converted to percentage }
+        temperature: { type: number, nullable: true, description: Legacy alias for temperature_c }
+        air_humidity: { type: number, nullable: true, description: Legacy alias for air_humidity_percent }
+        soil_humidity: { type: number, nullable: true, description: Legacy combined DHT22+Soil only; rejected for YL-69 sensors }
         reading_timestamp: { type: string, format: date-time }
     BatchReadingIngest:
       type: object
@@ -418,13 +426,43 @@ paths:
       summary: Delete field (owner or admin)
       responses: { '200': { description: Field deleted } }
 
-  # 3. IoT Sensors & Readings
+  # 3. IoT Sensors, ESP32 Controllers & Readings
+  /sensor-types:
+    get:
+      summary: List supported sensor types reference catalog (DHT22, YL-69)
+      security: []
+      responses: { '200': { description: Sensor types reference catalog } }
+  /devices:
+    get:
+      summary: List ESP32 controllers owned by authenticated farmer (or all for admin)
+      responses: { '200': { description: Owned ESP32 devices list } }
+    post:
+      summary: Register a new ESP32 controller owned by the authenticated farmer
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Esp32DeviceWrite' } } }
+      responses: { '201': { description: ESP32 controller registered } }
+  /devices/{device}:
+    get:
+      summary: Get owned ESP32 controller details with attached sensors
+      responses: { '200': { description: ESP32 device detail } }
+    patch:
+      summary: Update owned ESP32 controller metadata or operational status
+      responses: { '200': { description: ESP32 device updated } }
+  /devices/{device}/status:
+    get:
+      summary: Get live server-verified ESP32 connection state, last_seen_at, active key presence, and sensor counts
+      responses: { '200': { description: Live ESP32 controller status } }
+  /sensors:
+    get:
+      summary: List all sensors owned by the authenticated farmer (supports ?farm_id=, ?field_id=, ?status=)
+      responses: { '200': { description: Owned sensors list with field, device, and latest_reading } }
   /fields/{field}/sensors:
     get:
       summary: List sensors belonging to a field
       responses: { '200': { description: Sensors list } }
     post:
-      summary: Register sensor under field and ESP32 board
+      summary: Register sensor under field and ESP32 board (requires owned field and owned/unassigned ESP32)
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/SensorWrite' } } }
@@ -434,19 +472,19 @@ paths:
       summary: Get sensor details (owner or admin)
       responses: { '200': { description: Sensor detail } }
     patch:
-      summary: Update sensor (owner or admin)
+      summary: Update sensor metadata, status, field reassignment, or ESP32 assignment (owner or admin)
       responses: { '200': { description: Sensor updated } }
     delete:
       summary: Delete sensor (owner or admin)
       responses: { '200': { description: Sensor deleted } }
   /device/readings:
     post:
-      summary: Ingest reading authenticated by ESP32 board X-Device-Key (with client_event_id dedup and multi-rule evaluation)
+      summary: Ingest sensor-type-validated reading authenticated by ESP32 board X-Device-Key (with client_event_id dedup and multi-rule evaluation)
       security: [ { esp32DeviceKey: [] } ]
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/ReadingIngest' } } }
-      responses: { '201': { description: Reading persisted }, '200': { description: Deduplicated } }
+      responses: { '201': { description: Reading persisted }, '200': { description: Deduplicated }, '422': { description: Sensor-type measurement validation error } }
   /sensor-readings/batch:
     post:
       summary: Batch offline sync ingestion authenticated by X-Device-Key
@@ -457,8 +495,16 @@ paths:
       responses: { '201': { description: Batch processed } }
   /sensors/{sensor}/readings:
     get:
-      summary: Paginated reading history for a sensor (owner or admin)
-      responses: { '200': { description: Readings list } }
+      summary: Paginated reading history for a sensor (supports ?from=, ?to=, ?per_page=; owner or admin)
+      responses: { '200': { description: Paginated readings list } }
+  /sensors/{sensor}/readings/latest:
+    get:
+      summary: Latest reading and live connection status for a single sensor (owner or admin)
+      responses: { '200': { description: Latest sensor reading } }
+  /fields/{field}/readings/latest:
+    get:
+      summary: Latest reading per sensor installed in a specific field (owner or admin)
+      responses: { '200': { description: Latest field readings } }
   /farms/{farm}/readings/latest:
     get:
       summary: Latest reading per sensor across all fields of a farm (owner or admin)
@@ -703,6 +749,10 @@ paths:
     post:
       summary: Issue board-level ESP32 key (supports overlapping rotation grace period)
       responses: { '201': { description: Plain key returned once } }
+  /admin/devices/{device}/keys/rotate:
+    post:
+      summary: Rotate ESP32 board key (revokes active keys or applies optional grace period and returns new plain key once)
+      responses: { '201': { description: Rotated plain key returned once } }
   /admin/device-keys/{deviceKey}:
     delete:
       summary: Revoke ESP32 board key
@@ -798,3 +848,159 @@ paths:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/ExchangeRateUpdate' } } }
       responses: { '200': { description: Exchange rate updated } }
+  /reference-data:
+    get:
+      summary: Public bilingual reference catalog (all 22 active Yemen first-level units [21 governorates + 1 Amanat Al-Asimah with admin_type, iso_code, pcode] and 333 official districts, plus crop categories, crops, and varieties)
+      security: []
+      responses: { '200': { description: Bilingual reference catalog } }
+  /governorates:
+    get:
+      summary: List active first-level administrative units (optional ?admin_type=governorate|capital_municipality and ?include_districts=true|false)
+      security: []
+      responses:
+        '200': { description: Active first-level administrative units list }
+        '422': { description: Invalid admin_type filter }
+  /governorates/{governorate}:
+    get:
+      summary: Retrieve a single governorate by ID with its active districts
+      security: []
+      responses:
+        '200': { description: Governorate details }
+        '404': { description: Governorate not found or inactive }
+  /governorates/{governorate}/districts:
+    get:
+      summary: List active districts for a governorate
+      security: []
+      responses:
+        '200': { description: Active districts list }
+        '404': { description: Governorate not found or inactive }
+  /districts/{district}:
+    get:
+      summary: Retrieve a single district by ID with its parent governorate
+      security: []
+      responses:
+        '200': { description: District details }
+        '404': { description: District not found or inactive }
+  /crop-categories:
+    get:
+      summary: List active bilingual crop categories
+      security: []
+      responses: { '200': { description: Active crop categories list } }
+  /crop-categories/{category}:
+    get:
+      summary: Retrieve a single crop category by ID with its active crops
+      security: []
+      responses:
+        '200': { description: Crop category details }
+        '404': { description: Crop category not found or inactive }
+  /crop-categories/{category}/crops:
+    get:
+      summary: List active crops belonging to a crop category (with active varieties)
+      security: []
+      responses:
+        '200': { description: Active crops for category }
+        '404': { description: Crop category not found or inactive }
+  /crops:
+    get:
+      summary: List active crops with varieties (optional validated category_id query filter)
+      security: []
+      responses:
+        '200': { description: Active crops list }
+        '422': { description: Invalid category_id filter }
+  /crops/{crop}:
+    get:
+      summary: Retrieve a single crop by ID with its category and active varieties
+      security: []
+      responses:
+        '200': { description: Crop details }
+        '404': { description: Crop not found or inactive }
+  /crops/{crop}/varieties:
+    get:
+      summary: List active varieties for a crop
+      security: []
+      responses:
+        '200': { description: Active varieties list }
+        '404': { description: Crop not found or inactive }
+  /crop-varieties/{variety}:
+    get:
+      summary: Retrieve a single crop variety by ID with its parent crop
+      security: []
+      responses:
+        '200': { description: Crop variety details }
+        '404': { description: Crop variety not found or inactive }
+  /diagnoses/{caseLog}/image:
+    get:
+      summary: Stream private diagnosis image stored in storage/app/private/diagnoses (owning farmer or admin only)
+      responses:
+        '200': { description: Binary diagnosis image stream }
+        '403': { description: Forbidden for non-owners }
+        '404': { description: Diagnosis image not found }
+  /admin/reference-data/governorates:
+    post:
+      summary: Admin create governorate (code, name_ar, name_en, is_active, sort_order)
+      responses: { '201': { description: Governorate created } }
+  /admin/reference-data/governorates/{governorate}:
+    patch:
+      summary: Admin update governorate
+      responses: { '200': { description: Governorate updated } }
+    delete:
+      summary: Admin delete governorate (blocked with 409 when referenced by farms)
+      responses:
+        '200': { description: Governorate deleted }
+        '409': { description: Governorate is referenced by existing farms }
+  /admin/reference-data/districts:
+    post:
+      summary: Admin create district linked to governorate_id
+      responses: { '201': { description: District created } }
+  /admin/reference-data/districts/{district}:
+    patch:
+      summary: Admin update district (blocked with 409 if reassigning governorate_id while referenced by farms)
+      responses:
+        '200': { description: District updated }
+        '409': { description: District cannot change governorate while referenced by farms }
+    delete:
+      summary: Admin delete district (blocked with 409 when referenced by farms)
+      responses:
+        '200': { description: District deleted }
+        '409': { description: District is referenced by existing farms }
+  /admin/reference-data/crop-categories:
+    post:
+      summary: Admin create crop category
+      responses: { '201': { description: Crop category created } }
+  /admin/reference-data/crop-categories/{category}:
+    patch:
+      summary: Admin update crop category
+      responses: { '200': { description: Crop category updated } }
+    delete:
+      summary: Admin delete crop category (blocked with 409 when referenced by fields)
+      responses:
+        '200': { description: Crop category deleted }
+        '409': { description: Category crops are referenced by existing fields }
+  /admin/reference-data/crops:
+    post:
+      summary: Admin create crop linked to category_id
+      responses: { '201': { description: Crop created } }
+  /admin/reference-data/crops/{crop}:
+    patch:
+      summary: Admin update crop
+      responses: { '200': { description: Crop updated } }
+    delete:
+      summary: Admin delete crop (blocked with 409 when referenced by fields)
+      responses:
+        '200': { description: Crop deleted }
+        '409': { description: Crop is referenced by existing fields }
+  /admin/reference-data/crop-varieties:
+    post:
+      summary: Admin create crop variety linked to crop_id
+      responses: { '201': { description: Crop variety created } }
+  /admin/reference-data/crop-varieties/{variety}:
+    patch:
+      summary: Admin update crop variety (blocked with 409 if reassigning crop_id while referenced by fields)
+      responses:
+        '200': { description: Crop variety updated }
+        '409': { description: Variety cannot change crop while referenced by fields }
+    delete:
+      summary: Admin delete crop variety (blocked with 409 when referenced by fields)
+      responses:
+        '200': { description: Crop variety deleted }
+        '409': { description: Crop variety is referenced by existing fields }

@@ -124,4 +124,89 @@ class AdminEndpointsTest extends TestCase
             ->assertJsonPath('data.sensors_total', 1)
             ->assertJsonPath('data.readings_in_period', 1);
     }
+
+    public function test_admin_management_endpoints_for_products_users_devices_diagnoses_and_rules(): void
+    {
+        $this->seed(\Database\Seeders\ExchangeRateSettingSeeder::class);
+
+        $admin = User::factory()->admin()->create();
+        $farmerUser = User::factory()->farmer()->create(['account_status' => 'active']);
+        $farmer = Farmer::factory()->create(['user_id' => $farmerUser->user_id]);
+        $farm = Farm::factory()->create(['farmer_id' => $farmer->farmer_id]);
+
+        $pendingProduct = Product::factory()->create([
+            'farm_id' => $farm->farm_id,
+            'product_name' => 'Pending Harazi Coffee',
+            'publication_status' => 'pending',
+        ]);
+        Product::factory()->create([
+            'farm_id' => $farm->farm_id,
+            'product_name' => 'Approved Harazi Coffee',
+            'publication_status' => 'approved',
+        ]);
+
+        $device = Esp32Device::factory()->create(['device_name' => 'Station A', 'status' => 'active']);
+        $disease = Disease::query()->create([
+            'name_ar' => 'مرض فطري',
+            'name_en' => 'Fungal_Disease',
+        ]);
+        $caseLog = DiseaseCaseLog::query()->create([
+            'farm_id' => $farm->farm_id,
+            'disease_id' => $disease->disease_id,
+            'confidence_score' => 0.91,
+            'predicted_label' => 'Fungal_Disease',
+            'detected_at' => now()->toDateTimeString(),
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        // 1. Admin products listing (supports filtering by pending/approved)
+        $this->getJson('/api/v1/admin/products')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->getJson('/api/v1/admin/products?publication_status=pending')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.product_id', $pendingProduct->product_id);
+
+        // 2. Admin user status update (suspends farmer & revokes tokens; blocks self-suspension)
+        $farmerUser->createToken('mobile');
+        $this->patchJson("/api/v1/admin/users/{$farmerUser->user_id}/status", [
+            'account_status' => 'suspended',
+        ])->assertOk()
+            ->assertJsonPath('data.account_status', 'suspended');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $this->patchJson("/api/v1/admin/users/{$admin->user_id}/status", [
+            'account_status' => 'suspended',
+        ])->assertUnprocessable();
+
+        // 3. Admin device update
+        $this->patchJson("/api/v1/admin/devices/{$device->device_id}", [
+            'device_name' => 'Station A Updated',
+            'status' => 'maintenance',
+        ])->assertOk()
+            ->assertJsonPath('data.device_name', 'Station A Updated')
+            ->assertJsonPath('data.status', 'maintenance');
+
+        // 4. Admin diagnosis verification
+        $this->patchJson("/api/v1/admin/diagnoses/{$caseLog->case_id}/verify", [
+            'verification_status' => 'verified',
+            'verification_note' => 'Confirmed by agronomist.',
+        ])->assertOk()
+            ->assertJsonPath('data.verification_status', 'verified')
+            ->assertJsonPath('data.verified_by', $admin->user_id);
+
+        // 5. Admin agricultural rule deletion
+        $rule = \App\Models\AgriculturalRule::query()->create([
+            'rule_name' => 'Temp Rule',
+            'metric_type' => 'temperature',
+            'min_threshold' => 15.0,
+            'max_threshold' => 30.0,
+        ]);
+        $this->deleteJson("/api/v1/admin/agricultural-rules/{$rule->rule_id}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
+    }
 }

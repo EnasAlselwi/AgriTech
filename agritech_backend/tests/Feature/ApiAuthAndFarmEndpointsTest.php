@@ -98,7 +98,6 @@ class ApiAuthAndFarmEndpointsTest extends TestCase
             'farm_name' => 'Al-Jabal Coffee',
             'governorate' => 'Ibb',
             'district' => 'Hubaysh',
-            'crop_type' => 'Coffee',
         ])->assertCreated();
 
         $farmId = $farmRes->json('data.farm_id');

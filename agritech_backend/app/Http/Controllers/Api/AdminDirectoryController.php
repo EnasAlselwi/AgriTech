@@ -8,7 +8,9 @@ use App\Http\Requests\Admin\AdminUserFilterRequest;
 use App\Models\Farmer;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class AdminDirectoryController extends Controller
 {
@@ -95,7 +97,7 @@ class AdminDirectoryController extends Controller
         $query = Farmer::query()
             ->with([
                 'user:user_id,username,email,account_status,registration_date',
-                'farms:farm_id,farmer_id,farm_name,governorate,district,crop_type',
+                'farms:farm_id,farmer_id,farm_name,governorate,governorate_id,district,district_id',
             ]);
 
         if (! empty($filters['search'])) {
@@ -104,6 +106,11 @@ class AdminDirectoryController extends Controller
                 $q->where('full_name', 'like', $term)
                     ->orWhereHas('user', fn ($u) => $u->where('username', 'like', $term)->orWhere('email', 'like', $term));
             });
+        }
+
+        if (! empty($filters['governorate_id'])) {
+            $govId = (int) $filters['governorate_id'];
+            $query->whereHas('farms', fn ($f) => $f->where('governorate_id', $govId));
         }
 
         if (! empty($filters['governorate'])) {
@@ -137,6 +144,40 @@ class AdminDirectoryController extends Controller
         return response()->json([
             'success' => true,
             'data' => $farmer,
+        ]);
+    }
+
+    public function updateUserStatus(Request $request, User $user): JsonResponse
+    {
+        Gate::authorize('admin');
+
+        $validated = $request->validate([
+            'account_status' => ['required', 'string', Rule::in(['active', 'suspended', 'deactivated'])],
+        ]);
+
+        if ($request->user()->user_id === $user->user_id && $validated['account_status'] !== 'active') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Administrators cannot suspend or deactivate their own account.',
+            ], 422);
+        }
+
+        $user->account_status = $validated['account_status'];
+        $user->save();
+
+        if ($user->account_status !== 'active') {
+            $user->tokens()->delete();
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'user_id' => $user->user_id,
+                'username' => $user->username,
+                'email' => $user->email,
+                'role' => $user->role,
+                'account_status' => $user->account_status,
+            ],
         ]);
     }
 }

@@ -19,7 +19,6 @@ class FarmFactory extends Factory
             'governorate' => 'Ibb',
             'district' => 'Hubaysh',
             'address' => fake()->streetAddress(),
-            'crop_type' => 'Yemeni Coffee',
         ];
     }
 }

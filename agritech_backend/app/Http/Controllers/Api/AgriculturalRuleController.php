@@ -43,4 +43,16 @@ class AgriculturalRuleController extends Controller
             'data' => $rule->refresh(),
         ]);
     }
+
+    public function destroy(AgriculturalRule $rule): JsonResponse
+    {
+        Gate::authorize('admin');
+
+        $rule->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Agricultural rule deleted.',
+        ]);
+    }
 }

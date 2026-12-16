@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             ExchangeRateSettingSeeder::class,
+            ReferenceDataSeeder::class,
+            SensorTypeSeeder::class,
         ]);
 
         $admin = User::query()->firstOrCreate(
@@ -76,5 +78,9 @@ class DatabaseSeeder extends Seeder
                 'profile_status' => 'complete',
             ],
         );
+
+        $this->call([
+            BaselineDemoDataSeeder::class,
+        ]);
     }
 }

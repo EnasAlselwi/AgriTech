@@ -45,3 +45,22 @@ app.*.map.json
 /android/app/release
 
 /android/build/
+
+# Secrets, environment files, databases, and archives
+.env
+.env.*
+!.env.example
+service-account.json
+**/service-account.json
+database/*.sqlite
+*.sqlite
+*.sqlite3
+*.zip
+
+# Node & PHP dependencies
+node_modules/
+vendor/
+dist/
+**/local.properties
+agritech_backend/storage/framework/*
+!agritech_backend/storage/framework/.gitignore

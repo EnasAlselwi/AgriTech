@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\ProductImageController;
 use App\Http\Controllers\Api\ProductReviewController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RecommendationController;
+use App\Http\Controllers\Api\ReferenceDataController;
 use App\Http\Controllers\Api\ReservationOrderController;
 use App\Http\Controllers\Api\SensorController;
 use App\Http\Controllers\Api\SensorReadingController;
@@ -39,7 +40,20 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/social', [AuthController::class, 'social']);
     Route::post('/auth/google', [AuthController::class, 'google']);
 
-    // Public Catalog, Rules, Diseases & Exchange Rate Display
+    // Public Catalog, Reference Data, Rules, Diseases & Exchange Rate Display
+    Route::get('/reference-data', [ReferenceDataController::class, 'index']);
+    Route::get('/governorates', [ReferenceDataController::class, 'governorates']);
+    Route::get('/governorates/{governorate}', [ReferenceDataController::class, 'showGovernorate']);
+    Route::get('/governorates/{governorate}/districts', [ReferenceDataController::class, 'districtsByGovernorate']);
+    Route::get('/districts/{district}', [ReferenceDataController::class, 'showDistrict']);
+    Route::get('/crop-categories', [ReferenceDataController::class, 'cropCategories']);
+    Route::get('/crop-categories/{category}', [ReferenceDataController::class, 'showCropCategory']);
+    Route::get('/crop-categories/{category}/crops', [ReferenceDataController::class, 'cropsByCategory']);
+    Route::get('/crops', [ReferenceDataController::class, 'crops']);
+    Route::get('/crops/{crop}', [ReferenceDataController::class, 'showCrop']);
+    Route::get('/crops/{crop}/varieties', [ReferenceDataController::class, 'varietiesByCrop']);
+    Route::get('/crop-varieties/{variety}', [ReferenceDataController::class, 'showCropVariety']);
+    Route::get('/sensor-types', [SensorController::class, 'sensorTypes']);
     Route::get('/settings/exchange-rate', [ExchangeRateController::class, 'show']);
     Route::get('/agricultural-rules', [AgriculturalRuleController::class, 'index']);
     Route::get('/diseases', [DiseaseController::class, 'index']);
@@ -77,13 +91,22 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/fields/{field}', [FieldController::class, 'update']);
         Route::delete('/fields/{field}', [FieldController::class, 'destroy']);
 
-        // 3. IoT Sensors & Readings History
+        // 3. IoT ESP32 Devices, Sensors & Readings History
+        Route::get('/devices', [Esp32DeviceController::class, 'indexOwned']);
+        Route::post('/devices', [Esp32DeviceController::class, 'storeOwned']);
+        Route::get('/devices/{device}', [Esp32DeviceController::class, 'showOwned']);
+        Route::patch('/devices/{device}', [Esp32DeviceController::class, 'updateOwned']);
+        Route::get('/devices/{device}/status', [Esp32DeviceController::class, 'status']);
+
+        Route::get('/sensors', [SensorController::class, 'indexAll']);
         Route::get('/fields/{field}/sensors', [SensorController::class, 'index']);
         Route::post('/fields/{field}/sensors', [SensorController::class, 'store']);
         Route::get('/sensors/{sensor}', [SensorController::class, 'show']);
         Route::patch('/sensors/{sensor}', [SensorController::class, 'update']);
         Route::delete('/sensors/{sensor}', [SensorController::class, 'destroy']);
         Route::get('/sensors/{sensor}/readings', [SensorReadingController::class, 'index']);
+        Route::get('/sensors/{sensor}/readings/latest', [SensorReadingController::class, 'latestBySensor']);
+        Route::get('/fields/{field}/readings/latest', [SensorReadingController::class, 'latestByField']);
         Route::get('/farms/{farm}/readings/latest', [SensorReadingController::class, 'latestByFarm']);
 
         // 4. Agricultural Intelligence (Recommendations & Diagnosis History)
@@ -91,6 +114,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/diagnoses', [DiagnosisController::class, 'index']);
         Route::post('/diagnoses', [DiagnosisController::class, 'store']);
         Route::get('/diagnoses/{caseLog}', [DiagnosisController::class, 'show']);
+        Route::get('/diagnoses/{caseLog}/image', [DiagnosisController::class, 'image']);
         Route::delete('/diagnoses/{caseLog}', [DiagnosisController::class, 'destroy']);
 
         // 5. AgriMarket Farmer Products & Images
@@ -134,6 +158,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/dashboard/summary', [AdminReportController::class, 'dashboardSummary']);
             Route::get('/users', [AdminDirectoryController::class, 'users']);
             Route::get('/users/{user}', [AdminDirectoryController::class, 'showUser']);
+            Route::patch('/users/{user}/status', [AdminDirectoryController::class, 'updateUserStatus']);
             Route::get('/farmers', [AdminDirectoryController::class, 'farmers']);
             Route::get('/farmers/{farmer}', [AdminDirectoryController::class, 'showFarmer']);
 
@@ -144,11 +169,14 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('/devices', [Esp32DeviceController::class, 'index']);
             Route::post('/devices', [Esp32DeviceController::class, 'store']);
+            Route::patch('/devices/{device}', [Esp32DeviceController::class, 'update']);
             Route::post('/devices/{device}/keys', [Esp32DeviceController::class, 'issueKey']);
+            Route::post('/devices/{device}/keys/rotate', [Esp32DeviceController::class, 'rotateKey']);
             Route::delete('/device-keys/{deviceKey}', [Esp32DeviceController::class, 'revokeKey']);
 
             Route::post('/agricultural-rules', [AgriculturalRuleController::class, 'store']);
             Route::patch('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'update']);
+            Route::delete('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'destroy']);
 
             Route::get('/references', [AgriculturalReferenceController::class, 'index']);
             Route::post('/references', [AgriculturalReferenceController::class, 'store']);
@@ -164,7 +192,9 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/treatments/{treatment}', [TreatmentController::class, 'update']);
             Route::delete('/treatments/{treatment}', [TreatmentController::class, 'destroy']);
 
+            Route::get('/products', [ProductController::class, 'indexAdmin']);
             Route::patch('/products/{product}/moderation', [ProductController::class, 'moderate']);
+            Route::patch('/diagnoses/{caseLog}/verify', [DiagnosisController::class, 'verify']);
 
             Route::get('/support-tickets', [SupportTicketController::class, 'adminIndex']);
             Route::patch('/support-tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);
@@ -172,6 +202,29 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/settings', [SettingController::class, 'index']);
             Route::put('/settings', [SettingController::class, 'update']);
             Route::put('/settings/exchange-rate', [ExchangeRateController::class, 'update']);
+
+            // Bilingual Reference Data Admin Management
+            Route::prefix('reference-data')->group(function (): void {
+                Route::post('/governorates', [ReferenceDataController::class, 'storeGovernorate']);
+                Route::patch('/governorates/{governorate}', [ReferenceDataController::class, 'updateGovernorate']);
+                Route::delete('/governorates/{governorate}', [ReferenceDataController::class, 'destroyGovernorate']);
+
+                Route::post('/districts', [ReferenceDataController::class, 'storeDistrict']);
+                Route::patch('/districts/{district}', [ReferenceDataController::class, 'updateDistrict']);
+                Route::delete('/districts/{district}', [ReferenceDataController::class, 'destroyDistrict']);
+
+                Route::post('/crop-categories', [ReferenceDataController::class, 'storeCropCategory']);
+                Route::patch('/crop-categories/{category}', [ReferenceDataController::class, 'updateCropCategory']);
+                Route::delete('/crop-categories/{category}', [ReferenceDataController::class, 'destroyCropCategory']);
+
+                Route::post('/crops', [ReferenceDataController::class, 'storeCrop']);
+                Route::patch('/crops/{crop}', [ReferenceDataController::class, 'updateCrop']);
+                Route::delete('/crops/{crop}', [ReferenceDataController::class, 'destroyCrop']);
+
+                Route::post('/crop-varieties', [ReferenceDataController::class, 'storeCropVariety']);
+                Route::patch('/crop-varieties/{variety}', [ReferenceDataController::class, 'updateCropVariety']);
+                Route::delete('/crop-varieties/{variety}', [ReferenceDataController::class, 'destroyCropVariety']);
+            });
         });
     });
 });

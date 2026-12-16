@@ -21,6 +21,11 @@ class AgriculturalRecommendation extends Model
         'recommended_at',
     ];
 
+    protected $appends = [
+        'recommendation_text_ar',
+        'recommendation_text_en',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -28,6 +33,29 @@ class AgriculturalRecommendation extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    public function getRecommendationTextArAttribute(): string
+    {
+        $ruleName = $this->rule?->rule_name;
+        $metric = $this->rule?->metric_type;
+        if ($ruleName && $metric) {
+            $metricAr = match ($metric) {
+                'temperature' => 'درجة الحرارة',
+                'air_humidity' => 'رطوبة الهواء',
+                'soil_humidity' => 'رطوبة التربة المعايرة',
+                default => $metric,
+            };
+
+            return "تم تفعيل القاعدة الزراعية «{$ruleName}» بناءً على قياس {$metricAr}. يُرجى فحص الحقل واتخاذ الإجراء اليدوي المناسب.";
+        }
+
+        return (string) $this->recommendation_text;
+    }
+
+    public function getRecommendationTextEnAttribute(): string
+    {
+        return (string) $this->recommendation_text;
     }
 
     public function reading(): BelongsTo
