@@ -20,7 +20,7 @@ class ReferenceDataAndLocalImageStorageTest extends TestCase
 
     private function createUser(string $role, string $suffix): User
     {
-        $user = User::query()->create([
+        $user = User::query()->forceCreate([
             'username' => "{$role}_{$suffix}",
             'first_name' => ucfirst($role),
             'last_name' => $suffix,
@@ -117,7 +117,7 @@ class ReferenceDataAndLocalImageStorageTest extends TestCase
             'governorate' => 'صنعاء',
             'district' => 'مديرية مناخة',
         ]);
-        $product = Product::query()->create([
+        $product = Product::query()->forceCreate([
             'farm_id' => $farm->farm_id,
             'product_name' => 'Harazi Lot',
             'price' => 2500,

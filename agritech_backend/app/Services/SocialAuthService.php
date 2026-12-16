@@ -130,7 +130,8 @@ class SocialAuthService
             [$firstName, $lastName] = $this->extractNames($claims, $email, $resolvedProvider);
             $username = $this->generateUniqueUsername($email);
 
-            $user = User::query()->create([
+            // تعيين الدور وحالة الحساب صراحةً لكونهما خارج $fillable حمايةً من التعديل الجماعي
+            $user = new User([
                 'username' => $username,
                 'first_name' => $firstName,
                 'last_name' => $lastName,
@@ -138,10 +139,11 @@ class SocialAuthService
                 'password_hash' => null,
                 'phone' => null,
                 'firebase_uid' => $firebaseUid,
-                'role' => 'buyer',
-                'account_status' => 'active',
                 'registration_date' => now(),
             ]);
+            $user->role = 'buyer';
+            $user->account_status = 'active';
+            $user->save();
 
             Buyer::query()->create([
                 'user_id' => $user->user_id,

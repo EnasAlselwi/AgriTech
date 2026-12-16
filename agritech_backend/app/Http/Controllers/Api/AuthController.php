@@ -30,17 +30,19 @@ class AuthController extends Controller
         $data = $request->validated();
 
         $user = DB::transaction(function () use ($data): User {
-            $user = User::query()->create([
+            // تعيين الدور وحالة الحساب صراحةً لكونهما خارج $fillable حمايةً من التعديل الجماعي
+            $user = new User([
                 'username' => $data['username'],
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'email' => $data['email'],
                 'password_hash' => Hash::make($data['password']),
                 'phone' => $data['phone'] ?? null,
-                'role' => $data['role'],
-                'account_status' => 'active',
                 'registration_date' => now(),
             ]);
+            $user->role = $data['role'];
+            $user->account_status = 'active';
+            $user->save();
 
             $fullName = trim($data['first_name'].' '.$data['last_name']);
 

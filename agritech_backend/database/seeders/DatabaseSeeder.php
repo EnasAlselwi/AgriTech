@@ -24,52 +24,58 @@ class DatabaseSeeder extends Seeder
             SensorTypeSeeder::class,
         ]);
 
-        $admin = User::query()->firstOrCreate(
-            ['email' => 'admin@agritech.local'],
-            [
+        $admin = User::query()->where('email', 'admin@agritech.local')->first();
+        if (! $admin) {
+            $admin = new User([
                 'username' => 'agritech_admin',
                 'first_name' => 'System',
                 'last_name' => 'Admin',
+                'email' => 'admin@agritech.local',
                 'password_hash' => Hash::make('Admin@123456'),
                 'phone' => '+967700000001',
-                'role' => 'admin',
-                'account_status' => 'active',
                 'registration_date' => now(),
-            ],
-        );
+            ]);
+            $admin->role = 'admin';
+            $admin->account_status = 'active';
+            $admin->save();
+        }
 
-        $farmerUser = User::query()->firstOrCreate(
-            ['email' => 'farmer@agritech.local'],
-            [
+        $farmerUser = User::query()->where('email', 'farmer@agritech.local')->first();
+        if (! $farmerUser) {
+            $farmerUser = new User([
                 'username' => 'agritech_farmer',
                 'first_name' => 'Demo',
                 'last_name' => 'Farmer',
+                'email' => 'farmer@agritech.local',
                 'password_hash' => Hash::make('Farmer@123456'),
                 'phone' => '+967700000002',
-                'role' => 'farmer',
-                'account_status' => 'active',
                 'registration_date' => now(),
-            ],
-        );
+            ]);
+            $farmerUser->role = 'farmer';
+            $farmerUser->account_status = 'active';
+            $farmerUser->save();
+        }
 
         Farmer::query()->firstOrCreate(
             ['user_id' => $farmerUser->user_id],
             ['full_name' => 'Demo Farmer'],
         );
 
-        $buyerUser = User::query()->firstOrCreate(
-            ['email' => 'buyer@agritech.local'],
-            [
+        $buyerUser = User::query()->where('email', 'buyer@agritech.local')->first();
+        if (! $buyerUser) {
+            $buyerUser = new User([
                 'username' => 'agritech_buyer',
                 'first_name' => 'Demo',
                 'last_name' => 'Buyer',
+                'email' => 'buyer@agritech.local',
                 'password_hash' => Hash::make('Buyer@123456'),
                 'phone' => '+967700000003',
-                'role' => 'buyer',
-                'account_status' => 'active',
                 'registration_date' => now(),
-            ],
-        );
+            ]);
+            $buyerUser->role = 'buyer';
+            $buyerUser->account_status = 'active';
+            $buyerUser->save();
+        }
 
         Buyer::query()->firstOrCreate(
             ['user_id' => $buyerUser->user_id],

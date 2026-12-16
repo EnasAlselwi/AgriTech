@@ -131,7 +131,7 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
         ])->assertUnauthorized();
 
         // Passwordless Google account cannot authenticate via password endpoint
-        User::query()->create([
+        User::query()->forceCreate([
             'username' => 'google_only_user',
             'first_name' => 'Google',
             'last_name' => 'Only',
@@ -214,7 +214,7 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
 
     public function test_06_google_login_for_existing_google_linked_buyer_does_not_duplicate(): void
     {
-        $existing = User::query()->create([
+        $existing = User::query()->forceCreate([
             'username' => 'linked_buyer',
             'first_name' => 'Omar',
             'last_name' => 'Buyer',
@@ -353,7 +353,7 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
 
         // Case C: SQLite UNIQUE constraint strictly forbids duplicate non-NULL firebase_uid
         $this->expectException(QueryException::class);
-        User::query()->create([
+        User::query()->forceCreate([
             'username' => 'dup_uid_db',
             'first_name' => 'Dup',
             'last_name' => 'Uid',
@@ -489,7 +489,7 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
             ->assertJsonValidationErrors(['phone']);
 
         // Checkout rejects duplicate phone for a buyer without a saved phone
-        $googleBuyerUser = User::query()->create([
+        $googleBuyerUser = User::query()->forceCreate([
             'username' => 'google_dup_phone',
             'first_name' => 'Google',
             'last_name' => 'Buyer',
@@ -720,7 +720,7 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
         $farmer = Farmer::factory()->create();
         $farm = Farm::factory()->create(['farmer_id' => $farmer->farmer_id]);
 
-        $product = Product::query()->create([
+        $product = Product::query()->forceCreate([
             'farm_id' => $farm->farm_id,
             'product_name' => 'Harazi Specialty Coffee',
             'price' => 1500, // $15.00

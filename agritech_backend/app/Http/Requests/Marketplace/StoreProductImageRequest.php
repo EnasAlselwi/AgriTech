@@ -15,7 +15,8 @@ class StoreProductImageRequest extends FormRequest
     {
         return [
             'image' => ['required_without:image_url', 'nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-            'image_url' => ['required_without:image', 'nullable', 'string', 'max:500'],
+            // تقييد الرابط البديل ليقبل بروتوكول http/https أو مسار التخزين المحلي فقط
+            'image_url' => ['required_without:image', 'nullable', 'string', 'max:500', 'regex:/^(https?:\/\/|\/storage\/)/i'],
             'is_primary' => ['sometimes', 'boolean'],
         ];
     }

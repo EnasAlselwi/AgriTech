@@ -20,7 +20,7 @@ class Group1IntegrationScenariosTest extends TestCase
 
     private function createUser(string $role, string $suffix, ?string $phone = null): User
     {
-        $user = User::query()->create([
+        $user = User::query()->forceCreate([
             'username' => "g1_{$role}_{$suffix}",
             'first_name' => ucfirst($role),
             'last_name' => $suffix,
@@ -127,7 +127,7 @@ class Group1IntegrationScenariosTest extends TestCase
             'district' => 'مديرية بني مطر',
         ]);
 
-        $approvedProduct = Product::query()->create([
+        $approvedProduct = Product::query()->forceCreate([
             'farm_id' => $farm->farm_id,
             'product_name' => 'Matari Washed',
             'price' => 2500, // $25.00
@@ -141,7 +141,7 @@ class Group1IntegrationScenariosTest extends TestCase
         ]);
 
         // Unapproved pending product must NOT appear in public catalog
-        Product::query()->create([
+        Product::query()->forceCreate([
             'farm_id' => $farm->farm_id,
             'product_name' => 'Pending Secret Lot',
             'price' => 1800,

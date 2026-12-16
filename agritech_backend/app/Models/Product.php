@@ -31,6 +31,7 @@ class Product extends Model
 
     protected $primaryKey = 'product_id';
 
+    // استبعاد الحقول الإدارية الحساسة (publication_status, moderated_by, moderated_at) من التعديل الجماعي
     protected $fillable = [
         'farm_id',
         'product_name',
@@ -40,10 +41,7 @@ class Product extends Model
         'available_quantity',
         'unit_of_measure',
         'published_at',
-        'publication_status',
         'moderation_note',
-        'moderated_by',
-        'moderated_at',
         'processing_method',
         'agricultural_region',
     ];

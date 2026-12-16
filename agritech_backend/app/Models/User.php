@@ -21,6 +21,7 @@ class User extends Authenticatable
 
     protected $rememberTokenName = '';
 
+    // استبعاد الحقول الإدارية الحساسة (role, account_status) من التعديل الجماعي
     protected $fillable = [
         'username',
         'first_name',
@@ -29,8 +30,6 @@ class User extends Authenticatable
         'password_hash',
         'phone',
         'firebase_uid',
-        'role',
-        'account_status',
         'registration_date',
     ];
 

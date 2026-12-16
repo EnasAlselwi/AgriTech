@@ -112,11 +112,13 @@ class ProductController extends Controller
         $farm = Farm::query()->findOrFail($data['farm_id']);
         Gate::authorize('update', $farm);
 
-        $product = Product::query()->create([
+        // تعيين حالة النشر الأولية صراحةً لكونها خارج $fillable حمايةً من التعديل الجماعي
+        $product = new Product([
             ...$data,
-            'publication_status' => 'pending',
             'published_at' => null,
         ]);
+        $product->publication_status = 'pending';
+        $product->save();
 
         $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
 

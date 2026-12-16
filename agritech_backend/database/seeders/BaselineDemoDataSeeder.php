@@ -325,56 +325,75 @@ class BaselineDemoDataSeeder extends Seeder
         );
 
         // 6. منتجات السوق (الأسعار مضبوطة بضرب ×100، والكميات المتاحة مضبوطة بضرب ×1000)
-        Product::query()->firstOrCreate(
-            ['farm_id' => $farmHaraz->farm_id, 'product_name' => 'بن حراز الأصيل - درجة أولى'],
-            [
+        // تُسند حقول الاعتماد الإدارية صراحةً لأنها خارج $fillable حمايةً من التعديل الجماعي
+        $harazCoffee = Product::query()
+            ->where('farm_id', $farmHaraz->farm_id)
+            ->where('product_name', 'بن حراز الأصيل - درجة أولى')
+            ->first();
+        if (! $harazCoffee) {
+            $harazCoffee = new Product([
+                'farm_id' => $farmHaraz->farm_id,
+                'product_name' => 'بن حراز الأصيل - درجة أولى',
                 'description' => 'بن يمني فاخر مزروع على مدرجات حراز ومجفف طبيعياً على الأسرة المرتفعة.',
                 // السعر 4500 سنت = $45.00، والكمية 120000 وحدة مصغرة = 120 كجم
                 'price' => 4500,
                 'currency' => 'USD',
                 'available_quantity' => 120000,
                 'unit_of_measure' => 'kg',
-                'publication_status' => 'approved',
                 'published_at' => now()->subDays(5)->toDateTimeString(),
-                'moderated_by' => $admin?->user_id,
-                'moderated_at' => now()->subDays(5)->toDateTimeString(),
                 'processing_method' => 'تجفيف طبيعي (Natural)',
                 'agricultural_region' => 'حراز - صنعاء',
-            ],
-        );
+            ]);
+            $harazCoffee->publication_status = 'approved';
+            $harazCoffee->moderated_by = $admin?->user_id;
+            $harazCoffee->moderated_at = now()->subDays(5)->toDateTimeString();
+            $harazCoffee->save();
+        }
 
-        Product::query()->firstOrCreate(
-            ['farm_id' => $farmIbb->farm_id, 'product_name' => 'بن إب الدوائري المحمص'],
-            [
+        $ibbCoffee = Product::query()
+            ->where('farm_id', $farmIbb->farm_id)
+            ->where('product_name', 'بن إب الدوائري المحمص')
+            ->first();
+        if (! $ibbCoffee) {
+            $ibbCoffee = new Product([
+                'farm_id' => $farmIbb->farm_id,
+                'product_name' => 'بن إب الدوائري المحمص',
                 'description' => 'محصول بن دوائري طازج بنكهة الفواكه المجففة والشوكولاتة.',
                 // السعر 3800 سنت = $38.00، والكمية 85000 وحدة مصغرة = 85 كجم
                 'price' => 3800,
                 'currency' => 'USD',
                 'available_quantity' => 85000,
                 'unit_of_measure' => 'kg',
-                'publication_status' => 'approved',
                 'published_at' => now()->subDays(2)->toDateTimeString(),
-                'moderated_by' => $admin?->user_id,
-                'moderated_at' => now()->subDays(2)->toDateTimeString(),
                 'processing_method' => 'مغسول (Washed)',
                 'agricultural_region' => 'بعدان - إب',
-            ],
-        );
+            ]);
+            $ibbCoffee->publication_status = 'approved';
+            $ibbCoffee->moderated_by = $admin?->user_id;
+            $ibbCoffee->moderated_at = now()->subDays(2)->toDateTimeString();
+            $ibbCoffee->save();
+        }
 
-        Product::query()->firstOrCreate(
-            ['farm_id' => $farmHaraz->farm_id, 'product_name' => 'قشر بن حرازي عضوي فاخر'],
-            [
+        $qishrProduct = Product::query()
+            ->where('farm_id', $farmHaraz->farm_id)
+            ->where('product_name', 'قشر بن حرازي عضوي فاخر')
+            ->first();
+        if (! $qishrProduct) {
+            $qishrProduct = new Product([
+                'farm_id' => $farmHaraz->farm_id,
+                'product_name' => 'قشر بن حرازي عضوي فاخر',
                 'description' => 'قشر بن عضوي منتقى بعناية بانتظار مراجعة المشرف للنشر.',
                 // السعر 1500 سنت = $15.00، والكمية 60000 وحدة مصغرة = 60 كجم
                 'price' => 1500,
                 'currency' => 'USD',
                 'available_quantity' => 60000,
                 'unit_of_measure' => 'kg',
-                'publication_status' => 'pending',
                 'processing_method' => 'تجفيف شمسي',
                 'agricultural_region' => 'حراز - صنعاء',
-            ],
-        );
+            ]);
+            $qishrProduct->publication_status = 'pending';
+            $qishrProduct->save();
+        }
 
         // 7. Disease Case Logs (for Diagnosis History & Admin Verification)
         DiseaseCaseLog::query()->firstOrCreate(

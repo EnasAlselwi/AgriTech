@@ -19,8 +19,11 @@ class ProductReviewController extends Controller
         private readonly ProductReviewService $reviews,
     ) {}
 
+    // عرض تقييمات المنتج المعتمد فقط للجمهور العام ومنع كشف المنتجات غير المعتمدة
     public function index(Product $product): JsonResponse
     {
+        abort_if($product->publication_status !== 'approved', 404);
+
         return response()->json([
             'success' => true,
             'data' => $product->reviews()->with('buyer')->orderByDesc('created_at')->get(),

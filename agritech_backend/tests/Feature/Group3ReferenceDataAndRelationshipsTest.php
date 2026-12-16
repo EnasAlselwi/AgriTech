@@ -25,7 +25,7 @@ class Group3ReferenceDataAndRelationshipsTest extends TestCase
 
     private function createUserWithRole(string $role, string $suffix): User
     {
-        $user = User::query()->create([
+        $user = User::query()->forceCreate([
             'username' => "g3_{$role}_{$suffix}",
             'first_name' => ucfirst($role),
             'last_name' => $suffix,

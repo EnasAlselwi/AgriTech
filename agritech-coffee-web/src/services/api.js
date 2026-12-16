@@ -718,14 +718,14 @@ export const productsApi = {
   },
 
   /**
-   * إرسال تقييم لمنتج مرتبط بطلب حجز مكتمل للمشتري.
-   * المدخلات: productId، وبيانات التقييم { order_detail_id, rating, comment }.
+   * إرسال تقييم لمنتج مرتبط بطلب حجز مكتمل للمشتري وفق عقد Laravel.
+   * المدخلات: productId، وبيانات التقييم { reservation_order_id, rating_stars, comment }.
    * المخرجات: استجابة الخادم بتأكيد حفظ التقييم.
    */
-  submitReview: async (productId, { order_detail_id, rating, comment }) => {
+  submitReview: async (productId, { reservation_order_id, rating_stars, comment }) => {
     return apiRequest(ENDPOINTS.products.reviews(productId), {
       method: 'POST',
-      body: JSON.stringify({ order_detail_id, rating, comment }),
+      body: JSON.stringify({ reservation_order_id, rating_stars, comment }),
     });
   },
 };
