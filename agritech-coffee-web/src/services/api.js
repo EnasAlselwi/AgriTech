@@ -1,27 +1,44 @@
-// عنوان الخادم الأساسي مع قيمة افتراضية لسيرفر Laravel المحلي
+/**
+ * طبقة خدمات الاتصال بواجهة برمجة التطبيقات (API Service Layer) لمنصة AgriTech / AgriMarket.
+ *
+ * الوظيفة الأساسية: عزل جميع طلبات HTTP، وإدارة توكن المصادقة (Sanctum)،
+ * وتوحيد معالجة الأخطاء وتحويل وحدات الأسعار والكميات بين خادم Laravel وواجهة React.
+ * المدخلات: إعدادات البيئة (VITE_API_BASE_URL و VITE_USE_MOCK_API) ومعطيات الاستدعاء من طبقة السياق (Context).
+ * المخرجات: دوال جاهزة ومهيكلة للمصادقة، البيانات المرجعية، المنتجات، السلة، طلبات الحجز، والإعدادات.
+ */
+
+// استخراج عنوان الخادم الأساسي مع إزالة الشرطات المائلة الزائدة في نهايته
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
 
-// استخراج أصل الخادم لحل مسارات الصور المحلية في Laravel (/storage/...)
-const API_ORIGIN = (() => {
+/**
+ * استخراج أصل الخادم (Origin) من عنوان الـ API لحل روابط الصور النسبية مثل /storage/...
+ * المدخلات: رابط الـ API الأساسي (API_BASE_URL).
+ * المخرجات: أصل الخادم الصالح مثل http://127.0.0.1:8000.
+ */
+function resolveApiOrigin(baseUrl) {
   try {
-    return new URL(API_BASE_URL).origin;
-  } catch {
+    return new URL(baseUrl).origin;
+  } catch (error) {
+    console.warn('تعذر تحليل رابط API_BASE_URL، سيتم استخدام الأصل المحلي الافتراضي:', error);
     return 'http://127.0.0.1:8000';
   }
-})();
+}
 
-// التحقق من تفعيل وضع المحاكاة التجريبية (الافتراضي هو true ما لم يُحدد false صراحة في .env)
+const API_ORIGIN = resolveApiOrigin(API_BASE_URL);
+
+// تحديد وضع التشغيل: يعمل بالاتصال الحقيقي فقط إذا ضُبط VITE_USE_MOCK_API=false صراحةً
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
 
-// ثوابت التحويل الرقمية المطابقة لـ Laravel (Product::QUANTITY_SCALE, MONEY_SCALE, ExchangeRateService::RATE_SCALE)
+// ثوابت التحويل الرقمية المطابقة لخادم Laravel:
+// الكميات × 1000، الأسعار × 100، وسعر الصرف × 10000 لتفادي أخطاء الكسور العشرية
 export const QUANTITY_SCALE = 1000;
 export const MONEY_SCALE = 100;
 export const EXCHANGE_RATE_SCALE = 10000;
 
-// مفتاح تخزين توكن التوثيق Sanctum في التخزين المحلي (لا يُخزَّن Firebase ID Token أبداً هنا)
+// مفتاح حفظ رمز Laravel Sanctum في التخزين المحلي (لا يُحفظ Firebase ID Token هنا أبداً)
 const AUTH_TOKEN_KEY = 'agritech_auth_token';
 
-// كائن مسارات واجهة برمجة التطبيقات الموحد المطابق لـ routes/api.php و AgriTech_API_v2.0.0.yaml
+// المسارات الموحدة لنقاط نهاية Laravel المطابقة لعقد OpenAPI وملف routes/api.php
 export const ENDPOINTS = {
   auth: {
     register: '/auth/register',
@@ -64,13 +81,22 @@ export const ENDPOINTS = {
   },
 };
 
-// دوال تحويل الكميات المطابقة لـ Product::QUANTITY_SCALE = 1000
+/**
+ * تحويل الكمية العشرية الظاهرة للمستخدم إلى عدد صحيح مضروب في 1000 لإرساله إلى Laravel.
+ * المدخلات: quantity (رقم أو نص رقمي يمثل الكمية بالوحدة).
+ * المخرجات: عدد صحيح غير سالب (0 عند القيم غير الصالحة).
+ */
 export function toScaledQuantity(quantity) {
   const num = Number(quantity);
   if (!Number.isFinite(num) || num <= 0) return 0;
   return Math.round(num * QUANTITY_SCALE);
 }
 
+/**
+ * تحويل الكمية الصحيحة القادمة من Laravel (المقاسة بـ ×1000) إلى رقم عشري للعرض في الواجهة.
+ * المدخلات: raw (القيمة الخام من الخادم).
+ * المخرجات: رقم عشري للكمية الفعلية (0 عند القيم الفارغة أو غير الصالحة).
+ */
 export function fromScaledQuantity(raw) {
   if (raw === null || raw === undefined || raw === '') return 0;
   const num = Number(raw);
@@ -78,20 +104,33 @@ export function fromScaledQuantity(raw) {
   return num / QUANTITY_SCALE;
 }
 
+/**
+ * تنسيق الكمية العشرية نصياً مع إزالة الأصفار الزائدة بعد الفاصلة العشرية.
+ * المدخلات: quantity (القيمة العشرية للكمية).
+ * المخرجات: نص منسق بدون أصفار زائدة (مثال: 2.5 أو 1).
+ */
 export function formatQuantity(quantity) {
   const num = Number(quantity);
   if (!Number.isFinite(num) || num <= 0) return '0';
   return num.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
 }
 
-// تحويل قيمة النص التصنيفي (مثل processing_method) إلى مفتاح فلترة نظيف بدون اختراع فئات غير موجودة
+/**
+ * توحيد مفتاح التصنيف النصي القادم من الخادم لاستخدامه في الفلترة دون اختلاق تصنيفات وهمية.
+ * المدخلات: value (نص التصنيف أو طريقة المعالجة).
+ * المخرجات: نص موحد بأحرف صغيرة أو null إذا كان فارغاً.
+ */
 export function normalizeClassificationKey(value) {
   const raw = String(value || '').trim();
   if (!raw) return null;
   return raw.toLowerCase();
 }
 
-// حل مسارات الصور النسبية المخزنة في Laravel storage/app/public
+/**
+ * تحويل مسار الصورة النسبي المخزن في Laravel إلى رابط HTTP كامل صالح للعرض.
+ * المدخلات: rawPath (مسار الصورة النسبي أو الكامل).
+ * المخرجات: رابط الصورة النهائي أو الصورة الافتراضية عند الغياب.
+ */
 export function resolveMediaUrl(rawPath) {
   const path = String(rawPath || '').trim();
   if (!path) return '/images/coffee-1.jpg';
@@ -101,16 +140,22 @@ export function resolveMediaUrl(rawPath) {
   return path;
 }
 
-// إدارة رمز المصادقة Sanctum في التخزين المحلي
+/**
+ * وحدة إدارة رمز المصادقة (Sanctum Token) في التخزين المحلي للمتصفح بأمان.
+ * المدخلات/المخرجات: قراءة الرمز، حفظه، أو حذفه مع تنبيه صريح عند تعذر الوصول للتخزين.
+ */
 export const tokenStorage = {
+  // استرجاع التوكن المخزن مع معالجة حالات حظر التخزين المحلي في المتصفح
   getToken: () => {
     try {
       return localStorage.getItem(AUTH_TOKEN_KEY) || null;
-    } catch {
+    } catch (error) {
+      console.warn('تعذر قراءة رمز التوثيق من التخزين المحلي:', error);
       return null;
     }
   },
 
+  // حفظ التوكن بعد تنظيف المسافات أو حذفه إذا كانت القيمة فارغة
   setToken: (token) => {
     try {
       if (token) {
@@ -123,6 +168,7 @@ export const tokenStorage = {
     }
   },
 
+  // إزالة التوكن عند تسجيل الخروج أو انتهاء الجلسة
   removeToken: () => {
     try {
       localStorage.removeItem(AUTH_TOKEN_KEY);
@@ -132,7 +178,9 @@ export const tokenStorage = {
   },
 };
 
-// فئة مخصصة وموحدة لتمثيل أخطاء الـ API واستخراج تفاصيل التحقق
+/**
+ * فئة خطأ مخصصة لتمثيل أخطاء الـ API بشكل موحد يشمل كود الحالة وأخطاء الحقول.
+ */
 export class ApiError extends Error {
   constructor(message, status = 500, errors = null, data = null) {
     super(message);
@@ -143,14 +191,97 @@ export class ApiError extends Error {
   }
 }
 
-// دالة تنفيذ طلبات HTTP الموحدة باستخدام fetch الأصلي
+/**
+ * بناء معاملات الاستعلام القياسية للقوائم المرقّمة (Pagination) مع حدود آمنة.
+ * المدخلات: كائن يحتوي على page و per_page والحد الأقصى المسموح به، بالإضافة لحقول تصفية اختيارية.
+ * المخرجات: نص الاستعلام جاهز للإلحاق بالرابط (مثل ?page=1&per_page=12) أو نص فارغ.
+ */
+function buildListQueryString({ page = 1, per_page = 12, maxPerPage = 50, extraParams = {} } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safePerPage = Math.min(Math.max(1, Number(per_page) || 12), maxPerPage);
+  const params = new URLSearchParams();
+
+  params.append('page', String(safePage));
+  params.append('per_page', String(safePerPage));
+
+  Object.entries(extraParams).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      params.append(key, String(value));
+    }
+  });
+
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
+/**
+ * تحليل نص استجابة HTTP بأمان وتحويله إلى JSON أو رسالة نصية واضحة عند فشل التحليل.
+ * المدخلات: response (كائن Response من fetch).
+ * المخرجات: كائن البيانات المستخلص من الاستجابة.
+ */
+async function parseResponsePayload(response) {
+  const text = await response.text();
+  if (!text || text.trim().length === 0) {
+    return { success: response.ok };
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch (parseError) {
+    console.warn('استجابة الخادم ليست بصيغة JSON صالحة:', parseError);
+    return { message: text };
+  }
+}
+
+/**
+ * تحويل رمز حالة HTTP غير الناجح إلى رسالة خطأ عربية واضحة ومفهومة للمستخدم.
+ * المدخلات: status (كود الحالة), jsonResult (محتوى الرد), isLoginEndpoint (هل الطلب لمسار تسجيل الدخول).
+ * المخرجات: نص الرسالة الموحدة للخطأ.
+ */
+function resolveHttpErrorMessage(status, jsonResult, isLoginEndpoint) {
+  const fieldErrors = jsonResult?.errors || null;
+
+  // استخراج أول رسالة تحقق لحقول النماذج عند أخطاء 422
+  if (status === 422 && fieldErrors && typeof fieldErrors === 'object') {
+    const firstErrorList = Object.values(fieldErrors).flat();
+    if (firstErrorList.length > 0) {
+      return firstErrorList[0];
+    }
+  }
+
+  if (status === 401) {
+    return jsonResult?.message || (isLoginEndpoint
+      ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
+      : 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.');
+  }
+  if (status === 403) {
+    return jsonResult?.message || 'ليس لديك الصلاحية الكافية لإتمام هذا الإجراء.';
+  }
+  if (status === 404) {
+    return jsonResult?.message || 'العنصر المطلوب غير موجود على الخادم.';
+  }
+  if (status === 409) {
+    return jsonResult?.message || 'البيانات المدخلة مسجلة مسبقاً في النظام.';
+  }
+  if (status >= 500) {
+    return jsonResult?.message || 'حدث خطأ في خادم النظام، يرجى المحاولة لاحقاً.';
+  }
+
+  return jsonResult?.message || `خطأ في الاتصال بالخادم (${status})`;
+}
+
+/**
+ * الدالة المركزية الموحدة لتنفيذ جميع طلبات HTTP نحو خادم Laravel وإدارة التوكن والأخطاء.
+ * المدخلات: endpoint (المسار النسبي أو الكامل)، options (خيارات fetch مثل method و body و headers).
+ * المخرجات: بيانات JSON الناجحة، أو رمي ApiError برسالة واضحة عند الفشل.
+ */
 export async function apiRequest(endpoint, options = {}) {
   const url = endpoint.startsWith('http://') || endpoint.startsWith('https://')
     ? endpoint
     : `${API_BASE_URL}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
 
+  // إرفاق توكن Sanctum تلقائياً في الترويسة عند وجوده
   const token = tokenStorage.getToken();
-
   const headers = {
     Accept: 'application/json',
     'Content-Type': 'application/json; charset=utf-8',
@@ -158,34 +289,20 @@ export async function apiRequest(endpoint, options = {}) {
     ...(options.headers || {}),
   };
 
-  const config = {
-    ...options,
-    headers,
-  };
-
   try {
-    const response = await fetch(url, config);
+    const response = await fetch(url, { ...options, headers });
 
+    // معالجة استجابة الحذف أو النجاح الفارغة (204 No Content)
     if (response.status === 204) {
       return { success: true };
     }
 
-    let jsonResult = null;
-    const text = await response.text();
-    if (text && text.trim().length > 0) {
-      try {
-        jsonResult = JSON.parse(text);
-      } catch {
-        jsonResult = { message: text };
-      }
-    } else {
-      jsonResult = { success: response.ok };
-    }
-
+    const jsonResult = await parseResponsePayload(response);
     if (response.ok) {
       return jsonResult;
     }
 
+    // عند انتهاء صلاحية التوكن (401) في المسارات المحمية: إزالة التوكن وإشعار الواجهة
     const isLoginEndpoint = url.endsWith(ENDPOINTS.auth.login) || url.endsWith(ENDPOINTS.auth.social);
     if (response.status === 401) {
       tokenStorage.removeToken();
@@ -194,43 +311,27 @@ export async function apiRequest(endpoint, options = {}) {
       }
     }
 
-    let errorMessage = jsonResult?.message || `خطأ في الاتصال بالخادم (${response.status})`;
-    const fieldErrors = jsonResult?.errors || null;
-
-    if (response.status === 422 && fieldErrors && typeof fieldErrors === 'object') {
-      const firstErrorList = Object.values(fieldErrors).flat();
-      if (firstErrorList.length > 0) {
-        errorMessage = firstErrorList[0];
-      }
-    } else if (response.status === 401) {
-      errorMessage = jsonResult?.message || (isLoginEndpoint
-        ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
-        : 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.');
-    } else if (response.status === 403) {
-      errorMessage = jsonResult?.message || 'ليس لديك الصلاحية الكافية لإتمام هذا الإجراء.';
-    } else if (response.status === 404) {
-      errorMessage = jsonResult?.message || 'العنصر المطلوب غير موجود على الخادم.';
-    } else if (response.status === 409) {
-      errorMessage = jsonResult?.message || 'البيانات المدخلة مسجلة مسبقاً في النظام.';
-    } else if (response.status >= 500) {
-      errorMessage = jsonResult?.message || 'حدث خطأ في خادم النظام، يرجى المحاولة لاحقاً.';
-    }
-
-    throw new ApiError(errorMessage, response.status, fieldErrors, jsonResult);
+    const errorMessage = resolveHttpErrorMessage(response.status, jsonResult, isLoginEndpoint);
+    throw new ApiError(errorMessage, response.status, jsonResult?.errors || null, jsonResult);
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;
     }
+    // تغليف أخطاء الشبكة أو انقطاع الخادم برسالة عربية صريحة
     throw new ApiError(
       'تعذر الاتصال بخادم المنصة. يرجى التأكد من تشغيل خادم Laravel المحلي أو اتصال الإنترنت.',
       0,
       null,
-      null
+      { cause: error?.message || String(error) }
     );
   }
 }
 
-// استخراج الأسعار المزدوجة (USD و YER) بدقة من بنية ExchangeRateService::displayPrices()
+/**
+ * استخراج الأسعار المزدوجة (USD و YER) من بنية display_prices القادمة من الخادم.
+ * المدخلات: displayPrices (كائن الأسعار المزدوج)، fallbackMinor (السعر البديل بوحدة السنت/الفلس)، fallbackCurrency، isScaledMinor.
+ * المخرجات: كائن موحد يضم العملة الأصلية والسعر الأصلي وسعر الدولار والريال وسعر الصرف.
+ */
 export function parseDisplayPrices(displayPrices, fallbackMinor = 0, fallbackCurrency = 'USD', isScaledMinor = true) {
   if (displayPrices && typeof displayPrices === 'object') {
     const originalCurrency = displayPrices.original_currency || fallbackCurrency || 'USD';
@@ -270,10 +371,15 @@ export function parseDisplayPrices(displayPrices, fallbackMinor = 0, fallbackCur
   };
 }
 
-// دالة مطابقة بيانات المنتج من بنية Laravel (Scaled Integers + display_prices + processing_method) مع واجهة المتجر
+/**
+ * تطبيع بيانات المنتج القادم من Laravel (تحويل الأسعار ÷ 100 والكميات ÷ 1000 وحل روابط الصور).
+ * المدخلات: p (كائن المنتج الخام من الـ API أو البيانات المحلية).
+ * المخرجات: كائن منتج موحد جاهز للعرض في البطاقات والنوافذ، أو null عند غياب البيانات.
+ */
 export function formatApiProduct(p) {
   if (!p) return null;
 
+  // تمييز منتجات Laravel التي تعتمد وحدات القياس الصحيحة (×100 للأسعار و×1000 للكميات)
   const isLaravelProduct = p.product_id !== undefined || p.display_prices !== undefined;
   const rawImages = p.images || p.product_images || [];
   const rawPrimaryImg = (Array.isArray(rawImages) && rawImages.find((img) => img.is_primary)?.image_url)
@@ -283,7 +389,7 @@ export function formatApiProduct(p) {
     || '/images/coffee-1.jpg';
   const primaryImg = resolveMediaUrl(rawPrimaryImg);
 
-  // التصنيف الفعلي القادم من الخادم فقط (لا نختلق 'roasted' للمنتجات غير المصنفة)
+  // استخراج مفتاح التصنيف الفعلي من الخادم دون اختلاق تصنيف غير موجود
   const rawCategories = p.categories || p.product_categories || [];
   const backendProcessingMethod = p.processing_method ? String(p.processing_method).trim() : '';
   const categoryKey = (Array.isArray(rawCategories) && rawCategories[0]?.code)
@@ -317,7 +423,6 @@ export function formatApiProduct(p) {
     product_id: p.product_id || p.id,
     name: nameAr,
     name_en: nameEn,
-    // الحفاظ على السعر الأصلي والعملة الأصلية (USD أو YER) + السعرين المحولين من الخادم
     price: pricing.originalPrice,
     currency: pricing.currency,
     price_usd: pricing.usdPrice,
@@ -349,7 +454,11 @@ export function formatApiProduct(p) {
   };
 }
 
-// دالة مطابقة عنصر السلة القادم من Laravel GET /api/v1/cart
+/**
+ * تطبيع عنصر السلة القادم من GET /api/v1/cart مع فك ترميز الكميات وإجماليات السطر.
+ * المدخلات: item (كائن عنصر السلة من الخادم).
+ * المخرجات: كائن عنصر سلة موحد جاهز لطبقة CartContext، أو null عند الغياب.
+ */
 export function formatApiCartItem(item) {
   if (!item) return null;
   const formattedProduct = item.product ? formatApiProduct(item.product) : null;
@@ -381,7 +490,11 @@ export function formatApiCartItem(item) {
   };
 }
 
-// دالة مطابقة بيانات طلب الحجز القادم من Laravel (ReservationOrder: reservation_order_id, details, display_totals)
+/**
+ * تطبيع بيانات طلب الحجز القادم من Laravel (ReservationOrder) وعناصره الفرعية.
+ * المدخلات: o (كائن الطلب الخام من الخادم).
+ * المخرجات: كائن طلب منسق يشمل الإجماليات وسعر الصرف المحفوظ والعناصر الفرعية.
+ */
 export function formatApiOrder(o) {
   if (!o) return null;
   const orderId = o.reservation_order_id ?? o.order_id ?? o.id;
@@ -403,6 +516,7 @@ export function formatApiOrder(o) {
     isLaravelOrder
   );
 
+  // استخلاص سعر الصرف الملتقط وقت إنشاء الطلب دون الرجوع لأي سعر صرف ثابت
   const snapshotRate = o.exchange_rate_usd_to_yer !== undefined && o.exchange_rate_usd_to_yer !== null
     ? Number(o.exchange_rate_usd_to_yer) / EXCHANGE_RATE_SCALE
     : totals.exchangeRate;
@@ -453,8 +567,15 @@ export function formatApiOrder(o) {
   };
 }
 
-// وحدة خدمات المصادقة والمستخدمين (Auth API - مطابقة لـ Laravel /api/v1/auth/*)
+/**
+ * وحدة خدمات المصادقة وإدارة الحسابات (/api/v1/auth/*) الخاصة بالمشتري.
+ */
 export const authApi = {
+  /**
+   * تسجيل حساب مشتري جديد مع تنظيف الحقول وإرسال الدور 'buyer' صراحةً.
+   * المدخلات: payload (username, first_name, last_name, email, password, phone).
+   * المخرجات: استجابة الخادم متضمنة التوكن وبيانات المستخدم.
+   */
   register: async (payload = {}) => {
     const password = payload.password || '';
     const cleanPhone = String(payload.phone || '').replace(/[\s\-_]/g, '').trim();
@@ -475,6 +596,11 @@ export const authApi = {
     });
   },
 
+  /**
+   * تسجيل الدخول بالبريد الإلكتروني وكلمة المرور والحصول على توكن Sanctum.
+   * المدخلات: { email, password }.
+   * المخرجات: استجابة الخادم متضمنة التوكن وبيانات المستخدم.
+   */
   login: async ({ email, password }) => {
     const safePayload = {
       email: String(email || '').trim().toLowerCase(),
@@ -487,6 +613,11 @@ export const authApi = {
     });
   },
 
+  /**
+   * مصادقة حساب المشتري عبر Firebase ID Token لمزودي Google أو Facebook.
+   * المدخلات: { provider, id_token }.
+   * المخرجات: استجابة الخادم متضمنة توكن Sanctum الصادر عن Laravel.
+   */
   socialLogin: async ({ provider, id_token }) => {
     return apiRequest(ENDPOINTS.auth.social, {
       method: 'POST',
@@ -497,6 +628,10 @@ export const authApi = {
     });
   },
 
+  /**
+   * تسجيل الخروج من الخادم وإزالة توكن Sanctum من المتصفح في جميع الأحوال.
+   * المخرجات: وعد يكتمل بعد تنظيف الجلسة محلياً.
+   */
   logout: async () => {
     try {
       await apiRequest(ENDPOINTS.auth.logout, { method: 'POST' });
@@ -505,47 +640,68 @@ export const authApi = {
     }
   },
 
+  /**
+   * جلب بيانات المستخدم الموثق حالياً من الخادم عبر التوكن المحفوظ.
+   * المخرجات: كائن المستخدم الحالي من الخادم.
+   */
   getCurrentUser: async () => {
     return apiRequest(ENDPOINTS.auth.me, { method: 'GET' });
   },
 };
 
-// وحدة البيانات المرجعية ثنائية اللغة من قاعدة البيانات
+/**
+ * وحدة جلب البيانات المرجعية ثنائية اللغة (المحافظات، المديريات، الفئات، المحاصيل، الأصناف).
+ */
 export const referenceDataApi = {
+  // جلب جميع القوائم المرجعية دفعة واحدة
   getAll: async () => apiRequest(ENDPOINTS.referenceData.all, { method: 'GET' }),
+  // جلب قائمة المحافظات
   getGovernorates: async () => apiRequest(ENDPOINTS.referenceData.governorates, { method: 'GET' }),
+  // جلب مديريات محافظة محددة عبر معرفها
   getDistricts: async (governorateId) => apiRequest(ENDPOINTS.referenceData.districtsByGovernorate(governorateId), { method: 'GET' }),
+  // جلب فئات المحاصيل
   getCropCategories: async () => apiRequest(ENDPOINTS.referenceData.cropCategories, { method: 'GET' }),
+  // جلب قائمة المحاصيل
   getCrops: async () => apiRequest(ENDPOINTS.referenceData.crops, { method: 'GET' }),
+  // جلب أصناف محصول محدد عبر معرفه
   getVarieties: async (cropId) => apiRequest(ENDPOINTS.referenceData.varietiesByCrop(cropId), { method: 'GET' }),
 };
 
-// وحدة خدمات استعراض المنتجات والمحاصيل (Products API)
+/**
+ * وحدة خدمات استعراض المنتجات المعتمدة وتفاصيلها وتقييماتها (/api/v1/products).
+ */
 export const productsApi = {
+  /**
+   * جلب قائمة المنتجات المعتمدة من المتجر مع دعم الترقيم والبحث والفرز.
+   * المدخلات: { page, per_page, search, sort }.
+   * المخرجات: استجابة الخادم التي تحتوي على مصفوفة المنتجات في الحقل data.
+   */
   list: async ({ page = 1, per_page = 12, search, sort } = {}) => {
-    const safePage = Math.max(1, Number(page) || 1);
-    const safePerPage = Math.min(Math.max(1, Number(per_page) || 12), 50);
-    const params = new URLSearchParams();
-
-    params.append('page', String(safePage));
-    params.append('per_page', String(safePerPage));
-
-    if (search && String(search).trim() !== '') {
-      params.append('search', String(search).trim().slice(0, 100));
-    }
-
-    if (sort && ['newest', 'price_asc', 'price_desc'].includes(sort)) {
-      params.append('sort', sort);
-    }
-
-    const query = params.toString() ? `?${params.toString()}` : '';
+    const cleanSearch = search ? String(search).trim().slice(0, 100) : '';
+    const validSort = sort && ['newest', 'price_asc', 'price_desc'].includes(sort) ? sort : '';
+    const query = buildListQueryString({
+      page,
+      per_page,
+      maxPerPage: 50,
+      extraParams: { search: cleanSearch, sort: validSort },
+    });
     return apiRequest(`${ENDPOINTS.products.list}${query}`, { method: 'GET' });
   },
 
+  /**
+   * جلب تفاصيل منتج محدد بالمعرف.
+   * المدخلات: id (معرف المنتج).
+   * المخرجات: تفاصيل المنتج المعتمد وتقييماته.
+   */
   getById: async (id) => {
     return apiRequest(ENDPOINTS.products.details(id), { method: 'GET' });
   },
 
+  /**
+   * إرسال تقييم لمنتج مرتبط بطلب حجز مكتمل للمشتري.
+   * المدخلات: productId، وبيانات التقييم { order_detail_id, rating, comment }.
+   * المخرجات: استجابة الخادم بتأكيد حفظ التقييم.
+   */
   submitReview: async (productId, { order_detail_id, rating, comment }) => {
     return apiRequest(ENDPOINTS.products.reviews(productId), {
       method: 'POST',
@@ -554,10 +710,14 @@ export const productsApi = {
   },
 };
 
-// وحدة خدمات السلة المرتبطة بـ Laravel (CartController: quantity scaled ×1000)
+/**
+ * وحدة خدمات سلة التسوق المرتبطة بالخادم (/api/v1/cart) مع تحجيم الكميات ×1000.
+ */
 export const cartApi = {
+  // جلب محتويات السلة الحالية للمشتري الموثق
   get: async () => apiRequest(ENDPOINTS.cart.get, { method: 'GET' }),
 
+  // إضافة منتج جديد للسلة بعد تحويل الكمية إلى وحدة ×1000 الصحيحة
   addItem: async ({ product_id, quantity }) => apiRequest(ENDPOINTS.cart.addItem, {
     method: 'POST',
     body: JSON.stringify({
@@ -566,6 +726,7 @@ export const cartApi = {
     }),
   }),
 
+  // تحديث كمية عنصر موجود في السلة
   updateItem: async (cartItemId, quantity) => apiRequest(ENDPOINTS.cart.updateItem(cartItemId), {
     method: 'PATCH',
     body: JSON.stringify({
@@ -573,20 +734,28 @@ export const cartApi = {
     }),
   }),
 
+  // حذف عنصر محدد من السلة
   removeItem: async (cartItemId) => apiRequest(ENDPOINTS.cart.removeItem(cartItemId), {
     method: 'DELETE',
   }),
 
+  // تفريغ السلة بالكامل
   clear: async () => apiRequest(ENDPOINTS.cart.clear, {
     method: 'DELETE',
   }),
 };
 
-// وحدة خدمات إنشاء واستعراض طلبات الحجز (ReservationOrderController + CreateReservationOrderRequest)
+/**
+ * وحدة خدمات إنشاء واستعراض طلبات الحجز (/api/v1/reservation-orders).
+ */
 export const ordersApi = {
-  // إنشاء طلب حجز من السلة المحفوظة على الخادم (POST /api/v1/reservation-orders)
+  /**
+   * إنشاء طلب حجز جديد من السلة المحفوظة على الخادم مع التحقق من تاريخ الانتهاء والهاتف.
+   * المدخلات: { reservation_expires_at, description, phone }.
+   * المخرجات: استجابة الخادم بتفاصيل طلب الحجز المنشأ.
+   */
   createFromCart: async ({ reservation_expires_at, description = '', phone = '' } = {}) => {
-    // CreateReservationOrderRequest يتطلب reservation_expires_at (تاريخ مستقبلي صالح)
+    // تعيين مهلة افتراضية 48 ساعة قادمة إذا لم يُحدد تاريخ انتهاء مسبقاً
     const expiresAt = reservation_expires_at
       ? new Date(reservation_expires_at).toISOString()
       : new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
@@ -600,7 +769,8 @@ export const ordersApi = {
       payload.description = trimmedDesc.slice(0, 500);
     }
 
-    const cleanPhone = String(phone || '').replace(/[\s\-]+/g, '').trim();
+    // تنظيف رقم الهاتف من المسافات والشرطات قبل الإرسال للتحقق في Laravel
+    const cleanPhone = String(phone || '').replace(/[\s-]+/g, '').trim();
     if (cleanPhone !== '') {
       payload.phone = cleanPhone;
     }
@@ -611,29 +781,42 @@ export const ordersApi = {
     });
   },
 
+  /**
+   * جلب قائمة طلبات الحجز الخاصة بالمشتري الحالي مع دعم التصفية حسب الحالة والترقيم.
+   * المدخلات: { page, per_page, status }.
+   * المخرجات: قائمة طلبات المشتري المرقّمة.
+   */
   listOwn: async ({ page = 1, per_page = 15, status } = {}) => {
-    const safePage = Math.max(1, Number(page) || 1);
-    const safePerPage = Math.min(Math.max(1, Number(per_page) || 15), 50);
-    const params = new URLSearchParams();
-
-    params.append('page', String(safePage));
-    params.append('per_page', String(safePerPage));
-
-    if (status && ['pending', 'confirmed', 'completed', 'cancelled', 'expired'].includes(status)) {
-      params.append('status', status);
-    }
-
-    const query = params.toString() ? `?${params.toString()}` : '';
+    const validStatus = status && ['pending', 'confirmed', 'completed', 'cancelled', 'expired'].includes(status)
+      ? status
+      : '';
+    const query = buildListQueryString({
+      page,
+      per_page,
+      maxPerPage: 50,
+      extraParams: { status: validStatus },
+    });
     return apiRequest(`${ENDPOINTS.orders.list}${query}`, { method: 'GET' });
   },
 
+  /**
+   * جلب تفاصيل طلب حجز محدد يخص المشتري الحالي.
+   * المدخلات: id (معرف طلب الحجز).
+   * المخرجات: تفاصيل الطلب وعناصره.
+   */
   getOwnById: async (id) => {
     return apiRequest(ENDPOINTS.orders.details(id), { method: 'GET' });
   },
 };
 
-// وحدة خدمات سعر الصرف وإعدادات المنصة (ExchangeRateController: GET /api/v1/settings/exchange-rate)
+/**
+ * وحدة خدمات سعر الصرف وإعدادات المنصة العامة والإدارية.
+ */
 export const settingsApi = {
+  /**
+   * جلب سعر الصرف الرسمي (USD -> YER) وتحويله من وحدة ×10000 إلى القيمة الفعلية.
+   * المخرجات: كائن يحتوي على السعر الفعلي والسعر المضروب ومعامل القياس وتاريخ السريان.
+   */
   getExchangeRate: async () => {
     const res = await apiRequest(ENDPOINTS.settings.exchangeRate, { method: 'GET' });
     const data = res?.data || {};
@@ -652,10 +835,19 @@ export const settingsApi = {
     };
   },
 
+  /**
+   * جلب الإعدادات العامة المتاحة للعرض (سعر الصرف العام).
+   * المخرجات: استجابة الخادم للإعدادات العامة.
+   */
   getPublic: async () => {
     return apiRequest(ENDPOINTS.settings.public, { method: 'GET' });
   },
 
+  /**
+   * تحديث إعدادات المنصة من لوحة المسؤول.
+   * المدخلات: payload (قيم الإعدادات المراد تحديثها).
+   * المخرجات: استجابة الخادم بتأكيد الحفظ.
+   */
   updateAdmin: async (payload = {}) => {
     return apiRequest(ENDPOINTS.settings.admin, {
       method: 'PUT',
