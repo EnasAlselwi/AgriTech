@@ -79,6 +79,11 @@ export const ENDPOINTS = {
     exchangeRate: '/settings/exchange-rate',
     admin: '/admin/settings',
   },
+  supportTickets: {
+    list: '/support-tickets',
+    create: '/support-tickets',
+    details: (id) => `/support-tickets/${id}`,
+  },
 };
 
 /**
@@ -244,9 +249,25 @@ function translateServerErrorMessage(rawMessage) {
     return '';
   }
 
+  const lower = message.toLowerCase();
+
   // تعريب رسالة تجاوز الكمية المطلوبة للمخزون المتاح
-  if (message.toLowerCase().includes('requested quantity exceeds available product stock')) {
+  if (lower.includes('requested quantity exceeds available product stock')) {
     return 'الكمية المطلوبة تتجاوز المخزون المتاح حالياً لهذا المحصول';
+  }
+
+  // تعريب رسائل التحقق والمصادقة الشائعة لنموذج تذاكر الدعم والتواصل
+  if (lower.includes('unauthenticated')) {
+    return 'يرجى تسجيل الدخول بحسابك أولاً لإرسال وحفظ تذكرة الدعم.';
+  }
+  if (lower.includes('issue type') && (lower.includes('invalid') || lower.includes('required'))) {
+    return 'يرجى اختيار تصنيف استفسار صالح.';
+  }
+  if (lower.includes('issue details') && lower.includes('required')) {
+    return 'يرجى كتابة تفاصيل الرسالة قبل الإرسال.';
+  }
+  if (lower.includes('issue details') && (lower.includes('2000') || lower.includes('greater than'))) {
+    return 'يجب ألا تتجاوز تفاصيل الرسالة 2000 حرف.';
   }
 
   return message;
@@ -873,5 +894,114 @@ export const settingsApi = {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
+  },
+};
+
+// القيم المسموح بها لحقل issue_type المطابقة لقواعد StoreSupportTicketRequest.php في Laravel
+export const ALLOWED_SUPPORT_ISSUE_TYPES = [
+  'technical',
+  'account',
+  'sensor',
+  'farm_management',
+  'marketplace',
+  'product',
+  'reservation_order',
+  'other',
+];
+
+const MOCK_SUPPORT_TICKETS_KEY = 'agrimarket_mock_support_tickets';
+
+/**
+ * تنسيق نص تفاصيل التذكرة (issue_details) ضمن حد 2000 حرف المعتمد في الخادم.
+ * المدخلات: { issue_details, name, phone, subject, message }.
+ * المخرجات: نص موحد وجاهز للحفظ في جدول support_tickets.
+ */
+function buildSupportTicketDetails({ issue_details, name, phone, subject, message } = {}) {
+  const explicitDetails = String(issue_details || '').trim();
+  if (explicitDetails) {
+    return explicitDetails.slice(0, 2000);
+  }
+
+  const lines = [
+    subject ? `الموضوع: ${String(subject).trim()}` : '',
+    name ? `المرسل: ${String(name).trim()}` : '',
+    phone ? `الهاتف: ${String(phone).trim()}` : '',
+    message ? `التفاصيل:\n${String(message).trim()}` : '',
+  ].filter(Boolean);
+
+  return lines.join('\n').slice(0, 2000);
+}
+
+/**
+ * وحدة خدمات تذاكر الدعم والتواصل (/api/v1/support-tickets) مع دعم الوضعين الحي والتجريبي.
+ */
+export const supportTicketsApi = {
+  /**
+   * إرسال تذكرة دعم أو استفسار جديد لحفظها في قاعدة البيانات عبر POST /api/v1/support-tickets.
+   * المدخلات: payload ({ issue_type, issue_details } أو حقول نموذج التواصل).
+   * المخرجات: استجابة الخادم متضمنة بيانات التذكرة المنشأة ورقمها المرجعي (ticket_id).
+   */
+  createTicket: async (payload = {}) => {
+    const rawType = String(payload.issue_type || 'other').trim();
+    const issue_type = ALLOWED_SUPPORT_ISSUE_TYPES.includes(rawType) ? rawType : 'other';
+    const issue_details = buildSupportTicketDetails(payload);
+
+    if (!issue_details) {
+      throw new ApiError('يرجى كتابة تفاصيل الرسالة قبل الإرسال.', 422);
+    }
+
+    // في وضع المحاكاة التجريبي تُحفظ التذكرة محلياً مع توليد رقم مرجعي واضح
+    if (USE_MOCK_API) {
+      let existing = [];
+      try {
+        const rawStored = localStorage.getItem(MOCK_SUPPORT_TICKETS_KEY);
+        existing = rawStored ? JSON.parse(rawStored) : [];
+        if (!Array.isArray(existing)) existing = [];
+      } catch (storageError) {
+        console.warn('تعذر قراءة التذاكر المحلية التجريبية:', storageError);
+        existing = [];
+      }
+
+      const nextTicket = {
+        ticket_id: Date.now(),
+        issue_type,
+        issue_details,
+        ticket_status: 'open',
+        created_at: new Date().toISOString(),
+      };
+
+      try {
+        localStorage.setItem(MOCK_SUPPORT_TICKETS_KEY, JSON.stringify([nextTicket, ...existing]));
+      } catch (saveError) {
+        console.warn('تعذر حفظ التذكرة التجريبية محلياً:', saveError);
+      }
+
+      return { success: true, data: nextTicket };
+    }
+
+    return apiRequest(ENDPOINTS.supportTickets.create, {
+      method: 'POST',
+      body: JSON.stringify({ issue_type, issue_details }),
+    });
+  },
+
+  /**
+   * جلب تذاكر الدعم الخاصة بالمستخدم المسجّل حالياً عبر GET /api/v1/support-tickets.
+   * المدخلات: لا يوجد.
+   * المخرجات: استجابة تحتوي مصفوفة التذاكر في الحقل data.
+   */
+  getMyTickets: async () => {
+    if (USE_MOCK_API) {
+      try {
+        const rawStored = localStorage.getItem(MOCK_SUPPORT_TICKETS_KEY);
+        const parsed = rawStored ? JSON.parse(rawStored) : [];
+        return { success: true, data: Array.isArray(parsed) ? parsed : [] };
+      } catch (storageError) {
+        console.warn('تعذر قراءة سجل التذاكر المحلية:', storageError);
+        return { success: true, data: [] };
+      }
+    }
+
+    return apiRequest(ENDPOINTS.supportTickets.list, { method: 'GET' });
   },
 };

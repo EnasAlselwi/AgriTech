@@ -9,28 +9,55 @@ import {
   MessageSquareText,
   CheckCircle2,
   Sprout,
+  AlertCircle,
+  Send,
+  Tag,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { SITE_CONFIG } from '../config/siteConfig';
+import { USE_MOCK_API, supportTicketsApi } from '../services/api';
 import { DEFAULT_WHATSAPP_PHONE } from '../services/whatsapp';
 import BotVerification from '../components/common/BotVerification';
 import WhatsAppIcon from '../components/icons/WhatsAppIcon';
 
-// صفحة تواصل معنا المستقلة: نموذج التواصل المباشر وبيانات الدعم الميداني
+// قائمة تصنيفات الاستفسارات المتوافقة مع حقل issue_type في الخادم الخلفي
+const SUPPORT_ISSUE_OPTIONS = [
+  { id: 'marketplace', labelAr: 'استفسار عن السوق والتوريد', labelEn: 'Marketplace & Supply' },
+  { id: 'product', labelAr: 'استفسار عن محصول محدد', labelEn: 'Product Inquiry' },
+  { id: 'reservation_order', labelAr: 'متابعة طلب حجز', labelEn: 'Reservation Order' },
+  { id: 'account', labelAr: 'الحساب وتسجيل الدخول', labelEn: 'Account Support' },
+  { id: 'technical', labelAr: 'دعم تقني', labelEn: 'Technical Issue' },
+  { id: 'other', labelAr: 'استفسار عام / أخرى', labelEn: 'General / Other' },
+];
+
+// صفحة تواصل معنا المستقلة: نموذج حفظ تذاكر الدعم في الخادم مع متابعة اختيارية عبر واتساب
+// المدخلات: لا يوجد | المخرجات: واجهة التواصل والدعم الميداني
 export default function ContactPage() {
+  const { user, requireAuth } = useAuth();
   const { isEnglish } = useSettings();
   const lang = isEnglish ? 'en' : 'ar';
 
-  // حقول نموذج التواصل المباشر
-  const [senderName, setSenderName] = useState('');
-  const [senderPhone, setSenderPhone] = useState('');
+  // حقول نموذج التواصل المباشر وإرسال التذكرة (مع استخلاص قيم الحساب المسجل دون setState داخل useEffect)
+  const [customName, setCustomName] = useState(null);
+  const [customPhone, setCustomPhone] = useState(null);
+  const [issueType, setIssueType] = useState('marketplace');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
 
-  // حالة التحقق البشري وإشعار الإرسال
+  const defaultUserName = user
+    ? (`${user.first_name || ''} ${user.last_name || ''}`.trim() || user.name || '')
+    : '';
+  const senderName = customName !== null ? customName : defaultUserName;
+  const senderPhone = customPhone !== null ? customPhone : (user?.phone || '');
+
+  // حالة التحقق البشري وإرسال التذكرة إلى الخادم الخلفي والنتائج
   const [isBotVerified, setIsBotVerified] = useState(false);
   const [resetTrigger, setResetTrigger] = useState(0);
-  const [sentNotice, setSentNotice] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [sentTicket, setSentTicket] = useState(null);
+  const [followUpWhatsAppUrl, setFollowUpWhatsAppUrl] = useState('');
 
   // رابط محادثة واتساب المباشر للدعم الفوري
   const directWhatsAppUrl = `https://wa.me/${SITE_CONFIG.contact.whatsappNumber}?text=${encodeURIComponent(
@@ -39,14 +66,14 @@ export default function ContactPage() {
       : `السلام عليكم، أود التواصل مع فريق الدعم الميداني لمنصة ${SITE_CONFIG.brand.name}.`
   )}`;
 
-  // إرسال رسالة التواصل عبر واتساب بصيغة منظمة بعد اجتياز التحقق البشري
-  const handleContactSubmit = (e) => {
-    e.preventDefault();
-    if (!isBotVerified) return;
-
+  // بناء رابط واتساب اختياري لمتابعة التذكرة بعد حفظها في الخادم
+  // المدخلات: بيانات التذكرة والنموذج | المخرجات: رابط wa.me جاهز للمتابعة الاختيارية
+  const buildOptionalWhatsAppUrl = (ticketId) => {
+    const selectedType = SUPPORT_ISSUE_OPTIONS.find((opt) => opt.id === issueType);
     const lines = [
-      `*رسالة تواصل جديدة - ${SITE_CONFIG.brand.name}*`,
+      `*متابعة تذكرة دعم #${ticketId || '-'} - ${SITE_CONFIG.brand.name}*`,
       '---------------------------------------',
+      selectedType ? `- التصنيف: ${isEnglish ? selectedType.labelEn : selectedType.labelAr}` : '',
       `- الاسم: ${senderName.trim()}`,
       `- رقم الهاتف: ${senderPhone.trim()}`,
       subject.trim() ? `- الموضوع: ${subject.trim()}` : '',
@@ -55,19 +82,65 @@ export default function ContactPage() {
     ].filter(Boolean);
 
     const cleanPhone = String(DEFAULT_WHATSAPP_PHONE).replace(/[^0-9]/g, '');
-    window.open(
-      `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
 
-    setSenderName('');
-    setSenderPhone('');
-    setSubject('');
-    setMessage('');
-    setIsBotVerified(false);
-    setResetTrigger((prev) => prev + 1);
-    setSentNotice(true);
+  // تنفيذ إرسال التذكرة وحفظها في قاعدة البيانات عبر supportTicketsApi
+  // المدخلات: لا يوجد | المخرجات: حفظ التذكرة وعرض الرقم المرجعي أو رسالة الخطأ
+  const submitSupportTicket = async () => {
+    setIsSubmitting(true);
+    setSubmitError('');
+    setSentTicket(null);
+
+    try {
+      const response = await supportTicketsApi.createTicket({
+        issue_type: issueType,
+        name: senderName,
+        phone: senderPhone,
+        subject,
+        message,
+      });
+
+      const created = response?.data || null;
+      const ticketId = created?.ticket_id ?? created?.id ?? '';
+
+      setSentTicket(created || { ticket_id: ticketId || 'NEW' });
+      setFollowUpWhatsAppUrl(buildOptionalWhatsAppUrl(ticketId));
+
+      // إعادة ضبط حقول الرسالة والتحقق البشري بعد الحفظ الناجح
+      setSubject('');
+      setMessage('');
+      setIsBotVerified(false);
+      setResetTrigger((prev) => prev + 1);
+    } catch (error) {
+      setSubmitError(
+        error?.message ||
+          (isEnglish
+            ? 'Unable to save your support ticket right now. Please try again.'
+            : 'تعذر حفظ تذكرة الدعم في النظام حالياً. يرجى المحاولة مجدداً.')
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // معالجة إرسال النموذج: يتحقق من الجلسة في الوضع الحي ثم يحفظ التذكرة بالخادم
+  // المدخلات: e (حدث إرسال النموذج) | المخرجات: لا يوجد
+  const handleContactSubmit = (e) => {
+    e.preventDefault();
+    if (!isBotVerified || isSubmitting) return;
+
+    if (!USE_MOCK_API) {
+      requireAuth(
+        submitSupportTicket,
+        isEnglish
+          ? 'Please sign in to save your support ticket and track its reference number.'
+          : 'يرجى تسجيل الدخول بحسابك لحفظ تذكرة الدعم والحصول على رقمها المرجعي.'
+      );
+      return;
+    }
+
+    submitSupportTicket();
   };
 
   return (
@@ -97,14 +170,37 @@ export default function ContactPage() {
               {isEnglish ? 'Send a Direct Message' : 'أرسل رسالة مباشرة'}
             </h2>
 
-            {sentNotice && (
-              <div className="mb-4 p-3.5 rounded-xl bg-[#E9F2E4] dark:bg-emerald-950/50 border border-[#31691D]/25 text-[#31691D] dark:text-[#7BC662] text-xs sm:text-sm font-semibold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  {isEnglish
-                    ? 'Your inquiry has been prepared and opened in WhatsApp.'
-                    : 'تم تجهيز رسالتك وفتح محادثة واتساب بنجاح.'}
-                </span>
+            {sentTicket && (
+              <div className="mb-4 p-4 rounded-xl bg-[#E9F2E4] dark:bg-emerald-950/50 border border-[#31691D]/25 text-[#31691D] dark:text-[#7BC662] text-xs sm:text-sm space-y-2.5">
+                <div className="flex items-start gap-2 font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    {isEnglish
+                      ? `Your support ticket (#${sentTicket.ticket_id}) has been saved successfully.`
+                      : `تم حفظ تذكرتك بنجاح في النظام بالرقم المرجعي (#${sentTicket.ticket_id}).`}
+                  </span>
+                </div>
+
+                {followUpWhatsAppUrl && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <a
+                      href={followUpWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-colors shadow-xs"
+                    >
+                      <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{isEnglish ? 'Follow up via WhatsApp (Optional)' : 'المتابعة عبر واتساب (اختياري)'}</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {submitError && (
+              <div className="mb-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-300 text-xs sm:text-sm font-semibold flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{submitError}</span>
               </div>
             )}
 
@@ -120,7 +216,7 @@ export default function ContactPage() {
                     type="text"
                     required
                     value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
+                    onChange={(e) => setCustomName(e.target.value)}
                     placeholder={isEnglish ? 'Enter your name' : 'أدخل اسمك الكامل'}
                     className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/50 bg-[#F4F7F2] dark:bg-[#162820] text-[#1A2B15] dark:text-white focus:outline-none focus:border-primary"
                   />
@@ -137,25 +233,46 @@ export default function ContactPage() {
                     required
                     dir="ltr"
                     value={senderPhone}
-                    onChange={(e) => setSenderPhone(e.target.value)}
+                    onChange={(e) => setCustomPhone(e.target.value)}
                     placeholder="770000000"
                     className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/50 bg-[#F4F7F2] dark:bg-[#162820] text-[#1A2B15] dark:text-white focus:outline-none focus:border-primary text-start"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="contact-subject" className="text-xs font-bold text-[#1A2B15] dark:text-gray-200">
-                  {isEnglish ? 'Subject (Optional)' : 'موضوع الاستفسار (اختياري)'}
-                </label>
-                <input
-                  id="contact-subject"
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder={isEnglish ? 'e.g. Wholesale inquiry / Order support' : 'مثال: استفسار عن توريد محمصة أو متابعة طلب'}
-                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/50 bg-[#F4F7F2] dark:bg-[#162820] text-[#1A2B15] dark:text-white focus:outline-none focus:border-primary"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-issue-type" className="text-xs font-bold text-[#1A2B15] dark:text-gray-200 flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-[#31691D] dark:text-[#7BC662]" />
+                    <span>{isEnglish ? 'Inquiry Category' : 'تصنيف الاستفسار'} *</span>
+                  </label>
+                  <select
+                    id="contact-issue-type"
+                    value={issueType}
+                    onChange={(e) => setIssueType(e.target.value)}
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/50 bg-[#F4F7F2] dark:bg-[#162820] text-[#1A2B15] dark:text-white focus:outline-none focus:border-primary"
+                  >
+                    {SUPPORT_ISSUE_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {isEnglish ? opt.labelEn : opt.labelAr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-subject" className="text-xs font-bold text-[#1A2B15] dark:text-gray-200">
+                    {isEnglish ? 'Subject (Optional)' : 'موضوع الاستفسار (اختياري)'}
+                  </label>
+                  <input
+                    id="contact-subject"
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder={isEnglish ? 'e.g. Wholesale inquiry / Order support' : 'مثال: استفسار عن توريد محمصة أو متابعة طلب'}
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/50 bg-[#F4F7F2] dark:bg-[#162820] text-[#1A2B15] dark:text-white focus:outline-none focus:border-primary"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -179,11 +296,15 @@ export default function ContactPage() {
 
               <button
                 type="submit"
-                disabled={!isBotVerified}
+                disabled={!isBotVerified || isSubmitting}
                 className="w-full py-3 px-4 rounded-xl bg-[#31691D] hover:bg-[#255215] text-white text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
-                <WhatsAppIcon className="w-4 h-4 shrink-0" />
-                <span>{isEnglish ? 'Send Message via WhatsApp' : 'إرسال الرسالة عبر واتساب'}</span>
+                <Send className="w-4 h-4 shrink-0" />
+                <span>
+                  {isSubmitting
+                    ? (isEnglish ? 'Saving Ticket...' : 'جاري حفظ التذكرة...')
+                    : (isEnglish ? 'Submit Support Ticket' : 'إرسال وحفظ التذكرة')}
+                </span>
               </button>
             </form>
           </div>
