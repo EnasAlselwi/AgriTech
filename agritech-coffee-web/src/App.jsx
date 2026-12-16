@@ -24,6 +24,7 @@ import ContactPage from './pages/ContactPage';
 import FarmersPage from './pages/FarmersPage';
 import BuyerDashboard from './pages/BuyerDashboard';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { FavoritesProvider } from './context/FavoritesContext';
 import { CartProvider } from './context/CartContext';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { SITE_CONFIG } from './config/siteConfig';
@@ -325,9 +326,11 @@ export default function App() {
     <BrowserRouter>
       <SettingsProvider>
         <AuthProvider>
-          <CartProvider>
-            <AppContent />
-          </CartProvider>
+          <FavoritesProvider>
+            <CartProvider>
+              <AppContent />
+            </CartProvider>
+          </FavoritesProvider>
         </AuthProvider>
       </SettingsProvider>
     </BrowserRouter>

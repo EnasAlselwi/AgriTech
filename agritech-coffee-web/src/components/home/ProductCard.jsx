@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ShoppingBag, Check, MapPin } from 'lucide-react';
+import { ShoppingBag, Check, MapPin, Heart } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useFavorites } from '../../context/FavoritesContext';
 import { useSettings } from '../../context/SettingsContext';
 import { openWhatsAppInquiry } from '../../services/whatsapp';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
@@ -13,7 +14,9 @@ export default function ProductCard({
   index = 0,
 }) {
   const { addToCart, triggerFlyToCart } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { t, settings, isEnglish, convertUsdToYer, convertYerToUsd, exchangeRateStatus } = useSettings();
+  const savedInFavorites = isFavorite(product);
 
   // مرجع البطاقة وحالة أجهزة سطح المكتب
   const cardRef = useRef(null);
@@ -187,6 +190,33 @@ export default function ProductCard({
               {displayBadge}
             </div>
           )}
+
+          {/* زر المفضلة السريع في زاوية الصورة دون فتح نافذة التفاصيل */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleFavorite(product);
+            }}
+            aria-label={
+              savedInFavorites
+                ? (isEnglish ? 'Remove from favorites' : 'إزالة من المفضلة')
+                : (isEnglish ? 'Add to favorites' : 'حفظ في المفضلة')
+            }
+            aria-pressed={savedInFavorites}
+            title={
+              savedInFavorites
+                ? (isEnglish ? 'Remove from favorites' : 'إزالة من المفضلة')
+                : (isEnglish ? 'Save to favorites' : 'حفظ في المفضلة')
+            }
+            className={`absolute top-2.5 rtl:left-2.5 ltr:right-2.5 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md border transition-all duration-200 cursor-pointer shadow-sm ${
+              savedInFavorites
+                ? 'bg-[#F9FBF7]/95 border-[#C23B2B]/25 text-[#C23B2B] scale-105 dark:bg-[#232b24]/95 dark:border-[#C23B2B]/40'
+                : 'bg-[#F9FBF7]/85 border-primary/15 text-[#3F4A3C] hover:text-[#31691D] hover:bg-[#F9FBF7] dark:bg-[#1a221b]/85 dark:border-[#7BC662]/20 dark:text-[#d5dbd3]'
+            }`}
+          >
+            <Heart className={`w-4 h-4 transition-transform ${savedInFavorites ? 'fill-current scale-105' : ''}`} />
+          </button>
           {/* شارة المنطقة الزراعية بخلفية ضبابية في الزاوية السفلية للصورة */}
           {displayOrigin && (
             <div className="absolute bottom-2.5 rtl:right-2.5 ltr:left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg backdrop-blur-md bg-[#142610]/70 text-[#F9FBF7] text-[11px] font-semibold shadow-sm border border-[#F9FBF7]/15">

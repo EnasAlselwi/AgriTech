@@ -8,8 +8,10 @@ import {
   MapPin,
   Coffee,
   FileText,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useFavorites } from '../../context/FavoritesContext';
 import { useSettings } from '../../context/SettingsContext';
 
 // مكوّن النافذة المنبثقة المبسطة لعرض تفاصيل المحصول الأساسية وحجزه أو إضافته للطلب
@@ -21,6 +23,7 @@ export default function ProductModal({
   onReserve = () => {},
 }) {
   const { user, requireAuth } = useAuth();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const { t, isEnglish, convertUsdToYer, convertYerToUsd, exchangeRateStatus } = useSettings();
 
   // الاحتفاظ بنسخة المحصول محلياً لتمكين حركات الإغلاق المتناسقة
@@ -33,6 +36,7 @@ export default function ProductModal({
 
   // المحصول الفعلي المعتمد للعرض داخل النافذة
   const activeProduct = product || cachedProduct;
+  const savedInFavorites = activeProduct ? isFavorite(activeProduct) : false;
 
   // حالة معرف المحصول المعروض حالياً لضبط الخيارات بدقة
   const [prevProductId, setPrevProductId] = useState(activeProduct?.id);
@@ -227,14 +231,39 @@ export default function ProductModal({
               {/* العمود الثاني: التفاصيل الأساسية وخيارات الطلب */}
               <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-3.5">
-                  {/* 1. اسم المنتج وشارة المنطقة الزراعية */}
+                  {/* 1. اسم المنتج وزر الحفظ في المفضلة وشارة المنطقة الزراعية */}
                   <div className="space-y-1.5 rtl:pl-8 ltr:pr-8">
-                    <h2
-                      id="modal-product-title"
-                      className="font-headline-lg text-xl sm:text-[23px] text-on-surface dark:text-white font-bold leading-snug"
-                    >
-                      {displayName}
-                    </h2>
+                    <div className="flex items-start justify-between gap-2.5">
+                      <h2
+                        id="modal-product-title"
+                        className="font-headline-lg text-xl sm:text-[23px] text-on-surface dark:text-white font-bold leading-snug"
+                      >
+                        {displayName}
+                      </h2>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(activeProduct)}
+                        aria-label={
+                          savedInFavorites
+                            ? (isEnglish ? 'Remove from favorites' : 'إزالة من المفضلة')
+                            : (isEnglish ? 'Add to favorites' : 'حفظ في المفضلة')
+                        }
+                        aria-pressed={savedInFavorites}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                          savedInFavorites
+                            ? 'bg-[#FFF3F1] border-[#C23B2B]/25 text-[#C23B2B] dark:bg-red-950/30 dark:border-red-500/30 dark:text-red-300'
+                            : 'bg-[#F4F7F2] border-primary/15 text-[#31691D] hover:bg-[#E9F2E4] dark:bg-[#232b24] dark:border-[#7BC662]/20 dark:text-[#7BC662]'
+                        }`}
+                      >
+                        <Heart className={`w-3.5 h-3.5 ${savedInFavorites ? 'fill-current' : ''}`} />
+                        <span>
+                          {savedInFavorites
+                            ? (isEnglish ? 'Saved' : 'محفوظ')
+                            : (isEnglish ? 'Save' : 'حفظ')}
+                        </span>
+                      </button>
+                    </div>
 
                     {/* 2. طريقة المعالجة والتحميص */}
                     {displayProcessing && (

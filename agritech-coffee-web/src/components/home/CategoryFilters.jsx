@@ -1,4 +1,4 @@
-import { Search, X, ArrowUpDown, RotateCcw, Package } from 'lucide-react';
+import { Search, X, ArrowUpDown, RotateCcw, Package, Heart } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 import { CATEGORIES } from '../../data/mockData';
 
@@ -13,11 +13,15 @@ export default function CategoryFilters({
   sortBy = 'featured',
   onSortChange = () => {},
   onResetFilters = () => {},
+  showFavoritesFilter = false,
+  favoritesOnly = false,
+  onToggleFavoritesOnly = () => {},
+  favoritesCount = 0,
 }) {
   const { t, isEnglish } = useSettings();
 
   // التحقق من تفعيل أي فلتر أو بحث لإظهار زر إعادة الضبط السريع
-  const hasActiveFilters = searchQuery.trim() !== '' || selectedCategory !== 'all' || sortBy !== 'featured';
+  const hasActiveFilters = searchQuery.trim() !== '' || selectedCategory !== 'all' || sortBy !== 'featured' || favoritesOnly;
 
   return (
     <div className="w-full rounded-2xl bg-[#F9FBF7] dark:bg-[#191F1A] border border-primary/15 dark:border-[#7BC662]/15 shadow-sm p-4 space-y-3.5 text-start transition-colors">
@@ -125,6 +129,32 @@ export default function CategoryFilters({
               </button>
             );
           })}
+
+          {/* خيار الفلترة السريع لعرض المحاصيل المحفوظة في المفضلة فقط مع عداد المحفوظات */}
+          {showFavoritesFilter && (
+            <button
+              type="button"
+              onClick={onToggleFavoritesOnly}
+              aria-pressed={favoritesOnly}
+              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm transition-all cursor-pointer select-none ${
+                favoritesOnly
+                  ? 'bg-primary text-on-primary font-semibold shadow-xs'
+                  : 'bg-primary/5 text-on-surface hover:bg-primary/10 font-medium dark:bg-[#232b24] dark:text-[#d5dbd3] dark:hover:bg-[#2c362d]'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-current' : 'text-[#C23B2B]'}`} />
+              <span>{isEnglish ? 'Favorites only' : 'المفضلة فقط'}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none ${
+                  favoritesOnly
+                    ? 'bg-white/20 text-on-primary'
+                    : 'bg-primary/10 text-primary dark:bg-[#7BC662]/15 dark:text-[#7BC662]'
+                }`}
+              >
+                {favoritesCount}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

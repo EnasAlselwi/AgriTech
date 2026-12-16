@@ -15,8 +15,12 @@ import {
   User,
   Check,
   X,
+  Heart,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { useSettings } from '../context/SettingsContext';
 import { mockOrders, mockProducts } from '../data/mockData';
 import { openWhatsApp } from '../services/whatsapp';
@@ -30,7 +34,14 @@ import WhatsAppIcon from '../components/icons/WhatsAppIcon';
 // صفحة حساب المشتري المبسطة: بطاقة بيانات العميل الأساسية وسجل الطلبات والحجوزات فقط
 export default function BuyerDashboard({ onReturnToStore = () => {} }) {
   const { user, logout } = useAuth();
+  const { addToCart } = useCart();
+  const { favorites, favoritesCount, removeFavorite } = useFavorites();
   const { t, isEnglish } = useSettings();
+
+  // حالة التبويب الرئيسي داخل لوحة المشتري: سجل الطلبات أو محاصيلي المفضلة
+  const [activeSection, setActiveSection] = useState('orders');
+  // معرّف المحصول المضاف للتو من المفضلة لإظهار تأكيد مرئي سريع على الزر
+  const [addedFavoriteId, setAddedFavoriteId] = useState(null);
 
   // خريطة مطابقة حالات المعاملات مع الشارات النصية واللونية المتوافقة مع الوضعين النهاري والليلي
   const statusConfig = {
@@ -437,8 +448,164 @@ export default function BuyerDashboard({ onReturnToStore = () => {} }) {
             </div>
           </aside>
 
-          {/* الجزء الثاني (8 من 12): سجل طلباتي وحجوزاتي */}
+          {/* الجزء الثاني (8 من 12): سجل طلباتي وحجوزاتي ومحاصيلي المفضلة */}
           <main className="lg:col-span-8 flex flex-col gap-5">
+            {/* شريط التبديل الخفيف بين سجل الطلبات وقسم محاصيلي المفضلة */}
+            <div className="inline-flex items-center gap-1.5 self-start p-1 rounded-xl bg-white dark:bg-[#122019] border border-[#DCE5D8] dark:border-emerald-900/40 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setActiveSection('orders')}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  activeSection === 'orders'
+                    ? 'bg-[#31691D] text-white shadow-xs'
+                    : 'text-[#556650] dark:text-gray-300 hover:bg-[#F4F7F2] dark:hover:bg-[#162820]'
+                }`}
+              >
+                <Package className="w-4 h-4" />
+                <span>{t('dashboard.historyTitle')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSection('favorites')}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  activeSection === 'favorites'
+                    ? 'bg-[#31691D] text-white shadow-xs'
+                    : 'text-[#556650] dark:text-gray-300 hover:bg-[#F4F7F2] dark:hover:bg-[#162820]'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${activeSection === 'favorites' ? 'fill-current' : 'text-[#C23B2B]'}`} />
+                <span>{isEnglish ? 'My Favorite Crops' : 'محاصيلي المفضلة'}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none ${
+                    activeSection === 'favorites'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#E9F2E4] text-[#31691D] dark:bg-emerald-900/50 dark:text-[#7BC662]'
+                  }`}
+                >
+                  {favoritesCount}
+                </span>
+              </button>
+            </div>
+
+            {activeSection === 'favorites' ? (
+              <section className="flex flex-col gap-4">
+                {/* ترويسة قسم محاصيلي المفضلة */}
+                <div>
+                  <h2 className="font-headline-sm text-lg sm:text-xl text-[#1A2B15] dark:text-white font-bold">
+                    {isEnglish ? 'My Favorite Crops' : 'محاصيلي المفضلة'}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#556650] dark:text-gray-400 mt-0.5">
+                    {isEnglish
+                      ? 'Saved crops ready to add to your cart or manage at any time.'
+                      : 'المحاصيل التي قمت بحفظها لسهولة طلبها وإضافتها للسلة في أي وقت.'}
+                  </p>
+                </div>
+
+                {favorites.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {favorites.map((favProduct) => {
+                      const favId = favProduct.product_id ?? favProduct.id;
+                      const favName = isEnglish
+                        ? (favProduct.name_en || favProduct.name)
+                        : (favProduct.name || favProduct.name_en);
+                      const favOrigin = isEnglish
+                        ? (favProduct.origin_en || favProduct.origin)
+                        : (favProduct.origin || favProduct.origin_en);
+                      const favCurrency = favProduct.currency === 'YER' ? 'YER' : 'USD';
+                      const favPriceText = favCurrency === 'YER'
+                        ? `${Math.round(Number(favProduct.price || 0)).toLocaleString()} ${t('product.yerUnit')}`
+                        : `$${Number(favProduct.price || 0).toFixed(2)}`;
+                      const isJustAdded = addedFavoriteId === favId;
+
+                      return (
+                        <div
+                          key={favId}
+                          className="rounded-2xl bg-white dark:bg-[#122019] p-4 border border-[#DCE5D8] dark:border-emerald-900/40 shadow-xs flex flex-col gap-3.5 justify-between text-start"
+                        >
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={favProduct.image_url || '/images/coffee-1.jpg'}
+                              alt={favName}
+                              className="w-16 h-16 rounded-xl object-cover shrink-0 bg-[#F4F7F2] dark:bg-[#162820] border border-[#DCE5D8]/70 dark:border-emerald-900/30"
+                            />
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <h3 className="text-sm font-bold text-[#1A2B15] dark:text-white truncate">
+                                {favName}
+                              </h3>
+                              {favOrigin && (
+                                <p className="text-xs text-[#556650] dark:text-gray-400 flex items-center gap-1 truncate">
+                                  <MapPin className="w-3 h-3 text-[#31691D] dark:text-[#7BC662] shrink-0" />
+                                  <span className="truncate">{favOrigin}</span>
+                                </p>
+                              )}
+                              <p className="text-sm font-bold text-[#31691D] dark:text-[#7BC662]">
+                                {favPriceText}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 pt-2 border-t border-[#DCE5D8]/70 dark:border-emerald-900/30">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addToCart(favProduct, 1, { openDrawer: true });
+                                setAddedFavoriteId(favId);
+                                setTimeout(() => setAddedFavoriteId(null), 1500);
+                              }}
+                              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                                isJustAdded
+                                  ? 'bg-[#255215] text-white'
+                                  : 'bg-[#31691D] hover:bg-[#255215] text-white'
+                              }`}
+                            >
+                              {isJustAdded ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
+                              <span>
+                                {isJustAdded
+                                  ? (isEnglish ? 'Added!' : 'تمت الإضافة!')
+                                  : (isEnglish ? 'Add to Cart' : 'إضافة للسلة')}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => removeFavorite(favId)}
+                              aria-label={isEnglish ? 'Remove from favorites' : 'إزالة من المفضلة'}
+                              className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-[#DCE5D8] dark:border-emerald-900/40 bg-[#F4F7F2] hover:bg-[#FFF3F1] hover:border-[#C23B2B]/30 text-[#556650] hover:text-[#C23B2B] dark:bg-[#162820] dark:text-gray-300 dark:hover:text-red-300 text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{isEnglish ? 'Remove' : 'إزالة'}</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-white dark:bg-[#122019] p-10 sm:p-14 text-center flex flex-col items-center gap-3 border border-[#DCE5D8] dark:border-emerald-900/40 shadow-xs">
+                    <div className="w-14 h-14 rounded-2xl bg-[#F4F7F2] dark:bg-[#162820] border border-[#DCE5D8] dark:border-emerald-900/40 flex items-center justify-center text-[#C23B2B]">
+                      <Heart className="w-6 h-6" />
+                    </div>
+                    <h3 className="font-headline-sm text-lg text-[#1A2B15] dark:text-white font-bold">
+                      {isEnglish ? 'No favorite crops yet' : 'لا توجد محاصيل محفوظة في المفضلة بعد'}
+                    </h3>
+                    <p className="font-body-md text-sm text-[#556650] dark:text-gray-400 max-w-sm">
+                      {isEnglish
+                        ? 'Tap the heart icon on any crop card in the store to save it here for quick ordering.'
+                        : 'اضغط على أيقونة القلب في أي محصول بالمتجر لحفظه هنا والوصول إليه بسرعة.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onReturnToStore}
+                      className="mt-1 px-5 py-2.5 rounded-xl bg-[#31691D] hover:bg-[#255215] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                      {isEnglish ? 'Browse Store' : 'تصفح المحاصيل'}
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <>
             {/* ترويسة السجل وأزرار التصفية السريعة */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -608,6 +775,8 @@ export default function BuyerDashboard({ onReturnToStore = () => {} }) {
                 </div>
               )}
             </div>
+              </>
+            )}
           </main>
         </div>
       </div>

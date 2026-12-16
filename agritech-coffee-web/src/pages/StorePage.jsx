@@ -6,6 +6,7 @@ import CategoryFilters from '../components/home/CategoryFilters';
 import ProductCard from '../components/home/ProductCard';
 import ProductModal from '../components/modals/ProductModal';
 import { useCart } from '../context/CartContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { useSettings } from '../context/SettingsContext';
 
 import { normalizeClassificationKey } from '../services/api';
@@ -20,6 +21,7 @@ export default function StorePage({
   onWhatsAppOrder = () => {},
 }) {
   const { addToCart } = useCart();
+  const { isFavorite, favoritesCount } = useFavorites();
   const { t, isEnglish } = useSettings();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -29,9 +31,10 @@ export default function StorePage({
   // حالة المحصول المحدد لفتح تفاصيله في النافذة المنبثقة
   const [selectedProduct, setSelectedProduct] = useState(null);
 
-  // حالات البحث الفوري والترتيب
+  // حالات البحث الفوري والترتيب والتصفية بالمفضلة
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('featured');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   // تحديث الفئة ومزامنتها مع عنوان الرابط
   const handleSelectCategory = (categoryId) => {
@@ -67,6 +70,11 @@ export default function StorePage({
       );
     }
 
+    // 1.5. التصفية حسب المحاصيل المحفوظة في المفضلة عند تفعيل الخيار
+    if (favoritesOnly) {
+      result = result.filter((product) => isFavorite(product));
+    }
+
     // 2. التصفية المباشرة بكلمة البحث
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -90,13 +98,14 @@ export default function StorePage({
     }
 
     return result;
-  }, [products, normalizedSelectedCategory, isUnsupportedCategory, searchQuery, sortBy]);
+  }, [products, normalizedSelectedCategory, isUnsupportedCategory, favoritesOnly, isFavorite, searchQuery, sortBy]);
 
   // دالة إعادة ضبط جميع الفلاتر والبحث والترتيب
   const handleResetFilters = () => {
     handleSelectCategory('all');
     setSearchQuery('');
     setSortBy('featured');
+    setFavoritesOnly(false);
   };
 
   // دالة الإضافة للطلب من داخل النافذة المنبثقة مع تسجيل كامل الخيارات المحددة
@@ -151,6 +160,10 @@ export default function StorePage({
           sortBy={sortBy}
           onSortChange={setSortBy}
           onResetFilters={handleResetFilters}
+          showFavoritesFilter
+          favoritesOnly={favoritesOnly}
+          onToggleFavoritesOnly={() => setFavoritesOnly((prev) => !prev)}
+          favoritesCount={favoritesCount}
         />
 
         {/* شبكة المنتجات المتجاوبة مع حالات التحميل والخطأ والفراغ */}
