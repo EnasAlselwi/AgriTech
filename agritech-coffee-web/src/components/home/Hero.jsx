@@ -115,7 +115,7 @@ export default function Hero({
       ref={heroContainerRef}
       onMouseMove={handleHeroMouseMove}
       onMouseLeave={handleHeroMouseLeave}
-      className="relative w-full overflow-hidden bg-transparent pt-24 sm:pt-24 lg:pt-24 pb-12 sm:pb-10 lg:pb-10 min-h-[calc(100vh-20px)] lg:min-h-0 flex flex-col justify-center transition-colors duration-300"
+      className="relative w-full overflow-hidden bg-transparent py-20 sm:py-24 lg:py-24 min-h-[calc(100vh-5rem)] flex flex-col justify-center transition-colors duration-300"
     >
       {/* خلفية الواجهة الترحيبية التفاعلية حسب الإعداد المختار */}
       {heroBg === 'particles' && <HeroParticlesBackground />}
@@ -207,26 +207,26 @@ export default function Hero({
                 </div>
               </motion.div>
 
-              {/* مجسم الهاتف ثلاثي الأبعاد بارتفاع مرن يتناسب مع عدد المحاصيل المعروضة دون فراغ داكن */}
+              {/* مجسم الهاتف ثلاثي الأبعاد بتناسب طولي أنيق وتوزيع هادئ للمسافات الداخلية */}
               <motion.div
                 style={{
                   rotateX: phoneRotateX,
                   rotateY: phoneRotateY,
                   transformStyle: 'preserve-3d',
                 }}
-                className="w-[255px] sm:w-[292px] rounded-[40px] border-[7px] border-[#142610] dark:border-[#31691D]/80 bg-[#142610] p-2.5 shadow-2xl shadow-[#142610]/70 relative overflow-hidden select-none"
+                className="w-[255px] sm:w-[292px] min-h-[430px] rounded-[40px] border-[7px] border-[#142610] dark:border-[#31691D]/80 bg-[#142610] p-2.5 shadow-2xl shadow-[#142610]/70 flex flex-col relative overflow-hidden select-none"
               >
                 {/* شريط الكاميرا والحساسات العلوي (Dynamic Island) */}
-                <div className="w-24 h-4 rounded-full bg-black mx-auto mb-2 flex items-center justify-center gap-1.5 shadow-inner z-20 relative">
+                <div className="w-24 h-4 rounded-full bg-black mx-auto mb-2.5 flex items-center justify-center gap-1.5 shadow-inner z-20 relative shrink-0">
                   <span className="w-2 h-2 rounded-full bg-[#142610]" />
                   <span className="w-1.5 h-1.5 rounded-full bg-[#7BC662]" />
                 </div>
 
-                {/* شاشة الهاتف الحقيقية المصغّرة بارتفاع متكيّف مع المحتوى */}
-                <div className="bg-[#142610] text-white rounded-[30px] p-3 pb-3.5 flex flex-col overflow-hidden">
+                {/* شاشة الهاتف الحقيقية المصغّرة بتوزيع هادئ يمنع الفراغ الداكن */}
+                <div className="bg-[#142610] text-white rounded-[30px] p-3.5 pb-4 flex-1 flex flex-col gap-3 overflow-hidden">
                   
                   {/* ترويسة التطبيق المصغرة */}
-                  <div className="flex items-center justify-between pb-2 border-b border-white/10 mb-2">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-white/10">
                     <span className="text-[11px] font-bold text-[#7BC662] truncate">
                       {t('hero.phoneAppTitle')}
                     </span>
@@ -236,35 +236,35 @@ export default function Hero({
                   </div>
 
                   {/* شريط بحث مصغّر داخل التطبيق */}
-                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 text-[9px] text-white/60 flex items-center gap-1.5 mb-2.5">
+                  <div className="rounded-xl bg-white/10 px-2.5 py-2 text-[9px] text-white/60 flex items-center gap-1.5">
                     <Search className="w-3 h-3 text-[#7BC662] shrink-0" />
                     <span className="truncate">{t('hero.phoneSearchPlaceholder')}</span>
                   </div>
 
                   {/* عنوان قائمة المحاصيل داخل الشاشة مع مؤشر حالة الاتصال */}
-                  <div className="flex items-center justify-between text-[10px] text-white/80 font-bold mb-1.5">
+                  <div className="flex items-center justify-between text-[10px] text-white/80 font-bold">
                     <span>{t('hero.phoneFeaturedTag')}</span>
                     <span className="text-[#7BC662] text-[9px] font-semibold">
                       • {isEnglish ? 'Connected' : 'متصل'}
                     </span>
                   </div>
 
-                  {/* شبكة مصغّرة من أحدث 4 محاصيل معتمدة بارتفاع متناسب مع المحتوى */}
+                  {/* شبكة مصغّرة من أحدث المحاصيل المعتمدة مع ارتفاع متوازن للصورة حسب العدد */}
                   {isLoading && miniCrops.length === 0 ? (
-                    <div className="grid grid-cols-2 gap-2 items-start content-start">
+                    <div className="grid grid-cols-2 gap-2.5 items-start content-start">
                       {[0, 1].map((slot) => (
                         <div
                           key={slot}
-                          className="rounded-xl bg-white/5 border border-white/10 p-1.5 animate-pulse flex flex-col gap-1.5"
+                          className="rounded-xl bg-white/5 border border-white/10 p-2 animate-pulse flex flex-col gap-2"
                         >
-                          <div className="w-full h-20 sm:h-24 rounded-lg bg-white/10" />
+                          <div className="w-full h-32 sm:h-36 rounded-lg bg-white/10" />
                           <div className="h-2 bg-white/15 rounded w-3/4" />
                           <div className="h-2 bg-[#7BC662]/30 rounded w-1/2" />
                         </div>
                       ))}
                     </div>
                   ) : miniCrops.length === 0 ? (
-                    <div className="min-h-[140px] flex flex-col items-center justify-center text-center px-2 py-4 rounded-xl bg-white/5 border border-white/10">
+                    <div className="flex-1 min-h-[160px] flex flex-col items-center justify-center text-center px-2 py-4 rounded-xl bg-white/5 border border-white/10">
                       <ShoppingBag className="w-5 h-5 text-[#7BC662] mb-1.5 opacity-80" />
                       <span className="text-[10px] font-bold text-white/90">
                         {error
@@ -273,20 +273,24 @@ export default function Hero({
                       </span>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2 items-start content-start">
+                    <div className="grid grid-cols-2 gap-2.5 items-start content-start">
                       {miniCrops.map((item) => {
                         const itemName = isEnglish ? (item.name_en || item.name) : item.name;
                         const priceText = item.currency === 'YER'
                           ? `${Math.round(Number(item.price || 0)).toLocaleString()} ${t('product.yerUnit')}`
                           : `$${Number(item.price || 0).toFixed(2)}`;
+                        const imageHeightClass = miniCrops.length <= 2
+                          ? 'h-32 sm:h-36'
+                          : 'h-20 sm:h-24';
+
                         return (
                           <div
                             key={item.id}
                             onClick={() => onSelectProduct(item)}
-                            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-1.5 flex flex-col gap-1.5 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
+                            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-2 flex flex-col gap-2 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
                           >
-                            {/* ارتفاع ثابت ومتناسق لصورة البطاقة داخل شاشة الهاتف */}
-                            <div className="w-full h-20 sm:h-24 rounded-lg overflow-hidden bg-black/40 shrink-0">
+                            {/* ارتفاع متوازن لصورة البطاقة يمنع الفراغ الداكن أسفلها */}
+                            <div className={`w-full ${imageHeightClass} rounded-lg overflow-hidden bg-black/40 shrink-0`}>
                               <img
                                 src={item.image_url}
                                 alt={itemName}
@@ -294,10 +298,10 @@ export default function Hero({
                               />
                             </div>
                             <div className="min-w-0">
-                              <span className="block text-[9px] font-bold text-white truncate leading-tight">
+                              <span className="block text-[9.5px] font-bold text-white truncate leading-tight">
                                 {itemName}
                               </span>
-                              <span className="block text-[9px] font-extrabold text-[#7BC662] mt-0.5" dir="ltr">
+                              <span className="block text-[9.5px] font-extrabold text-[#7BC662] mt-1" dir="ltr">
                                 {priceText}
                               </span>
                             </div>
@@ -306,6 +310,12 @@ export default function Hero({
                       })}
                     </div>
                   )}
+
+                  {/* شريط سفلي هادئ يوازن المساحة السفلية لشاشة الهاتف */}
+                  <div className="mt-auto pt-2.5 border-t border-white/10 flex items-center justify-between text-[9px] text-white/60">
+                    <span>{isEnglish ? 'Direct from Yemeni farms' : 'مباشرة من المزارع اليمنية'}</span>
+                    <span className="text-[#7BC662] font-semibold">AgriMarket</span>
+                  </div>
 
                 </div>
 
