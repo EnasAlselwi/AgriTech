@@ -124,11 +124,29 @@ export default function ContactPage() {
     }
   };
 
-  // معالجة إرسال النموذج: يتحقق من الجلسة في الوضع الحي ثم يحفظ التذكرة بالخادم
+  // تحديث حالة التحقق البشري وإزالة تنبيه التحقق فور نجاح التأكيد
+  // المدخلات: verified (قيمة منطقية) | المخرجات: لا يوجد
+  const handleBotVerifyChange = (verified) => {
+    setIsBotVerified(Boolean(verified));
+    if (verified) {
+      setSubmitError('');
+    }
+  };
+
+  // معالجة إرسال النموذج: يعرض تنبيهاً عربياً واضحاً إذا لم يكتمل التحقق البشري ثم يحفظ التذكرة بالخادم
   // المدخلات: e (حدث إرسال النموذج) | المخرجات: لا يوجد
   const handleContactSubmit = (e) => {
     e.preventDefault();
-    if (!isBotVerified || isSubmitting) return;
+    if (isSubmitting) return;
+
+    if (!isBotVerified) {
+      setSubmitError(
+        isEnglish
+          ? 'Please confirm that you are not a robot first.'
+          : 'يرجى تأكيد أنك لست برنامج روبوت أولاً'
+      );
+      return;
+    }
 
     if (!USE_MOCK_API) {
       requireAuth(
@@ -292,12 +310,12 @@ export default function ContactPage() {
               </div>
 
               {/* التحقق البشري الإلزامي */}
-              <BotVerification onVerify={setIsBotVerified} resetTrigger={resetTrigger} />
+              <BotVerification onVerify={handleBotVerifyChange} resetTrigger={resetTrigger} />
 
               <button
                 type="submit"
-                disabled={!isBotVerified || isSubmitting}
-                className="w-full py-3 px-4 rounded-xl bg-[#31691D] hover:bg-[#255215] text-white text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full py-3 px-4 rounded-xl bg-[#31691D] hover:bg-[#255215] text-white text-sm font-bold flex items-center justify-center gap-2 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Send className="w-4 h-4 shrink-0" />
                 <span>
