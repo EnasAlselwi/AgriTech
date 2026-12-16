@@ -234,40 +234,60 @@ async function parseResponsePayload(response) {
 }
 
 /**
+ * مطابقة رسائل أخطاء الخادم الإنجليزية المعروفة وتحويلها إلى رسائل عربية واضحة للمستخدم.
+ * المدخلات: rawMessage (رسالة الخطأ القادمة من الخادم).
+ * المخرجات: الرسالة المعربة عند التطابق أو النص الأصلي كما هو.
+ */
+function translateServerErrorMessage(rawMessage) {
+  const message = String(rawMessage || '').trim();
+  if (!message) {
+    return '';
+  }
+
+  // تعريب رسالة تجاوز الكمية المطلوبة للمخزون المتاح
+  if (message.toLowerCase().includes('requested quantity exceeds available product stock')) {
+    return 'الكمية المطلوبة تتجاوز المخزون المتاح حالياً لهذا المحصول';
+  }
+
+  return message;
+}
+
+/**
  * تحويل رمز حالة HTTP غير الناجح إلى رسالة خطأ عربية واضحة ومفهومة للمستخدم.
  * المدخلات: status (كود الحالة), jsonResult (محتوى الرد), isLoginEndpoint (هل الطلب لمسار تسجيل الدخول).
  * المخرجات: نص الرسالة الموحدة للخطأ.
  */
 function resolveHttpErrorMessage(status, jsonResult, isLoginEndpoint) {
   const fieldErrors = jsonResult?.errors || null;
+  const serverMessage = translateServerErrorMessage(jsonResult?.message);
 
-  // استخراج أول رسالة تحقق لحقول النماذج عند أخطاء 422
+  // استخراج أول رسالة تحقق لحقول النماذج عند أخطاء 422 وتعريب الرسائل المعروفة منها
   if (status === 422 && fieldErrors && typeof fieldErrors === 'object') {
     const firstErrorList = Object.values(fieldErrors).flat();
     if (firstErrorList.length > 0) {
-      return firstErrorList[0];
+      return translateServerErrorMessage(firstErrorList[0]);
     }
   }
 
   if (status === 401) {
-    return jsonResult?.message || (isLoginEndpoint
+    return serverMessage || (isLoginEndpoint
       ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
       : 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً.');
   }
   if (status === 403) {
-    return jsonResult?.message || 'ليس لديك الصلاحية الكافية لإتمام هذا الإجراء.';
+    return serverMessage || 'ليس لديك الصلاحية الكافية لإتمام هذا الإجراء.';
   }
   if (status === 404) {
-    return jsonResult?.message || 'العنصر المطلوب غير موجود على الخادم.';
+    return serverMessage || 'العنصر المطلوب غير موجود على الخادم.';
   }
   if (status === 409) {
-    return jsonResult?.message || 'البيانات المدخلة مسجلة مسبقاً في النظام.';
+    return serverMessage || 'البيانات المدخلة مسجلة مسبقاً في النظام.';
   }
   if (status >= 500) {
-    return jsonResult?.message || 'حدث خطأ في خادم النظام، يرجى المحاولة لاحقاً.';
+    return serverMessage || 'حدث خطأ في خادم النظام، يرجى المحاولة لاحقاً.';
   }
 
-  return jsonResult?.message || `خطأ في الاتصال بالخادم (${status})`;
+  return serverMessage || `خطأ في الاتصال بالخادم (${status})`;
 }
 
 /**

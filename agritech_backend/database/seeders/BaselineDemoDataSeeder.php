@@ -19,11 +19,14 @@ use App\Models\Treatment;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
+// بذّار البيانات الأساسية التوضيحية: يهيّئ المراجع، الأمراض، المزارع، الحساسات، والمنتجات للاختبار والربط المحلي
+// المدخلات: لا يوجد | المخرجات: سجلات أولية مضبوطة في قاعدة البيانات بالوحدات القياسية المعتمدة
 class BaselineDemoDataSeeder extends Seeder
 {
     /**
      * Seed baseline Yemeni coffee agriculture data for local UI integration and testing.
      */
+    // الدالة الرئيسية لتشغيل البذر الأولي والتحقق من عدم تكرار السجلات
     public function run(): void
     {
         $admin = User::query()->where('email', 'admin@agritech.local')->first();
@@ -321,14 +324,15 @@ class BaselineDemoDataSeeder extends Seeder
             ],
         );
 
-        // 6. Marketplace Products (2 approved, 1 pending for Admin moderation queue)
+        // 6. منتجات السوق (الأسعار مضبوطة بضرب ×100، والكميات المتاحة مضبوطة بضرب ×1000)
         Product::query()->firstOrCreate(
             ['farm_id' => $farmHaraz->farm_id, 'product_name' => 'بن حراز الأصيل - درجة أولى'],
             [
                 'description' => 'بن يمني فاخر مزروع على مدرجات حراز ومجفف طبيعياً على الأسرة المرتفعة.',
-                'price' => 450000,
+                // السعر 4500 سنت = $45.00، والكمية 120000 وحدة مصغرة = 120 كجم
+                'price' => 4500,
                 'currency' => 'USD',
-                'available_quantity' => 120,
+                'available_quantity' => 120000,
                 'unit_of_measure' => 'kg',
                 'publication_status' => 'approved',
                 'published_at' => now()->subDays(5)->toDateTimeString(),
@@ -343,9 +347,10 @@ class BaselineDemoDataSeeder extends Seeder
             ['farm_id' => $farmIbb->farm_id, 'product_name' => 'بن إب الدوائري المحمص'],
             [
                 'description' => 'محصول بن دوائري طازج بنكهة الفواكه المجففة والشوكولاتة.',
-                'price' => 380000,
+                // السعر 3800 سنت = $38.00، والكمية 85000 وحدة مصغرة = 85 كجم
+                'price' => 3800,
                 'currency' => 'USD',
-                'available_quantity' => 85,
+                'available_quantity' => 85000,
                 'unit_of_measure' => 'kg',
                 'publication_status' => 'approved',
                 'published_at' => now()->subDays(2)->toDateTimeString(),
@@ -360,9 +365,10 @@ class BaselineDemoDataSeeder extends Seeder
             ['farm_id' => $farmHaraz->farm_id, 'product_name' => 'قشر بن حرازي عضوي فاخر'],
             [
                 'description' => 'قشر بن عضوي منتقى بعناية بانتظار مراجعة المشرف للنشر.',
-                'price' => 150000,
+                // السعر 1500 سنت = $15.00، والكمية 60000 وحدة مصغرة = 60 كجم
+                'price' => 1500,
                 'currency' => 'USD',
-                'available_quantity' => 60,
+                'available_quantity' => 60000,
                 'unit_of_measure' => 'kg',
                 'publication_status' => 'pending',
                 'processing_method' => 'تجفيف شمسي',
