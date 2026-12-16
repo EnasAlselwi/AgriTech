@@ -370,16 +370,16 @@ export default function Hero({
                     <span className="text-[#7BC662] text-[9px]">• حي</span>
                   </div>
 
-                  {/* شبكة مصغّرة من أول 4 محاصيل معتمدة (مع معالجة حالات التحميل أو الخطأ أو الفراغ في الوضع الحي) */}
+                  {/* شبكة مصغّرة من أول 4 محاصيل معتمدة (بمحاذاة علوية تمنع تمدد البطاقات عند قلة المنتجات) */}
                   {isLoading && miniCrops.length === 0 ? (
-                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                    <div className="grid grid-cols-2 gap-2 items-start content-start flex-1 overflow-hidden">
                       {[0, 1, 2, 3].map((slot) => (
                         <div
                           key={slot}
-                          className="rounded-xl bg-white/5 border border-white/10 p-1.5 animate-pulse flex flex-col justify-between"
+                          className="rounded-xl bg-white/5 border border-white/10 p-1.5 animate-pulse flex flex-col gap-1.5"
                         >
-                          <div className="w-full aspect-square rounded-lg bg-white/10 mb-1" />
-                          <div className="h-2 bg-white/15 rounded w-3/4 mb-1" />
+                          <div className="w-full h-20 sm:h-24 rounded-lg bg-white/10" />
+                          <div className="h-2 bg-white/15 rounded w-3/4" />
                           <div className="h-2 bg-[#7BC662]/30 rounded w-1/2" />
                         </div>
                       ))}
@@ -394,7 +394,7 @@ export default function Hero({
                       </span>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
+                    <div className="grid grid-cols-2 gap-2 items-start content-start flex-1 overflow-hidden">
                       {miniCrops.map((item) => {
                         const itemName = isEnglish ? (item.name_en || item.name) : item.name;
                         const priceText = item.currency === 'YER'
@@ -404,16 +404,17 @@ export default function Hero({
                           <div
                             key={item.id}
                             onClick={() => onSelectProduct(item)}
-                            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-1.5 flex flex-col justify-between cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
+                            className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 p-1.5 flex flex-col gap-1.5 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 group text-start"
                           >
-                            <div className="w-full aspect-square rounded-lg overflow-hidden bg-black/40 mb-1">
+                            {/* ارتفاع ثابت ومتناسق لصورة البطاقة داخل شاشة الهاتف */}
+                            <div className="w-full h-20 sm:h-24 rounded-lg overflow-hidden bg-black/40 shrink-0">
                               <img
                                 src={item.image_url}
                                 alt={itemName}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                               />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <span className="block text-[9px] font-bold text-white truncate leading-tight">
                                 {itemName}
                               </span>

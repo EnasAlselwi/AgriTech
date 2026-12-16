@@ -104,9 +104,9 @@ export default function CategoryFilters({
         </div>
       </div>
 
-      {/* 2. شريط أزرار تصنيف المحاصيل القابل للتمرير الأفقي بسلاسة على الجوال */}
+      {/* 2. شريط أزرار تصنيف المحاصيل مع الالتفاف المرن على شاشة الهاتف لمنع قص الكلمات عند الحافة اليسرى */}
       <div className="pt-2.5 border-t border-primary/10 dark:border-[#7BC662]/15">
-        <div className="flex overflow-x-auto no-scrollbar gap-2 pb-0.5">
+        <div className="flex flex-wrap items-center gap-2 pb-0.5">
           {categories.map((category) => {
             const isSelected = selectedCategory === category.id;
             const categoryLabel = isEnglish
