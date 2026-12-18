@@ -1,51 +1,3 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-/android/build/
-
 # Secrets, environment files, databases, and archives
 .env
 .env.*
@@ -56,11 +8,32 @@ database/*.sqlite
 *.sqlite
 *.sqlite3
 *.zip
+*.log
 
-# Node & PHP dependencies
+# Local Python, Node & PHP dependencies
+.venv/
+venv/
+__pycache__/
 node_modules/
 vendor/
 dist/
+
+# Generated Flutter & IDE files
+.flutter-plugins-dependencies
+.dart_tool/
+.gradle/
+.idea/
+build/
+*.iml
+
+# Local Android configuration
 **/local.properties
-agritech_backend/storage/framework/*
-!agritech_backend/storage/framework/.gitignore
+AgriTech/android/app/google-services.json
+
+# Generated and accidental root Android directory
+/android/
+/android/build/
+
+# Laravel runtime and test files
+/agritech_backend/storage/framework/*
+!/agritech_backend/storage/framework/.gitignore

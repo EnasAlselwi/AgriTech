@@ -1,0 +1,4 @@
+Fungal_Disease
+Healthy
+Miner
+Phoma

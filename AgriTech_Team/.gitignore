@@ -1,0 +1,61 @@
+# ==============================================================================
+# 🌿 AgriTech Coffee Leaf Classifier - .gitignore
+# ==============================================================================
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environments
+.env
+.venv/
+env/
+venv/
+ENV/
+
+# Large Datasets & Raw Images (Do not commit gigabytes of images to Git)
+dataset/
+Train/
+Val/
+Test/
+sample_dataset/
+sample_500/
+Gatekeeper_Dataset/
+*.jpg
+*.jpeg
+*.png
+!assets/*.png
+
+# Heavy Model Binaries & Weights (Keep final TFLite & Configs, exclude huge epoch weights)
+*.keras
+*.h5
+*.weights.h5
+*dummy*
+!coffee_model_adapted_v5.tflite
+!gatekeeper_leaf_filter.tflite
+
+# Logs & Runtime Dumps
+*.log
+training_pipeline.log
+checkpoint_events.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Output Archives
+*.zip
+!configs/
+
+# Secrets & Keys (Never commit HMAC or encryption keys to git)
+.secrets/
+*.key
+*.secret
+
+
+# Archive & Delivery directories (local only)
+_archive*/
+DELIVERY_PACKAGE/
+THESIS_ARTIFACTS/
