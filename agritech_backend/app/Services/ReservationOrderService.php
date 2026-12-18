@@ -19,6 +19,7 @@ class ReservationOrderService
 {
     public function __construct(
         private readonly ExchangeRateService $exchangeRates,
+        private readonly NotificationDispatchService $notifications,
     ) {}
 
     public function createFromCart(
@@ -148,8 +149,10 @@ class ReservationOrderService
             // Clear converted cart items while keeping the persistent cart row
             $cart->items()->delete();
 
-            // Notify buyer and each distinct farmer
-            Notification::query()->create([
+            // حفظ الإشعارات داخل المعاملة للمشتري ولكل مزارع مرتبط بالطلب ثم جدولة إرسال FCM بعد التثبيت
+            $createdNotifications = [];
+
+            $createdNotifications[] = Notification::query()->create([
                 'user_id' => $buyer->user_id,
                 'reservation_order_id' => $order->reservation_order_id,
                 'title' => 'Reservation order created',
@@ -161,7 +164,7 @@ class ReservationOrderService
             ]);
 
             foreach ($farmerUserIds as $farmerUserId) {
-                Notification::query()->create([
+                $createdNotifications[] = Notification::query()->create([
                     'user_id' => $farmerUserId,
                     'reservation_order_id' => $order->reservation_order_id,
                     'title' => 'New reservation request',
@@ -171,6 +174,10 @@ class ReservationOrderService
                     'notification_timestamp' => $orderDate->toDateTimeString(),
                     'reference_id' => $order->reservation_order_id,
                 ]);
+            }
+
+            foreach ($createdNotifications as $notification) {
+                $this->notifications->dispatchExistingNotification($notification);
             }
 
             return $order->load('details.product.farm.farmer');

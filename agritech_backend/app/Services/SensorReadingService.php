@@ -15,6 +15,10 @@ class SensorReadingService
 {
     public const DHT22_MIN_INTERVAL_SECONDS = 2;
 
+    public function __construct(
+        private readonly NotificationDispatchService $notifications,
+    ) {}
+
     /**
      * Validate measurement fields against sensor_type, persist reading idempotently
      * (by client_event_id — rejecting conflicting payload reuse with 409 Conflict),
@@ -28,7 +32,9 @@ class SensorReadingService
     {
         $normalized = $this->normalizeAndValidateForSensorType($sensor, $payload);
 
-        return DB::transaction(function () use ($sensor, $normalized): array {
+        $triggeredRules = [];
+
+        $result = DB::transaction(function () use ($sensor, $normalized, &$triggeredRules): array {
             $clientEventId = $normalized['client_event_id'];
 
             if ($clientEventId !== null) {
@@ -89,14 +95,26 @@ class SensorReadingService
             $sensor->connection_state = 'connected';
             $sensor->save();
 
-            $created = $this->evaluateRulesForReading($reading);
+            $evaluation = $this->evaluateRulesWithDetails($reading);
+            $triggeredRules = $evaluation['triggered_rules'];
 
             return [
                 'reading' => $reading->load('recommendations'),
                 'deduplicated' => false,
-                'recommendations_created' => $created,
+                'recommendations_created' => $evaluation['created'],
             ];
         });
+
+        // إرسال تنبيه الحساس بعد إتمام معاملة الحفظ لضمان عدم تأثر القراءة بأي فشل في الإشعار أو FCM
+        if (! $result['deduplicated'] && $triggeredRules !== []) {
+            $this->notifications->notifySensorAlertIfAllowed(
+                $sensor,
+                $result['reading'],
+                $triggeredRules,
+            );
+        }
+
+        return $result;
     }
 
     /**
@@ -192,6 +210,18 @@ class SensorReadingService
      */
     public function evaluateRulesForReading(SensorReading $reading): int
     {
+        return $this->evaluateRulesWithDetails($reading)['created'];
+    }
+
+    /**
+     * الوظيفة الأساسية: تقييم القواعد الزراعية المعتمدة على القراءة وإرجاع عدد التوصيات وأسماء القواعد المتجاوزة.
+     * المدخلات: نموذج قراءة الحساس SensorReading.
+     * المخرجات: مصفوفة تحتوي عدد التوصيات المنشأة وقائمة بأسماء القواعد المتجاوزة.
+     *
+     * @return array{created: int, triggered_rules: array<int, string>}
+     */
+    private function evaluateRulesWithDetails(SensorReading $reading): array
+    {
         $metrics = [
             'temperature' => $reading->temperature,
             'air_humidity' => $reading->air_humidity,
@@ -201,6 +231,7 @@ class SensorReadingService
 
         $rules = AgriculturalRule::query()->get();
         $created = 0;
+        $triggeredRules = [];
 
         foreach ($rules as $rule) {
             if ($rule->metric_type === 'soil_moisture_raw_adc') {
@@ -214,6 +245,8 @@ class SensorReadingService
             }
 
             if ($value >= $rule->min_threshold && $value <= $rule->max_threshold) {
+                $triggeredRules[] = $rule->rule_name;
+
                 $exists = AgriculturalRecommendation::query()
                     ->where('reading_id', $reading->reading_id)
                     ->where('rule_id', $rule->rule_id)
@@ -231,7 +264,10 @@ class SensorReadingService
             }
         }
 
-        return $created;
+        return [
+            'created' => $created,
+            'triggered_rules' => $triggeredRules,
+        ];
     }
 
     /**

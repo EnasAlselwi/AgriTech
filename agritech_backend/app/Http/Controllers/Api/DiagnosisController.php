@@ -7,6 +7,7 @@ use App\Http\Requests\Agriculture\StoreDiagnosisRequest;
 use App\Models\DiseaseCaseLog;
 use App\Models\Farm;
 use App\Services\LocalImageStorageService;
+use App\Services\NotificationDispatchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +19,7 @@ class DiagnosisController extends Controller
 {
     public function __construct(
         private readonly LocalImageStorageService $imageStorage,
+        private readonly NotificationDispatchService $notifications,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -84,6 +86,9 @@ class DiagnosisController extends Controller
             ...$data,
             'detected_at' => $data['detected_at'] ?? now()->toDateTimeString(),
         ]);
+
+        // إرسال إشعار اكتمال التشخيص وحفظه للمزارع بأمان دون تعطيل الاستجابة عند غياب التوكن أو فشل FCM
+        $this->notifications->notifyDiagnosisCompleted($caseLog, $farm);
 
         return response()->json([
             'success' => true,

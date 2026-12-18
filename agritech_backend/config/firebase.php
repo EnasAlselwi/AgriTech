@@ -22,4 +22,7 @@ return [
         'retry_times' => (int) env('FIREBASE_RETRY_TIMES', 3),
         'retry_sleep_ms' => (int) env('FIREBASE_RETRY_SLEEP_MS', 200),
     ],
+
+    // مدة التهدئة بالدقائق لمنع تكرار إشعارات تنبيهات الحساس نفسه بشكل مزعج
+    'sensor_alert_cooldown_minutes' => (int) env('SENSOR_ALERT_COOLDOWN_MINUTES', 30),
 ];
