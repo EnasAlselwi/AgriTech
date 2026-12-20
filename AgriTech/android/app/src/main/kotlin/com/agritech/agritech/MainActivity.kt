@@ -2,6 +2,8 @@ package com.agritech.agritech
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -35,6 +37,10 @@ import kotlin.math.min
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.agritech.agritech/diagnosis_media"
+        private const val NOTIFICATION_CHANNEL_ID = "agritech_notifications"
+        private const val NOTIFICATION_CHANNEL_NAME = "إشعارات AgriTech"
+        private const val NOTIFICATION_CHANNEL_DESCRIPTION =
+            "تنبيهات الحساسات الزراعية، وطلبات الحجز الجديدة، ونتائج تشخيص الأمراض."
         private const val REQ_CAMERA_PERMISSION = 7001
         private const val REQ_PICK_GALLERY = 7002
     }
@@ -53,6 +59,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        createNotificationChannel()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startCameraPreview" -> {
@@ -78,6 +85,28 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             Esp32ConnectivityChannelHandler.CHANNEL_NAME
         ).setMethodCallHandler(iotHandler)
+    }
+
+    /**
+     * الوظيفة الأساسية: إنشاء قناة إشعارات Android عالية الأهمية (heads-up مع صوت واهتزاز)
+     * مطابقة لمعرّف default_notification_channel_id في AndroidManifest.xml.
+     */
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        try {
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                NOTIFICATION_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = NOTIFICATION_CHANNEL_DESCRIPTION
+                enableVibration(true)
+            }
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(channel)
+        } catch (_: Exception) {
+            // تجنّب تعطيل تشغيل التطبيق في حال تعذر إنشاء القناة على جهاز غير مدعوم
+        }
     }
 
     private fun handleStartCameraPreview(

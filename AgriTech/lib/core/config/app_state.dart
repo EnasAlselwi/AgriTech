@@ -15,6 +15,7 @@ import '../../services/database/app_database.dart';
 import '../../services/iot/esp32_connectivity_service.dart';
 import '../../services/iot/iot_repository.dart';
 import '../../services/network/api_client.dart';
+import '../../services/notifications/fcm_notification_service.dart';
 import '../../services/storage/secure_token_storage.dart';
 import '../../services/sync/sync_engine.dart';
 import '../auth/auth_user.dart';
@@ -38,6 +39,7 @@ class AppState extends ChangeNotifier {
     IoTRepository? iotRepository,
     Esp32ConnectivityDriver? esp32ConnectivityDriver,
     SyncEngine? syncEngine,
+    FcmNotificationService? fcmService,
   }) : _activeRole = initialRole {
     _db = database ?? AppDatabase.instance;
     final resolvedStorage = tokenStorage ?? FlutterSecureTokenStorage();
@@ -76,6 +78,12 @@ class AppState extends ChangeNotifier {
           socialIdentityClient:
               socialIdentityClient ?? FirebaseSocialIdentityClient(),
         );
+    this.fcmService =
+        fcmService ??
+        FcmNotificationService(
+          apiClient: _apiClient,
+          isUserAuthenticated: () => isAuthenticated,
+        );
 
     if (initialRole == UserRole.admin) {
       _applyAccountFields(DemoAuthService.adminAccount);
@@ -89,6 +97,7 @@ class AppState extends ChangeNotifier {
   late final IoTRepository iotRepository;
   late final Esp32ConnectivityDriver esp32Connectivity;
   late final SyncEngine syncEngine;
+  late final FcmNotificationService fcmService;
 
   AppDatabase get database => _db;
   SyncEngineStatus get syncStatus => syncEngine.status;
@@ -268,6 +277,8 @@ class AppState extends ChangeNotifier {
       final wasAuthPaused = syncEngine.status.authPaused;
       syncEngine.clearAuthPaused();
       unawaited(_postAuthSync(wasAuthPaused: wasAuthPaused));
+      // تسجيل توكن الجهاز لإشعارات FCM بأمان بعد الدخول أو استعادة الجلسة
+      unawaited(fcmService.registerCurrentDeviceToken());
     }
   }
 
@@ -281,6 +292,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    fcmService.dispose();
     syncEngine.stopAutoSyncMonitor();
     super.dispose();
   }
@@ -994,6 +1006,8 @@ class AppState extends ChangeNotifier {
     _isAuthLoading = true;
     notifyListeners();
     try {
+      // تعطيل توكن FCM في الخادم قبل إلغاء جلسة Sanctum حتى يظل Bearer token صالحاً
+      await fcmService.deactivateCurrentDeviceToken();
       await _authRepository.logout();
     } finally {
       await _clearCachedAuthenticatedUser();

@@ -14,6 +14,7 @@ import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 import 'services/database/app_database.dart';
 import 'services/network/api_client.dart';
+import 'services/notifications/fcm_notification_service.dart';
 import 'services/storage/secure_token_storage.dart';
 
 Future<void> main() async {
@@ -90,8 +91,62 @@ class _MyAppState extends State<MyApp> {
       _showRestoreSplash = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _restoreSavedSession();
+        // تهيئة مستمعي FCM في الخلفية والمقدمة بأمان دون تعطيل العمل Offline
+        _appState.fcmService.initialize(
+          onForegroundMessage: _showForegroundNotificationSnackBar,
+          onNotificationOpened: _navigateFromNotificationPayload,
+        );
       });
     }
+  }
+
+  /// عرض إشعار داخلي خفيف عند وصول رسالة FCM أثناء استخدام التطبيق في المقدمة.
+  void _showForegroundNotificationSnackBar(FcmNotificationPayload payload) {
+    final navContext = _navigatorKey.currentContext;
+    if (!mounted || navContext == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(navContext);
+    if (messenger == null) return;
+    final label = payload.body.isNotEmpty
+        ? '${payload.title}: ${payload.body}'
+        : payload.title;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(label),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: _appState.isArabic ? 'عرض' : 'View',
+          onPressed: () => _navigateFromNotificationPayload(payload),
+        ),
+      ),
+    );
+  }
+
+  /// توجيه المستخدم للشاشة المناسبة بناءً على نوع الإشعار (`notification_type`).
+  void _navigateFromNotificationPayload(FcmNotificationPayload payload) {
+    if (!mounted || !_appState.isAuthenticated) return;
+    final String route;
+    switch (payload.notificationType) {
+      case 'sensor_alert':
+        route = _appState.isFarmer
+            ? AppRoutes.monitoring
+            : AppRoutes.homeRouteForRole(_appState.activeRole);
+        break;
+      case 'disease_alert':
+        route = _appState.isFarmer
+            ? AppRoutes.diagnosisHistory
+            : AppRoutes.homeRouteForRole(_appState.activeRole);
+        break;
+      case 'reservation_order':
+        route = _appState.isBuyer
+            ? AppRoutes.buyerHome
+            : (_appState.isFarmer
+                ? AppRoutes.myProducts
+                : AppRoutes.adminDashboard);
+        break;
+      default:
+        route = AppRoutes.homeRouteForRole(_appState.activeRole);
+    }
+    _navigatorKey.currentState?.pushNamed(route);
   }
 
   Future<void> _restoreSavedSession() async {
@@ -343,13 +398,26 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer.withValues(alpha: 0.14),
+                    color: const Color(0xFFF8FAF5),
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
+                      width: 1.5,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.eco_rounded,
-                    size: 44,
-                    color: AppColors.primaryContainer,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/icons/agritech_launcher_icon.png',
+                      width: 84,
+                      height: 84,
+                      fit: BoxFit.cover,
+                      // أيقونة احتياطية آمنة في حال تعذّر تحميل ملف الشعار
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.eco_rounded,
+                        size: 44,
+                        color: AppColors.primaryContainer,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
