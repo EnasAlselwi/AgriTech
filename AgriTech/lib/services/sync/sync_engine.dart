@@ -384,6 +384,7 @@ class SyncEngine {
 
     switch ('${item.entityType}:${item.operation}') {
       case 'farm:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/farms',
           data: payload,
@@ -398,6 +399,7 @@ class SyncEngine {
         );
       case 'field:create':
         final farmId = payload.remove('farm_id');
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/farms/$farmId/fields',
           data: payload,
@@ -422,6 +424,7 @@ class SyncEngine {
           if (e.statusCode != 404) rethrow;
         }
       case 'product:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/products',
           data: payload,
@@ -467,6 +470,7 @@ class SyncEngine {
           skipUnauthorizedCallback: true,
         );
       case 'support_ticket:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/support-tickets',
           data: payload,

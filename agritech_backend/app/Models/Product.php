@@ -44,6 +44,7 @@ class Product extends Model
         'moderation_note',
         'processing_method',
         'agricultural_region',
+        'client_event_id',
     ];
 
     protected function casts(): array

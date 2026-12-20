@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Farm;
 
 use App\Models\CropVariety;
+use App\Models\Field;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -17,13 +18,27 @@ class StoreFieldRequest extends FormRequest
     public function rules(): array
     {
         $farmId = $this->route('farm')?->farm_id;
+        $clientEventId = trim((string) $this->input('client_event_id', ''));
+        $uniqueFieldNameRule = Rule::unique('fields', 'field_name')->where('farm_id', $farmId);
+
+        // السماح بإعادة إرسال نفس الطلب مع نفس client_event_id ليصل إلى FieldController
+        // فيُعيد 200 deduplicated أو 409 عند اختلاف الحمولة بدلاً من 422 المبكر.
+        if ($clientEventId !== '' && $farmId !== null) {
+            $existingFieldId = Field::query()
+                ->where('client_event_id', $clientEventId)
+                ->where('farm_id', $farmId)
+                ->value('field_id');
+            if ($existingFieldId !== null) {
+                $uniqueFieldNameRule = $uniqueFieldNameRule->ignore($existingFieldId, 'field_id');
+            }
+        }
 
         return [
             'field_name' => [
                 'required',
                 'string',
                 'max:150',
-                Rule::unique('fields', 'field_name')->where('farm_id', $farmId),
+                $uniqueFieldNameRule,
             ],
             'area_value' => ['nullable', 'required_with:area_unit', 'numeric', 'gt:0'],
             'area_unit' => ['nullable', 'required_with:area_value', 'string', Rule::in(['m2', 'hectare', 'acre'])],
@@ -39,6 +54,7 @@ class StoreFieldRequest extends FormRequest
             ],
             'crop_type' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
+            'client_event_id' => ['nullable', 'string', 'max:100'],
         ];
     }
 

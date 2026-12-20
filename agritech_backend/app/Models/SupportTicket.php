@@ -19,6 +19,7 @@ class SupportTicket extends Model
         'issue_type',
         'issue_details',
         'ticket_status',
+        'client_event_id',
     ];
 
     protected function casts(): array

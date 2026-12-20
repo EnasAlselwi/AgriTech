@@ -30,6 +30,7 @@ class StoreSupportTicketRequest extends FormRequest
                 ]),
             ],
             'issue_details' => ['required', 'string', 'max:2000'],
+            'client_event_id' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

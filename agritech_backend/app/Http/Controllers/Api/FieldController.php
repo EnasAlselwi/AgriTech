@@ -9,6 +9,7 @@ use App\Models\Crop;
 use App\Models\CropVariety;
 use App\Models\Farm;
 use App\Models\Field;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
@@ -31,12 +32,71 @@ class FieldController extends Controller
         Gate::authorize('update', $farm);
 
         $data = $this->syncCropLabel($request->validated());
-        $field = $farm->fields()->create($data);
+        $clientEventId = isset($data['client_event_id']) ? trim((string) $data['client_event_id']) : '';
+        $data['client_event_id'] = $clientEventId !== '' ? $clientEventId : null;
+
+        if ($data['client_event_id'] !== null) {
+            $existing = Field::query()->where('client_event_id', $data['client_event_id'])->first();
+            if ($existing) {
+                return $this->resolveExistingFieldResponse($existing, $farm, $data);
+            }
+        }
+
+        try {
+            $field = $farm->fields()->create($data);
+        } catch (QueryException $e) {
+            if ($data['client_event_id'] !== null) {
+                $existing = Field::query()->where('client_event_id', $data['client_event_id'])->first();
+                if ($existing) {
+                    return $this->resolveExistingFieldResponse($existing, $farm, $data);
+                }
+            }
+            throw $e;
+        }
 
         return response()->json([
             'success' => true,
+            'deduplicated' => false,
             'data' => $field->load(self::FIELD_RELATIONS),
         ], 201);
+    }
+
+    /**
+     * التحقق من ملكية ومطابقة حمولة الحقل عند إعادة إرسال نفس `client_event_id`.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveExistingFieldResponse(Field $existing, Farm $farm, array $data): JsonResponse
+    {
+        if ((int) $existing->farm_id !== (int) $farm->farm_id) {
+            return $this->idempotencyConflictResponse('field');
+        }
+
+        $sameName = (string) $existing->field_name === (string) ($data['field_name'] ?? '');
+        $sameArea = ($existing->area_value === null && ! isset($data['area_value']))
+            || (isset($data['area_value']) && $existing->area_value !== null && abs((float) $existing->area_value - (float) $data['area_value']) < 0.0001);
+        $sameUnit = (string) ($existing->area_unit ?? '') === (string) ($data['area_unit'] ?? '');
+        $sameCrop = (string) ($existing->crop_type ?? '') === (string) ($data['crop_type'] ?? '');
+        $sameNotes = (string) ($existing->notes ?? '') === (string) ($data['notes'] ?? '');
+
+        if (! ($sameName && $sameArea && $sameUnit && $sameCrop && $sameNotes)) {
+            return $this->idempotencyConflictResponse('field');
+        }
+
+        return response()->json([
+            'success' => true,
+            'deduplicated' => true,
+            'data' => $existing->load(self::FIELD_RELATIONS),
+        ]);
+    }
+
+    private function idempotencyConflictResponse(string $resource): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => "Conflict: client_event_id has already been used with a different {$resource} payload.",
+            'error_code' => 'IDEMPOTENCY_PAYLOAD_CONFLICT',
+        ], 409);
     }
 
     public function show(Field $field): JsonResponse

@@ -345,5 +345,106 @@ void main() {
       final cached = await db.readCachedEntity(entityType: 'sensor', entityId: '10');
       expect(cached?.payload['value'], 'new');
     });
+
+    test('attaches client_event_id to farm, field, product, and support_ticket create payloads', () async {
+      final captured = <String, String?>{};
+      final engine = buildEngine((options) {
+        if (options.path.contains('/sensor-types')) {
+          return _json({'success': true, 'data': []});
+        }
+        final data = options.data as Map<String, dynamic>? ?? {};
+        captured['${options.method} ${options.path}'] =
+            data['client_event_id']?.toString();
+        return _json({'success': true, 'deduplicated': false, 'data': {}}, statusCode: 201);
+      });
+
+      final t0 = DateTime.utc(2026, 12, 20, 12, 0, 0);
+      await engine.enqueueOfflineOperation(
+        entityType: 'farm',
+        operation: 'create',
+        clientEventId: 'farm-uuid-1',
+        createdAtUtc: t0,
+        payload: {'farm_name': 'F1', 'governorate': 'صنعاء', 'district': 'مناخة'},
+      );
+      await engine.enqueueOfflineOperation(
+        entityType: 'field',
+        operation: 'create',
+        clientEventId: 'field-uuid-1',
+        createdAtUtc: t0,
+        payload: {'farm_id': 5, 'field_name': 'Fld1'},
+      );
+      await engine.enqueueOfflineOperation(
+        entityType: 'product',
+        operation: 'create',
+        clientEventId: 'product-uuid-1',
+        createdAtUtc: t0,
+        payload: {'farm_id': 5, 'product_name': 'Coffee'},
+      );
+      await engine.enqueueOfflineOperation(
+        entityType: 'support_ticket',
+        operation: 'create',
+        clientEventId: 'ticket-uuid-1',
+        createdAtUtc: t0,
+        payload: {'issue_type': 'technical', 'issue_details': 'Help'},
+      );
+
+      final run = await engine.synchronizeNow(nowUtc: t0);
+      expect(run.syncedCount, 4);
+      expect(captured['POST /farms'], 'farm-uuid-1');
+      expect(captured['POST /farms/5/fields'], 'field-uuid-1');
+      expect(captured['POST /products'], 'product-uuid-1');
+      expect(captured['POST /support-tickets'], 'ticket-uuid-1');
+    });
+
+    test('dismissPermanentFailedSyncItem deletes ONLY failed items with retry_count >= 99', () async {
+      final db = AppDatabase.instance;
+      final t0 = DateTime.utc(2026, 12, 20, 12, 0, 0);
+
+      final pendingItem = await db.enqueueSyncOperation(
+        entityType: 'farm',
+        operation: 'create',
+        clientEventId: 'keep-pending',
+        createdAtUtc: t0,
+        payload: {'farm_name': 'Pending'},
+      );
+      final retryableFailed = await db.enqueueSyncOperation(
+        entityType: 'farm',
+        operation: 'create',
+        clientEventId: 'keep-retryable',
+        createdAtUtc: t0,
+        payload: {'farm_name': 'Retryable'},
+      );
+      await db.markSyncItemFailed('keep-retryable', '503 temp', nowUtc: t0);
+
+      final permanentFailed = await db.enqueueSyncOperation(
+        entityType: 'farm',
+        operation: 'create',
+        clientEventId: 'delete-permanent',
+        createdAtUtc: t0,
+        payload: {'farm_name': 'Bad422'},
+      );
+      await db.markSyncItemPermanentError(
+        'delete-permanent',
+        'Validation error',
+        statusCode: 422,
+        nowUtc: t0,
+      );
+
+      final permList = await db.fetchPermanentFailedSyncItems();
+      expect(permList.map((e) => e.clientEventId), ['delete-permanent']);
+
+      // محاولة حذف pending أو failed قابل لإعادة المحاولة يجب أن تُرفض (0 صفوف محذوفة)
+      expect(await db.dismissPermanentFailedSyncItem(pendingItem.id!), 0);
+      expect(await db.dismissPermanentFailedSyncItem(retryableFailed.id!), 0);
+
+      // حذف الفشل الدائم فقط ينجح (1 صف محذوف)
+      expect(await db.dismissPermanentFailedSyncItem(permanentFailed.id!), 1);
+
+      final remaining = (await db.fetchAllSyncItems())
+          .map((e) => e.clientEventId)
+          .toList();
+      expect(remaining, containsAll(['keep-pending', 'keep-retryable']));
+      expect(remaining, isNot(contains('delete-permanent')));
+    });
   });
 }

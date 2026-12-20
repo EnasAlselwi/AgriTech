@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 /// Represents an offline operation queued in the local SQLite transactional outbox.
 class SyncQueueItem {
   const SyncQueueItem({
+    this.id,
     required this.clientEventId,
     required this.entityType,
     required this.operation,
@@ -19,6 +20,7 @@ class SyncQueueItem {
     required this.updatedAtUtc,
   });
 
+  final int? id;
   final String clientEventId;
   final String entityType;
   final String operation;
@@ -45,6 +47,7 @@ class SyncQueueItem {
 
   factory SyncQueueItem.fromMap(Map<String, Object?> map) {
     return SyncQueueItem(
+      id: (map['id'] as num?)?.toInt(),
       clientEventId: (map['client_event_id'] ?? '').toString(),
       entityType: (map['entity_type'] ?? '').toString(),
       operation: (map['operation'] ?? '').toString(),
@@ -259,10 +262,12 @@ class AppDatabase {
     _memoryReferenceCache.clear();
     _memoryEntityCache.clear();
     _memorySyncQueue.clear();
+    _nextMemoryQueueId = 1;
   }
 
   final Map<String, Map<String, dynamic>> _memoryEntityCache = {};
   final List<Map<String, Object?>> _memorySyncQueue = [];
+  int _nextMemoryQueueId = 1;
 
   /// Persists a JSON snapshot in `cached_entities` keyed by `(entityType, entityId)`.
   /// Never overwrites a newer server snapshot with an older cached timestamp.
@@ -386,7 +391,9 @@ class AppDatabase {
       (r) => r['client_event_id'] == eventId,
     );
     if (existingIdx == -1) {
-      _memorySyncQueue.add(Map<String, Object?>.from(row));
+      final memEntry = Map<String, Object?>.from(row);
+      memEntry['id'] = _nextMemoryQueueId++;
+      _memorySyncQueue.add(memEntry);
     }
 
     final db = await _openIfSupported();
@@ -681,6 +688,63 @@ class AppDatabase {
       where: 'client_event_id = ?',
       whereArgs: [clientEventId],
     );
+  }
+
+  /// جلب العمليات ذات الفشل الدائم فقط (`status = 'failed' AND retry_count >= 99`).
+  Future<List<SyncQueueItem>> fetchPermanentFailedSyncItems({
+    int limit = 50,
+  }) async {
+    final db = await _openIfSupported();
+    if (db != null) {
+      final rows = await db.query(
+        'sync_queue',
+        where: "status = 'failed' AND retry_count >= 99",
+        orderBy: 'id DESC',
+        limit: limit,
+      );
+      return rows.map(SyncQueueItem.fromMap).toList();
+    }
+
+    return _memorySyncQueue
+        .where((r) {
+          final status = (r['status'] ?? '').toString();
+          final retries = (r['retry_count'] as num?)?.toInt() ?? 0;
+          return status == 'failed' && retries >= 99;
+        })
+        .toList()
+        .reversed
+        .take(limit)
+        .map(SyncQueueItem.fromMap)
+        .toList();
+  }
+
+  /// حذف سجل فشل دائم واحد فقط بشرط `id = ? AND status = 'failed' AND retry_count >= 99`.
+  /// يُحظر تماماً حذف أي عملية `pending` أو `syncing` أو قابلة لإعادة المحاولة (`retry_count < 99`).
+  Future<int> dismissPermanentFailedSyncItem(int id) async {
+    final db = await _openIfSupported();
+    if (db != null) {
+      final deleted = await db.delete(
+        'sync_queue',
+        where: "id = ? AND status = 'failed' AND retry_count >= 99",
+        whereArgs: [id],
+      );
+      _memorySyncQueue.removeWhere(
+        (r) =>
+            (r['id'] as num?)?.toInt() == id &&
+            r['status'] == 'failed' &&
+            ((r['retry_count'] as num?)?.toInt() ?? 0) >= 99,
+      );
+      return deleted;
+    }
+
+    final before = _memorySyncQueue.length;
+    _memorySyncQueue.removeWhere(
+      (r) =>
+          (r['id'] as num?)?.toInt() == id &&
+          r['status'] == 'failed' &&
+          ((r['retry_count'] as num?)?.toInt() ?? 0) >= 99,
+    );
+    return before - _memorySyncQueue.length;
   }
 
   Future<({int pending, int syncing, int failed, int synced})>

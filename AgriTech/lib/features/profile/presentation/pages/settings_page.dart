@@ -4,6 +4,7 @@ import '../../../../core/config/app_state.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../services/database/app_database.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 
@@ -462,6 +463,156 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (appState.syncStatus.failedCount > 0)
+                    FutureBuilder<List<SyncQueueItem>>(
+                      future: appState.fetchPermanentFailedSyncItems(),
+                      builder: (context, snapshot) {
+                        final items = snapshot.data ?? const <SyncQueueItem>[];
+                        if (items.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Container(
+                            key: const Key('settings_permanent_sync_errors'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.errorSoftBackground,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.isAr
+                                      ? 'عمليات متوقفة بسبب خطأ دائم (${items.length})'
+                                      : 'Stopped operations with permanent errors (${items.length})',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                ...items.map((item) {
+                                  final err = (item.lastError ?? '').trim();
+                                  final summary = err.length > 90
+                                      ? '${err.substring(0, 90)}...'
+                                      : (err.isEmpty
+                                            ? (strings.isAr
+                                                  ? 'خطأ غير محدد'
+                                                  : 'Unknown error')
+                                            : err);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${item.entityType}:${item.operation}',
+                                                style: AppTextStyles.labelSm
+                                                    .copyWith(
+                                                      color: AppColors.error,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                              ),
+                                              Text(
+                                                summary,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles.bodySm
+                                                    .copyWith(
+                                                      color: textColor,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (item.id != null)
+                                          TextButton(
+                                            key: Key(
+                                              'dismiss_sync_error_${item.id}',
+                                            ),
+                                            onPressed: () async {
+                                              final confirmed =
+                                                  await showDialog<bool>(
+                                                    context: context,
+                                                    builder: (dialogCtx) =>
+                                                        AlertDialog(
+                                                          title: Text(
+                                                            strings.isAr
+                                                                ? 'تجاهل العملية الفاشلة؟'
+                                                                : 'Dismiss failed operation?',
+                                                          ),
+                                                          content: Text(
+                                                            strings.isAr
+                                                                ? 'سيتم حذف هذا السجل (${item.entityType}:${item.operation}) من قائمة المزامنة المحلية فقط.'
+                                                                : 'This record (${item.entityType}:${item.operation}) will be removed from the local sync queue only.',
+                                                          ),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.of(
+                                                                    dialogCtx,
+                                                                  ).pop(false),
+                                                              child: Text(
+                                                                strings.isAr
+                                                                    ? 'إلغاء'
+                                                                    : 'Cancel',
+                                                              ),
+                                                            ),
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.of(
+                                                                    dialogCtx,
+                                                                  ).pop(true),
+                                                              child: Text(
+                                                                strings.isAr
+                                                                    ? 'حذف'
+                                                                    : 'Remove',
+                                                                style: const TextStyle(
+                                                                  color: AppColors
+                                                                      .error,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                  );
+                                              if (confirmed == true) {
+                                                await appState
+                                                    .dismissPermanentFailedSyncItem(
+                                                      item.id!,
+                                                    );
+                                              }
+                                            },
+                                            child: Text(
+                                              strings.isAr
+                                                  ? 'تجاهل'
+                                                  : 'Dismiss',
+                                              style: AppTextStyles.labelSm
+                                                  .copyWith(
+                                                    color: AppColors.error,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(12),

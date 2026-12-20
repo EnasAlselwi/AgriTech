@@ -24,6 +24,7 @@ class Field extends Model
         'crop_id',
         'variety_id',
         'notes',
+        'client_event_id',
     ];
 
     protected function casts(): array

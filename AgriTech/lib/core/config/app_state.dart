@@ -645,6 +645,22 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
+  /// جلب سجلات المزامنة ذات الفشل الدائم (`retry_count >= 99`) لعرضها للمستخدم.
+  Future<List<SyncQueueItem>> fetchPermanentFailedSyncItems() {
+    return _db.fetchPermanentFailedSyncItems();
+  }
+
+  /// تجاهل وحذف سجل فشل دائم واحد فقط وتحديث عدّادات المزامنة فوراً.
+  Future<int> dismissPermanentFailedSyncItem(int id) async {
+    final deleted = await _db.dismissPermanentFailedSyncItem(id);
+    if (deleted > 0) {
+      await syncEngine.refreshQueueMetrics();
+      pendingSyncCount = syncStatus.totalUnsynced;
+      notifyListeners();
+    }
+    return deleted;
+  }
+
   /// Loads real sensor types, ESP32 devices, and field sensors from Laravel
   /// (falling back to SQLite `cached_entities` only when backend is unreachable).
   Future<void> refreshIoTData() async {

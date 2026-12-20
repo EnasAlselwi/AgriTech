@@ -10,6 +10,7 @@ use App\Models\Farm;
 use App\Models\Product;
 use App\Services\ExchangeRateService;
 use App\Services\ProductModerationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -112,20 +113,82 @@ class ProductController extends Controller
         $farm = Farm::query()->findOrFail($data['farm_id']);
         Gate::authorize('update', $farm);
 
+        $clientEventId = isset($data['client_event_id']) ? trim((string) $data['client_event_id']) : '';
+        $data['client_event_id'] = $clientEventId !== '' ? $clientEventId : null;
+
+        if ($data['client_event_id'] !== null) {
+            $existing = Product::query()->with('farm')->where('client_event_id', $data['client_event_id'])->first();
+            if ($existing) {
+                return $this->resolveExistingProductResponse($existing, $farm, $data);
+            }
+        }
+
         // تعيين حالة النشر الأولية صراحةً لكونها خارج $fillable حمايةً من التعديل الجماعي
         $product = new Product([
             ...$data,
             'published_at' => null,
         ]);
         $product->publication_status = 'pending';
-        $product->save();
+
+        try {
+            $product->save();
+        } catch (QueryException $e) {
+            if ($data['client_event_id'] !== null) {
+                $existing = Product::query()->with('farm')->where('client_event_id', $data['client_event_id'])->first();
+                if ($existing) {
+                    return $this->resolveExistingProductResponse($existing, $farm, $data);
+                }
+            }
+            throw $e;
+        }
 
         $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
 
         return response()->json([
             'success' => true,
+            'deduplicated' => false,
             'data' => $this->formatProduct($product->load(['farm', 'images']), $rate),
         ], 201);
+    }
+
+    /**
+     * التحقق من ملكية ومطابقة حمولة المنتج عند إعادة إرسال نفس `client_event_id`.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveExistingProductResponse(Product $existing, Farm $farm, array $data): JsonResponse
+    {
+        if ((int) ($existing->farm?->farmer_id ?? 0) !== (int) $farm->farmer_id) {
+            return $this->idempotencyConflictResponse('product');
+        }
+
+        $matches = (int) $existing->farm_id === (int) $data['farm_id']
+            && (string) $existing->product_name === (string) ($data['product_name'] ?? '')
+            && (int) $existing->price === (int) ($data['price'] ?? -1)
+            && (string) $existing->currency === (string) ($data['currency'] ?? '')
+            && (int) $existing->available_quantity === (int) ($data['available_quantity'] ?? -1)
+            && (string) $existing->unit_of_measure === (string) ($data['unit_of_measure'] ?? '');
+
+        if (! $matches) {
+            return $this->idempotencyConflictResponse('product');
+        }
+
+        $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
+
+        return response()->json([
+            'success' => true,
+            'deduplicated' => true,
+            'data' => $this->formatProduct($existing->load(['farm', 'images']), $rate),
+        ]);
+    }
+
+    private function idempotencyConflictResponse(string $resource): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => "Conflict: client_event_id has already been used with a different {$resource} payload.",
+            'error_code' => 'IDEMPOTENCY_PAYLOAD_CONFLICT',
+        ], 409);
     }
 
     public function update(UpdateProductRequest $request, Product $product): JsonResponse
