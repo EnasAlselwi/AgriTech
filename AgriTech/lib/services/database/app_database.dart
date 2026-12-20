@@ -279,8 +279,12 @@ class AppDatabase {
       entityId: entityId,
     );
     if (existing != null) {
-      final prevTs = DateTime.tryParse(existing.updatedAtUtc);
+      final prevTs = DateTime.tryParse(existing.updatedAtUtc)?.toUtc();
       if (prevTs != null && nowUtc.isBefore(prevTs)) {
+        return;
+      }
+      if (prevTs == null &&
+          nowUtc.toIso8601String().compareTo(existing.updatedAtUtc) < 0) {
         return;
       }
     }
@@ -410,6 +414,20 @@ class AppDatabase {
     return SyncQueueItem.fromMap(memRow);
   }
 
+  /// مقارنة زمنية موحّدة بتوقيت UTC تدعم صيغ ISO8601 المختلفة (مثل `Z` و`+00:00`)
+  /// مع العودة الآمنة للمقارنة النصية عند تعذّر تحليل أحد الطوابع.
+  static bool _isTimestampDue(String? nextRetryRaw, String cutoffRaw) {
+    if (nextRetryRaw == null || nextRetryRaw.trim().isEmpty) {
+      return true;
+    }
+    final nextRetryUtc = DateTime.tryParse(nextRetryRaw)?.toUtc();
+    final cutoffUtc = DateTime.tryParse(cutoffRaw)?.toUtc();
+    if (nextRetryUtc != null && cutoffUtc != null) {
+      return !nextRetryUtc.isAfter(cutoffUtc);
+    }
+    return nextRetryRaw.compareTo(cutoffRaw) <= 0;
+  }
+
   Future<List<SyncQueueItem>> fetchPendingSyncItems({
     int limit = 25,
     bool ignoreBackoff = false,
@@ -427,13 +445,18 @@ class AppDatabase {
             )
           : await db.query(
               'sync_queue',
-              where:
-                  "status IN ('pending', 'failed') AND retry_count < 99 AND (next_retry_at_utc IS NULL OR next_retry_at_utc <= ?)",
-              whereArgs: [cutoff],
+              where: "status IN ('pending', 'failed') AND retry_count < 99",
               orderBy: 'id ASC',
-              limit: limit,
+              limit: limit * 2,
             );
-      return rows.map(SyncQueueItem.fromMap).toList();
+      final parsed = rows.map(SyncQueueItem.fromMap);
+      if (ignoreBackoff) {
+        return parsed.toList();
+      }
+      return parsed
+          .where((item) => _isTimestampDue(item.nextRetryAtUtc, cutoff))
+          .take(limit)
+          .toList();
     }
 
     return _memorySyncQueue
@@ -445,7 +468,7 @@ class AppDatabase {
           }
           if (ignoreBackoff) return true;
           final nextRetry = r['next_retry_at_utc']?.toString();
-          return nextRetry == null || nextRetry.compareTo(cutoff) <= 0;
+          return _isTimestampDue(nextRetry, cutoff);
         })
         .take(limit)
         .map(SyncQueueItem.fromMap)
@@ -586,6 +609,45 @@ class AppDatabase {
         'next_retry_at_utc': nextRetryIso,
         'last_error': error,
         'updated_at_utc': now.toIso8601String(),
+      },
+      where: 'client_event_id = ?',
+      whereArgs: [clientEventId],
+    );
+  }
+
+  /// يعلّم أخطاء العميل الدائمة (`4xx` عدا `401`/`408`/`409`/`429`) كفاشلة نهائياً
+  /// دون حذف السجل من `sync_queue` ودون إدخاله في حلقة إعادة محاولة غير مجدية.
+  Future<void> markSyncItemPermanentError(
+    String clientEventId,
+    String error, {
+    int? statusCode,
+    DateTime? nowUtc,
+  }) async {
+    final now = (nowUtc ?? DateTime.now()).toUtc().toIso8601String();
+    final prefix = statusCode != null
+        ? 'CLIENT_ERROR (HTTP $statusCode): '
+        : 'CLIENT_ERROR: ';
+    final taggedError = '$prefix$error';
+
+    for (final r in _memorySyncQueue) {
+      if (r['client_event_id'] == clientEventId) {
+        r['status'] = 'failed';
+        r['retry_count'] = 99;
+        r['next_retry_at_utc'] = null;
+        r['last_error'] = taggedError;
+        r['updated_at_utc'] = now;
+      }
+    }
+    final db = await _openIfSupported();
+    if (db == null) return;
+    await db.update(
+      'sync_queue',
+      {
+        'status': 'failed',
+        'retry_count': 99,
+        'next_retry_at_utc': null,
+        'last_error': taggedError,
+        'updated_at_utc': now,
       },
       where: 'client_event_id = ?',
       whereArgs: [clientEventId],

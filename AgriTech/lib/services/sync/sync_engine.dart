@@ -292,6 +292,17 @@ class SyncEngine {
             );
             conflicts++;
             lastError = e.localizedMessage(false);
+          } else if (_isPermanentClientError(e.statusCode)) {
+            // إيقاف أخطاء العميل الدائمة (مثل 400/403/404 غير DELETE/422) بدون حذف السجل
+            // وبقيمة retry_count=99 لمنع إعادة المحاولة التلقائية أو اليدوية غير المجدية.
+            await _db.markSyncItemPermanentError(
+              item.clientEventId,
+              e.localizedMessage(false),
+              statusCode: e.statusCode,
+              nowUtc: nowUtc,
+            );
+            failed++;
+            lastError = e.localizedMessage(false);
           } else {
             await _db.markSyncItemFailed(
               item.clientEventId,
@@ -351,6 +362,18 @@ class SyncEngine {
     } finally {
       _isRunning = false;
     }
+  }
+
+  /// يحدّد ما إذا كان كود HTTP يمثّل خطأ عميل دائماً لا يُفيد تكرار إرساله.
+  /// يُستثنى 401 (توقيف آمن للمصادقة)، 409 (تعارض)، و408/429 (مؤقت قابل لإعادة المحاولة).
+  bool _isPermanentClientError(int? statusCode) {
+    if (statusCode == null || statusCode < 400 || statusCode >= 500) {
+      return false;
+    }
+    return statusCode != 401 &&
+        statusCode != 408 &&
+        statusCode != 409 &&
+        statusCode != 429;
   }
 
   Future<void> _dispatchItem(SyncQueueItem item) async {

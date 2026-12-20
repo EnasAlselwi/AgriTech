@@ -412,16 +412,19 @@ void main() {
         );
 
         // Scenario 2: While offline, enqueue two operations + verify duplicate event ID ignored
+        final t0 = DateTime.utc(2026, 12, 15, 10, 0, 0);
         final farmEvt = await engine1.enqueueOfflineOperation(
           entityType: 'farm',
           operation: 'create',
           payload: {'farm_name': 'Offline Farm', 'governorate': 'صنعاء', 'district': 'مناخة'},
+          createdAtUtc: t0,
         );
         final diagEvt = await engine1.enqueueOfflineOperation(
           entityType: 'diagnosis',
           operation: 'create',
           payload: {'farm_id': 10, 'confidence_score': 0.88},
           clientEventId: 'fixed-diag-uuid-1',
+          createdAtUtc: t0,
         );
         // Duplicate event ID enqueue must not create a second row
         await engine1.enqueueOfflineOperation(
@@ -429,6 +432,7 @@ void main() {
           operation: 'create',
           payload: {'farm_id': 10, 'confidence_score': 0.88},
           clientEventId: 'fixed-diag-uuid-1',
+          createdAtUtc: t0,
         );
 
         expect(farmEvt.clientEventId, isNotEmpty);
@@ -436,7 +440,7 @@ void main() {
         expect((await AppDatabase.instance.fetchAllSyncItems()).length, 2);
 
         // Sync while offline keeps items pending without dropping them
-        final offlineRun = await engine1.synchronizeNow();
+        final offlineRun = await engine1.synchronizeNow(nowUtc: t0);
         expect(offlineRun.backendReachable, isFalse);
         expect(engine1.status.pendingCount, 2);
 
@@ -454,7 +458,6 @@ void main() {
 
         // Scenario 3: Connectivity restored -> farm syncs, diagnosis hits 500 -> failed with backoff
         backendOnline = true;
-        final t0 = DateTime.utc(2026, 12, 15, 10, 0, 0);
         final run1 = await engine2.synchronizeNow(nowUtc: t0);
         expect(run1.backendReachable, isTrue);
         expect(run1.syncedCount, 1);

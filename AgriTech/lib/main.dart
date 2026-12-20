@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -56,15 +58,18 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AppState _appState;
   bool _showRestoreSplash = false;
   bool _restoreNetworkError = false;
+  DateTime? _lastResumeSyncAtUtc;
+  static const Duration _resumeSyncDebounce = Duration(seconds: 5);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final role =
         widget.initialRole ??
         (AppRoutes.isAdminRoute(widget.initialRoute)
@@ -186,8 +191,27 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
+  /// تسريع المزامنة عند عودة التطبيق إلى الواجهة مع فاصل أمان 5 ثوانٍ ودون حزم إضافية.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_appState.isAuthenticated ||
+        _appState.syncStatus.isSyncing ||
+        _appState.syncStatus.authPaused) {
+      return;
+    }
+    final nowUtc = DateTime.now().toUtc();
+    if (_lastResumeSyncAtUtc != null &&
+        nowUtc.difference(_lastResumeSyncAtUtc!) < _resumeSyncDebounce) {
+      return;
+    }
+    _lastResumeSyncAtUtc = nowUtc;
+    unawaited(_appState.syncPendingNow(ignoreBackoff: false));
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appState.onSessionExpiredRedirect = null;
     _appState.dispose();
     super.dispose();

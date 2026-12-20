@@ -1255,10 +1255,12 @@ require $publicPath . '/index.php';
         );
 
         const evt503 = '33333333-4444-4555-8666-777777777777';
+        final t0 = DateTime.utc(2026, 12, 15, 14, 0, 0);
         await engine.enqueueOfflineOperation(
           entityType: 'diagnosis',
           operation: 'create',
           clientEventId: evt503,
+          createdAtUtc: t0,
           payload: {
             'farm_id': seeded['farm_id'],
             'disease_id': seeded['disease_id'],
@@ -1269,7 +1271,6 @@ require $publicPath . '/index.php';
 
         // Simulate real upstream HTTP 503 during mutation dispatch
         proxy!.mode = _ProxyMode.transient503;
-        final t0 = DateTime.utc(2026, 12, 15, 14, 0, 0);
         final failedRun = await engine.synchronizeNow(nowUtc: t0);
         expect(failedRun.backendReachable, isTrue);
         expect(failedRun.failedCount, 1);
