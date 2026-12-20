@@ -142,17 +142,21 @@ class AppStrings {
   List<(String, String)> get supportRequestTypeOptions => isAr
       ? const [
           ('technical', 'مشكلة تقنية'),
-          ('sensors', 'مشكلة في الحساسات والقراءات'),
-          ('recommendations', 'مشكلة في التوصيات الزراعية'),
-          ('privacy', 'استفسار عن الخصوصية والبيانات'),
-          ('other', 'اقتراح أو طلب آخر'),
+          ('account', 'مشكلة في الحساب'),
+          ('sensor', 'مشكلة في الحساسات والقراءات'),
+          ('farm_management', 'إدارة المزارع والحقول'),
+          ('marketplace', 'السوق والمنتجات'),
+          ('reservation_order', 'الطلبات والحجوزات'),
+          ('other', 'استفسار أو طلب آخر'),
         ]
       : const [
           ('technical', 'Technical Issue'),
-          ('sensors', 'Sensor and Readings Issue'),
-          ('recommendations', 'Agricultural Recommendations Issue'),
-          ('privacy', 'Privacy and Data Inquiry'),
-          ('other', 'Suggestion or Other Request'),
+          ('account', 'Account Issue'),
+          ('sensor', 'Sensor and Readings Issue'),
+          ('farm_management', 'Farm & Field Management'),
+          ('marketplace', 'Marketplace & Products'),
+          ('reservation_order', 'Orders & Reservations'),
+          ('other', 'Other Inquiry'),
         ];
 
   String get supportTitleLabel => isAr ? 'عنوان المشكلة' : 'Request Title';
@@ -193,8 +197,8 @@ class AppStrings {
       : 'Please verify that the selected contact method is valid in your account';
 
   String get supportLocalConfirmationBanner => isAr
-      ? 'تم التحقق من صحة البيانات وحفظ طلب الدعم محلياً (وضع تجريبي مؤقت — لم يتم الإرسال لخادم خارجي حتى ربط واجهة البرمجة API).'
-      : 'Support request validated and saved locally (temporary mock action — not sent to an external server until backend API integration).';
+      ? 'تم إرسال طلب الدعم بنجاح وسيتم مراجعته من قبل الفريق المختص.'
+      : 'Support request submitted successfully and will be reviewed by our team.';
 
   // --- Privacy Policy Modal Sections ---
   List<(String, String)> get privacySections => isAr

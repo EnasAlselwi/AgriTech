@@ -8,6 +8,7 @@ use App\Models\Sensor;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Esp32AuthService
@@ -41,6 +42,106 @@ class Esp32AuthService
         ];
     }
 
+    /**
+     * Rotate board credentials: issues a fresh key and optionally revokes prior active keys.
+     *
+     * @return array{device_key: DeviceKey, plain_key: string, revoked_count: int}
+     */
+    public function rotateKey(
+        User $admin,
+        Esp32Device $device,
+        ?Carbon $expiresAt = null,
+        bool $revokePrevious = true
+    ): array {
+        if (! $admin->isAdmin()) {
+            throw new AuthorizationException('Only administrators may rotate ESP32 device keys.');
+        }
+
+        return DB::transaction(function () use ($device, $expiresAt, $revokePrevious): array {
+            $revokedCount = 0;
+            if ($revokePrevious) {
+                $revokedCount = DeviceKey::query()
+                    ->where('device_id', $device->device_id)
+                    ->where('revoked', false)
+                    ->update([
+                        'revoked' => true,
+                        'revoked_at' => Carbon::now()->toDateTimeString(),
+                    ]);
+            }
+
+            $issued = $this->createDeviceKeyRecord($device, $expiresAt);
+
+            return [
+                'device_key' => $issued['device_key'],
+                'plain_key' => $issued['plain_key'],
+                'revoked_count' => $revokedCount,
+            ];
+        });
+    }
+
+    /**
+     * Issue/rotate a device key for an authenticated farmer owning the board (or admin).
+     *
+     * @return array{device_key: DeviceKey, plain_key: string, revoked_count: int}
+     */
+    public function provisionKeyForOwner(
+        User $actor,
+        Esp32Device $device,
+        ?Carbon $expiresAt = null,
+        bool $revokePrevious = true
+    ): array {
+        $isOwnerFarmer = $actor->isFarmer()
+            && $actor->farmer !== null
+            && (int) $device->farmer_id === (int) $actor->farmer->farmer_id;
+
+        if (! $actor->isAdmin() && ! $isOwnerFarmer) {
+            throw new AuthorizationException('You do not own this ESP32 device.');
+        }
+
+        return DB::transaction(function () use ($device, $expiresAt, $revokePrevious): array {
+            $revokedCount = 0;
+            if ($revokePrevious) {
+                $revokedCount = DeviceKey::query()
+                    ->where('device_id', $device->device_id)
+                    ->where('revoked', false)
+                    ->update([
+                        'revoked' => true,
+                        'revoked_at' => Carbon::now()->toDateTimeString(),
+                    ]);
+            }
+
+            $issued = $this->createDeviceKeyRecord($device, $expiresAt);
+
+            return [
+                'device_key' => $issued['device_key'],
+                'plain_key' => $issued['plain_key'],
+                'revoked_count' => $revokedCount,
+            ];
+        });
+    }
+
+    /**
+     * @return array{device_key: DeviceKey, plain_key: string}
+     */
+    private function createDeviceKeyRecord(Esp32Device $device, ?Carbon $expiresAt = null): array
+    {
+        $plainKey = 'esp32_'.Str::random(48);
+        $now = Carbon::now();
+
+        $deviceKey = DeviceKey::query()->create([
+            'device_id' => $device->device_id,
+            'key_hash' => hash('sha256', $plainKey),
+            'issued_at' => $now->toDateTimeString(),
+            'expires_at' => $expiresAt?->toDateTimeString(),
+            'revoked' => false,
+        ]);
+
+        return [
+            'device_key' => $deviceKey,
+            'plain_key' => $plainKey,
+        ];
+    }
+
     public function revokeKey(User $admin, DeviceKey $key): DeviceKey
     {
         if (! $admin->isAdmin()) {
@@ -55,11 +156,11 @@ class Esp32AuthService
     }
 
     /**
-     * Validate a board-level X-Device-Key and verify that the submitted sensor belongs to that board.
+     * Validate a board-level X-Device-Key once (for heartbeat or batch ingestion).
      *
-     * @return array{device: Esp32Device, device_key: DeviceKey, sensor: Sensor}
+     * @return array{device: Esp32Device, device_key: DeviceKey}
      */
-    public function authenticateSensorReading(string $plainKey, string $sensorSerialNumber): array
+    public function authenticateDevice(string $plainKey): array
     {
         $hash = hash('sha256', $plainKey);
 
@@ -82,6 +183,25 @@ class Esp32AuthService
             throw new AuthorizationException('ESP32 board is not active.');
         }
 
+        $now = Carbon::now();
+        $deviceKey->last_used_at = $now;
+        $deviceKey->save();
+
+        $device->last_seen_at = $now;
+        $device->connection_state = 'connected';
+        $device->save();
+
+        return [
+            'device' => $device,
+            'device_key' => $deviceKey,
+        ];
+    }
+
+    /**
+     * Resolve and verify an active sensor owned by an already-authenticated ESP32 board.
+     */
+    public function resolveDeviceSensor(Esp32Device $device, string $sensorSerialNumber): Sensor
+    {
         $sensor = Sensor::query()
             ->where('serial_number', $sensorSerialNumber)
             ->first();
@@ -94,12 +214,22 @@ class Esp32AuthService
             throw new AuthorizationException('Sensor is not active.');
         }
 
-        $deviceKey->last_used_at = Carbon::now();
-        $deviceKey->save();
+        return $sensor;
+    }
+
+    /**
+     * Validate a board-level X-Device-Key and verify that the submitted sensor belongs to that board.
+     *
+     * @return array{device: Esp32Device, device_key: DeviceKey, sensor: Sensor}
+     */
+    public function authenticateSensorReading(string $plainKey, string $sensorSerialNumber): array
+    {
+        $auth = $this->authenticateDevice($plainKey);
+        $sensor = $this->resolveDeviceSensor($auth['device'], $sensorSerialNumber);
 
         return [
-            'device' => $device,
-            'device_key' => $deviceKey,
+            'device' => $auth['device'],
+            'device_key' => $auth['device_key'],
             'sensor' => $sensor,
         ];
     }

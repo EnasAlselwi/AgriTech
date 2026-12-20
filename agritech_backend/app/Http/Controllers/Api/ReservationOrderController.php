@@ -116,4 +116,19 @@ class ReservationOrderController extends Controller
             'data' => $updated,
         ]);
     }
+
+    public function cancelOrder(Request $request, ReservationOrder $order): JsonResponse
+    {
+        Gate::authorize('buyer');
+
+        $cancelled = $this->orders->cancelBuyerOrder($order, $request->user());
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                ...$cancelled->toArray(),
+                'display_totals' => $this->orders->displayOrderTotals($cancelled),
+            ],
+        ]);
+    }
 }

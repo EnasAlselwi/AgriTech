@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Agriculture\StoreReferenceRequest;
+use App\Http\Requests\Agriculture\UpdateReferenceRequest;
 use App\Models\AgriculturalReference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +33,7 @@ class AgriculturalReferenceController extends Controller
         ], 201);
     }
 
-    public function update(StoreReferenceRequest $request, AgriculturalReference $reference): JsonResponse
+    public function update(UpdateReferenceRequest $request, AgriculturalReference $reference): JsonResponse
     {
         Gate::authorize('admin');
 

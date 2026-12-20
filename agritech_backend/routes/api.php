@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\SensorReadingController;
 use App\Http\Controllers\Api\SettingController;
 use App\Http\Controllers\Api\SupportTicketController;
 use App\Http\Controllers\Api\TreatmentController;
+use App\Http\Middleware\EnsureAccountIsActive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -38,8 +39,11 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/login', [AuthController::class, 'login']);
     Route::post('/auth/social', [AuthController::class, 'social']);
     Route::post('/auth/google', [AuthController::class, 'google']);
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
     // Public Catalog, Rules, Diseases & Exchange Rate Display
+    Route::get('/sensor-types', [SensorController::class, 'sensorTypes']);
     Route::get('/settings/exchange-rate', [ExchangeRateController::class, 'show']);
     Route::get('/agricultural-rules', [AgriculturalRuleController::class, 'index']);
     Route::get('/diseases', [DiseaseController::class, 'index']);
@@ -49,19 +53,28 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/products/{product}/reviews', [ProductReviewController::class, 'index']);
 
     // ESP32 Board-Authenticated IoT Ingestion (X-Device-Key)
+    Route::post('/device/heartbeat', [SensorReadingController::class, 'heartbeat']);
     Route::post('/device/readings', [SensorReadingController::class, 'ingest']);
     Route::post('/sensor-readings/batch', [SensorReadingController::class, 'batch']);
 
     // Sanctum-Authenticated Routes
     Route::middleware('auth:sanctum')->group(function (): void {
-        // 1. Auth & User Profile
         Route::post('/auth/logout', [AuthController::class, 'logout']);
-        Route::get('/auth/me', [AuthController::class, 'me']);
-        Route::patch('/users/me', [AuthController::class, 'updateMe']);
+        Route::post('/auth/logout-all', [AuthController::class, 'logoutAll']);
+        Route::post('/auth/email/verification-notification', [AuthController::class, 'sendVerificationCode']);
+        Route::post('/auth/email/verify', [AuthController::class, 'verifyEmailCode']);
+
+        Route::middleware(EnsureAccountIsActive::class)->group(function (): void {
+            // 1. Auth & User Profile
+            Route::get('/auth/me', [AuthController::class, 'me']);
+            Route::match(['patch', 'post'], '/users/me', [AuthController::class, 'updateMe']);
+            Route::patch('/users/me/password', [AuthController::class, 'changePassword']);
+            Route::patch('/users/me/preferences', [AuthController::class, 'updatePreferences']);
+            Route::delete('/users/me', [AuthController::class, 'deleteMe']);
 
         // 2. Farmer / Buyer Profiles, Farms & Fields
         Route::get('/farmers/me', [ProfileController::class, 'showFarmer']);
-        Route::patch('/farmers/me', [ProfileController::class, 'updateFarmer']);
+        Route::match(['patch', 'post'], '/farmers/me', [ProfileController::class, 'updateFarmer']);
         Route::get('/buyers/me', [ProfileController::class, 'showBuyer']);
         Route::patch('/buyers/me', [ProfileController::class, 'updateBuyer']);
 
@@ -77,17 +90,30 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/fields/{field}', [FieldController::class, 'update']);
         Route::delete('/fields/{field}', [FieldController::class, 'destroy']);
 
-        // 3. IoT Sensors & Readings History
+        // 3. IoT ESP32 Devices, Sensors & Readings History
+        Route::get('/devices', [Esp32DeviceController::class, 'farmerIndex']);
+        Route::post('/devices', [Esp32DeviceController::class, 'storeOwned']);
+        Route::get('/devices/{device}', [Esp32DeviceController::class, 'showOwned']);
+        Route::patch('/devices/{device}', [Esp32DeviceController::class, 'updateOwned']);
+        Route::get('/devices/{device}/status', [Esp32DeviceController::class, 'status']);
+        Route::post('/devices/{device}/provision-key', [Esp32DeviceController::class, 'provisionKey']);
+
+        Route::get('/sensors', [SensorController::class, 'indexAll']);
+        Route::get('/sensors/readings/export', [SensorReadingController::class, 'exportCsv']);
         Route::get('/fields/{field}/sensors', [SensorController::class, 'index']);
         Route::post('/fields/{field}/sensors', [SensorController::class, 'store']);
         Route::get('/sensors/{sensor}', [SensorController::class, 'show']);
         Route::patch('/sensors/{sensor}', [SensorController::class, 'update']);
         Route::delete('/sensors/{sensor}', [SensorController::class, 'destroy']);
         Route::get('/sensors/{sensor}/readings', [SensorReadingController::class, 'index']);
+        Route::get('/sensors/{sensor}/readings/latest', [SensorReadingController::class, 'latestBySensor']);
+        Route::get('/sensors/{sensor}/readings/summary', [SensorReadingController::class, 'summary']);
+        Route::get('/fields/{field}/readings/latest', [SensorReadingController::class, 'latestByField']);
         Route::get('/farms/{farm}/readings/latest', [SensorReadingController::class, 'latestByFarm']);
 
         // 4. Agricultural Intelligence (Recommendations & Diagnosis History)
         Route::get('/farms/{farm}/recommendations', [RecommendationController::class, 'indexByFarm']);
+        Route::patch('/recommendations/{recommendation}/complete', [RecommendationController::class, 'complete']);
         Route::get('/diagnoses', [DiagnosisController::class, 'index']);
         Route::post('/diagnoses', [DiagnosisController::class, 'store']);
         Route::get('/diagnoses/{caseLog}', [DiagnosisController::class, 'show']);
@@ -99,6 +125,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/products/{product}', [ProductController::class, 'update']);
         Route::delete('/products/{product}', [ProductController::class, 'destroy']);
         Route::post('/products/{product}/images', [ProductImageController::class, 'store']);
+        Route::patch('/products/{product}/images/{image}', [ProductImageController::class, 'setPrimary']);
         Route::delete('/products/{product}/images/{image}', [ProductImageController::class, 'destroy']);
 
         // 6. Buyer Cart, Reservation Orders, Item Status & Reviews
@@ -111,6 +138,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/reservation-orders', [ReservationOrderController::class, 'index']);
         Route::post('/reservation-orders', [ReservationOrderController::class, 'createFromCart']);
         Route::get('/reservation-orders/{order}', [ReservationOrderController::class, 'show']);
+        Route::post('/reservation-orders/{order}/cancel', [ReservationOrderController::class, 'cancelOrder']);
         Route::post('/reservation-orders/from-cart', [ReservationOrderController::class, 'createFromCart']);
         Route::get('/farmer/order-details', [ReservationOrderController::class, 'farmerOrderDetails']);
         Route::patch('/order-details/{orderDetail}/status', [ReservationOrderController::class, 'transitionItemStatus']);
@@ -124,13 +152,16 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show']);
 
         Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::patch('/notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+        Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy']);
 
         Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
         Route::delete('/device-tokens', [DeviceTokenController::class, 'deactivate']);
 
-        // Admin Routes (server-side Gate::authorize('admin') enforced in controllers)
-        Route::prefix('admin')->group(function (): void {
+        // Admin Routes (server-side Gate::authorize('admin') + route middleware)
+        Route::prefix('admin')->middleware('can:admin')->group(function (): void {
             Route::get('/dashboard/summary', [AdminReportController::class, 'dashboardSummary']);
             Route::get('/users', [AdminDirectoryController::class, 'users']);
             Route::get('/users/{user}', [AdminDirectoryController::class, 'showUser']);
@@ -147,6 +178,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/devices', [Esp32DeviceController::class, 'store']);
             Route::patch('/devices/{device}', [Esp32DeviceController::class, 'update']);
             Route::post('/devices/{device}/keys', [Esp32DeviceController::class, 'issueKey']);
+            Route::post('/devices/{device}/keys/rotate', [Esp32DeviceController::class, 'rotateKey']);
             Route::delete('/device-keys/{deviceKey}', [Esp32DeviceController::class, 'revokeKey']);
 
             Route::post('/agricultural-rules', [AgriculturalRuleController::class, 'store']);
@@ -177,6 +209,7 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/settings', [SettingController::class, 'index']);
             Route::put('/settings', [SettingController::class, 'update']);
             Route::put('/settings/exchange-rate', [ExchangeRateController::class, 'update']);
+        });
         });
     });
 });

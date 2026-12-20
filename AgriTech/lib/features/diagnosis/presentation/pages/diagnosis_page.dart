@@ -263,188 +263,111 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
     );
   }
 
-  void _handleStartDiagnosis(BuildContext context, AppState appState) {
+  Future<void> _handleStartDiagnosis(BuildContext context, AppState appState) async {
     if (appState.farms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى إضافة مزرعة أولاً قبل بدء الفحص.')),
       );
       return;
     }
+    if ((appState.preprocessedModelImagePath ?? appState.capturedOriginalImagePath) ==
+        null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يرجى التقاط صورة لورقة البن أو اختيارها من المعرض أولاً.'),
+        ),
+      );
+      return;
+    }
+
     final selectedFarm = appState.farms[appState.selectedFarmIndex];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark
-        ? AppColors.inverseSurface
-        : AppColors.surfaceContainerLowest;
-    final textColor = isDark ? AppColors.inverseOnSurface : AppColors.onSurface;
-    final subColor = isDark
-        ? AppColors.outlineVariant
-        : AppColors.onSurfaceVariant;
 
     showDialog<void>(
       context: context,
-      builder: (dialogContext) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: Dialog(
-            key: const Key('diagnosis_workflow_status_dialog'),
-            backgroundColor: bgColor,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(22),
-            ),
-            insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: AppColors.badgeSoftGreen,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.psychology_outlined,
-                          color: AppColors.primaryContainer,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'حالة معالجة التشخيص',
-                          style: AppTextStyles.headlineSm.copyWith(
-                            color: textColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                        icon: Icon(Icons.close, color: subColor),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.onSurface
-                          : AppColors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.check_circle,
-                              size: 16,
-                              color: AppColors.primaryContainer,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'المزرعة المرتبطة: ${selectedFarm.name}',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: textColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.check_circle,
-                              size: 16,
-                              color: AppColors.primaryContainer,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                appState.isDiagnosisImageConfirmed
-                                    ? 'تم حفظ الصورة الأصلية وتجهيز نسخة المعالجة المسبقة (1:1) بنجاح (${appState.diagnosisImageSource ?? "مؤكدة"}).'
-                                    : 'تم تحديد عينة الفحص الميداني وربطها بالمزرعة.',
-                                style: AppTextStyles.bodySm.copyWith(
-                                  color: subColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          color: Color(0xFFB45309),
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'معالجة التشخيص بالذكاء الاصطناعي غير متاحة حالياً لأنه لم يتم دمج نموذج الذكاء الاصطناعي أو الخادم بعد. تم حفظ الصورة المؤكدة وربطها بالمزرعة استعداداً لمرحلة ربط النموذج، ولن يتم عرض نتائج تشخيص آلية وهمية.',
-                            style: AppTextStyles.bodySm.copyWith(
-                              color: const Color(0xFF92400E),
-                              fontWeight: FontWeight.w600,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    key: const Key('diagnosis_status_ok_button'),
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('حسناً، فهمت'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    key: const Key('diagnosis_preview_template_button'),
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                      Navigator.of(
-                        context,
-                      ).pushNamed(AppRoutes.diagnosisResult);
-                    },
-                    icon: const Icon(Icons.visibility_outlined, size: 16),
-                    label: Text(
-                      'معاينة شاشة نتيجة التشخيص المرجعية (Stitch)',
-                      style: AppTextStyles.labelSm.copyWith(
-                        color: AppColors.primaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+      barrierDismissible: false,
+      builder: (_) => const Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          key: Key('diagnosis_inference_loading_dialog'),
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Expanded(
+                child: Text('جاري فحص الورقة بالذكاء الاصطناعي (5x TTA)...'),
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
+
+    try {
+      final result = await appState.runAndSyncDiagnosis(farm: selectedFarm);
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+
+      if (result.isAccepted) {
+        Navigator.of(context).pushNamed(AppRoutes.diagnosisResult);
+        return;
+      }
+
+      final isNotLeaf = result.isNotALeaf;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            key: Key(
+              isNotLeaf
+                  ? 'diagnosis_not_leaf_dialog'
+                  : 'diagnosis_uncertain_dialog',
+            ),
+            title: Text(
+              isNotLeaf
+                  ? 'لم يتم التعرف على ورقة بن'
+                  : 'النتيجة غير مؤكدة بما يكفي',
+            ),
+            content: Text(
+              result.message ??
+                  (isNotLeaf
+                      ? 'الصورة لا تحتوي على ورقة بن صالحة للفحص.'
+                      : 'يرجى إعادة التصوير في إضاءة جيدة وتركيز واضح.'),
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.of(dialogCtx).pop();
+                  appState.clearDiagnosisImage();
+                },
+                child: const Text('إعادة التصوير'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      await showDialog<void>(
+        context: context,
+        builder: (dialogCtx) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('تعذر إتمام الفحص'),
+            content: Text(
+              'حدث خطأ أثناء تحليل الصورة على الجهاز: $e',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: const Text('حسناً'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
   }
 
   void _showFarmSelector(BuildContext context, AppState appState) {
@@ -615,7 +538,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          'الذكاء الاصطناعي الزراعي v2.4',
+                          'الذكاء الاصطناعي CoffeeNet v5',
                           style: AppTextStyles.labelSm.copyWith(
                             color: AppColors.primaryContainer,
                             fontWeight: FontWeight.w700,
@@ -1257,10 +1180,10 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           runSpacing: 8,
                           children:
                               const [
-                                'صدأ أوراق البن',
-                                'الفوما',
-                                'السيركوسبورا',
-                                'حفارة الأوراق',
+                                'أمراض فطرية (الصدأ والتبقع)',
+                                'حفار أوراق البن',
+                                'تبقع الفوما',
+                                'أوراق سليمة',
                               ].map((item) {
                                 return Container(
                                   padding: const EdgeInsets.symmetric(

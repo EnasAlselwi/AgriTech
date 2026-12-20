@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
@@ -20,12 +24,58 @@ class MyProductsPage extends StatefulWidget {
 class _MyProductsPageState extends State<MyProductsPage> {
   String _selectedFilter =
       'الكل'; // 'الكل', 'منشور', 'بانتظار المراجعة', 'مسودة'
-  bool _previewEmptyState = false;
 
   List<ProductModel> _filteredProducts(List<ProductModel> all) {
-    if (_previewEmptyState) return const [];
     if (_selectedFilter == 'الكل') return all;
     return all.where((p) => p.status == _selectedFilter).toList();
+  }
+
+  Widget _buildProductImage(
+    String pathOrUrl, {
+    BoxFit fit = BoxFit.cover,
+    double? width,
+    double? height,
+  }) {
+    final fallback = Container(
+      width: width,
+      height: height,
+      color: AppColors.surfaceContainerHigh,
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.coffee_outlined,
+        color: AppColors.primaryContainer,
+        size: 32,
+      ),
+    );
+    final trimmed = pathOrUrl.trim();
+    if (trimmed.isEmpty) return fallback;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    if (trimmed.startsWith('lib/assets/')) {
+      return Image.asset(
+        trimmed,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    final file = File(trimmed);
+    if (!file.existsSync()) return fallback;
+    return Image.file(
+      file,
+      width: width,
+      height: height,
+      fit: fit,
+      errorBuilder: (_, __, ___) => fallback,
+    );
   }
 
   Future<void> _showImageLightbox(
@@ -71,7 +121,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: InteractiveViewer(
-                      child: Image.asset(assetPath, fit: BoxFit.contain),
+                      child: _buildProductImage(assetPath, fit: BoxFit.contain),
                     ),
                   ),
                 ],
@@ -219,7 +269,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                   child: Stack(
                                     fit: StackFit.expand,
                                     children: [
-                                      Image.asset(
+                                      _buildProductImage(
                                         currentImage,
                                         fit: BoxFit.cover,
                                       ),
@@ -294,7 +344,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                                             ),
                                           ),
                                           clipBehavior: Clip.antiAlias,
-                                          child: Image.asset(
+                                          child: _buildProductImage(
                                             gallery[idx],
                                             fit: BoxFit.cover,
                                           ),
@@ -789,49 +839,153 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                res.buyerName,
-                                style: AppTextStyles.labelLg.copyWith(
-                                  color: textColor,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    res.buyerName,
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      color: textColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'الكمية: ${res.quantityLabel}',
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      color: subColor,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                res.quantityLabel,
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: subColor,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: res.isConfirmed
+                                      ? AppColors.primaryFixed
+                                      : AppColors.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  res.status,
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: res.isConfirmed
+                                        ? AppColors.primary
+                                        : AppColors.secondary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
+                          if (res.orderDetailId != null &&
+                              (res.rawStatus == 'pending' ||
+                                  res.rawStatus == 'confirmed')) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                if (res.rawStatus == 'pending')
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () async {
+                                        try {
+                                          await AppStateScope.of(context)
+                                              .updateFarmerReservationStatus(
+                                                productId: product.id,
+                                                orderDetailId:
+                                                    res.orderDetailId!,
+                                                newStatus: 'confirmed',
+                                              );
+                                          if (sheetContext.mounted) {
+                                            Navigator.of(sheetContext).pop();
+                                          }
+                                        } on ApiException catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(e.userMessageAr),
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      child: const Text('تأكيد الحجز'),
+                                    ),
+                                  ),
+                                if (res.rawStatus == 'confirmed')
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      onPressed: () async {
+                                        try {
+                                          await AppStateScope.of(context)
+                                              .updateFarmerReservationStatus(
+                                                productId: product.id,
+                                                orderDetailId:
+                                                    res.orderDetailId!,
+                                                newStatus: 'completed',
+                                              );
+                                          if (sheetContext.mounted) {
+                                            Navigator.of(sheetContext).pop();
+                                          }
+                                        } on ApiException catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(e.userMessageAr),
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      child: const Text('إتمام التسليم'),
+                                    ),
+                                  ),
+                                const SizedBox(width: 8),
+                                OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                  ),
+                                  onPressed: () async {
+                                    try {
+                                      await AppStateScope.of(context)
+                                          .updateFarmerReservationStatus(
+                                            productId: product.id,
+                                            orderDetailId: res.orderDetailId!,
+                                            newStatus: 'cancelled',
+                                          );
+                                      if (sheetContext.mounted) {
+                                        Navigator.of(sheetContext).pop();
+                                      }
+                                    } on ApiException catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(e.userMessageAr),
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  },
+                                  child: const Text('إلغاء'),
+                                ),
+                              ],
                             ),
-                            decoration: BoxDecoration(
-                              color: res.isConfirmed
-                                  ? AppColors.primaryFixed
-                                  : AppColors.secondaryContainer,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              res.status,
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: res.isConfirmed
-                                    ? AppColors.primary
-                                    : AppColors.secondary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
+                          ],
                         ],
                       ),
                     ),
@@ -871,26 +1025,37 @@ class _MyProductsPageState extends State<MyProductsPage> {
     final qtyCtrl = TextEditingController(
       text: existingProduct != null
           ? existingProduct.quantity.toInt().toString()
-          : '80',
+          : '',
     );
     final priceCtrl = TextEditingController(
       text: existingProduct != null
           ? existingProduct.price.toInt().toString()
-          : '50',
+          : '',
     );
     final locCtrl = TextEditingController(
-      text: existingProduct?.location ?? 'مناخة، صنعاء، اليمن',
+      text: existingProduct?.location ??
+          (appState.farms.isNotEmpty ? appState.farms.first.location : ''),
     );
 
     String selectedCategory = existingProduct?.category ?? 'بن مختص';
     String selectedUnit = existingProduct?.unit ?? 'كجم';
-    String selectedCurrency = existingProduct?.currency ?? '\$';
+    String selectedCurrency = existingProduct?.currency ?? 'USD';
+    if (selectedCurrency == r'$') selectedCurrency = 'USD';
     String selectedStatus = existingProduct?.status ?? 'منشور';
+    String? selectedFarmId = appState.farms.isNotEmpty
+        ? appState.farms
+              .firstWhere(
+                (f) => f.name == existingProduct?.farmName,
+                orElse: () => appState.farms.first,
+              )
+              .id
+        : null;
     String selectedFarm =
         existingProduct?.farmName ??
-        (appState.farms.isNotEmpty
-            ? appState.farms.first.name
-            : 'مزرعة البن الرئيسية');
+        (appState.farms.isNotEmpty ? appState.farms.first.name : '');
+    String? pickedImagePath;
+    bool isSaving = false;
+    String? errorMsg;
 
     final categories = [
       'بن أخضر مجفف',
@@ -956,10 +1121,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       ),
                       const Divider(height: 20),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 12,
-                        ),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: isDark
                               ? AppColors.onSurface
@@ -971,35 +1133,138 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             ),
                           ),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Icon(
-                              Icons.add_photo_alternate_outlined,
-                              color: AppColors.primaryContainer,
-                              size: 26,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'صورة المنتج (معرض الصور)',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      color: textColor,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                            if (pickedImagePath != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Image.file(
+                                    File(pickedImagePath!),
+                                    height: 120,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
                                   ),
-                                  Text(
-                                    'اضغط لاختيار صورة من الاستوديو (PNG, JPG)',
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      color: subColor,
-                                    ),
+                                ),
+                              )
+                            else if (existingProduct?.imageUrl != null &&
+                                existingProduct!.imageUrl!.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: _buildProductImage(
+                                    existingProduct.imageUrl!,
+                                    height: 120,
+                                    width: double.infinity,
                                   ),
-                                ],
+                                ),
                               ),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final picked = await ImagePicker()
+                                          .pickImage(
+                                            source: ImageSource.gallery,
+                                            maxWidth: 1280,
+                                            maxHeight: 1280,
+                                            imageQuality: 75,
+                                          );
+                                      if (picked != null) {
+                                        setSheetState(
+                                          () => pickedImagePath = picked.path,
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.photo_library_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('صورة من المعرض'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final picked = await ImagePicker()
+                                          .pickImage(
+                                            source: ImageSource.camera,
+                                            maxWidth: 1280,
+                                            maxHeight: 1280,
+                                            imageQuality: 75,
+                                          );
+                                      if (picked != null) {
+                                        setSheetState(
+                                          () => pickedImagePath = picked.path,
+                                        );
+                                      }
+                                    },
+                                    icon: const Icon(
+                                      Icons.camera_alt_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('الكاميرا'),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
+                        ),
+                      ),
+                      if (appState.farms.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'المزرعة المصدرة *',
+                          style: AppTextStyles.labelMd.copyWith(
+                            color: textColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedFarmId,
+                          items: appState.farms
+                              .map(
+                                (f) => DropdownMenuItem(
+                                  value: f.id,
+                                  child: Text(f.name),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) {
+                              final f = appState.farms.firstWhere(
+                                (e) => e.id == v,
+                              );
+                              setSheetState(() {
+                                selectedFarmId = f.id;
+                                selectedFarm = f.name;
+                                if (locCtrl.text.trim().isEmpty) {
+                                  locCtrl.text = f.location;
+                                }
+                              });
+                            }
+                          },
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'المنطقة الزراعية / الموقع *',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: locCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'مثال: حراز، صنعاء',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1177,76 +1442,141 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ),
                         ],
                       ),
+                      if (errorMsg != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          errorMsg!,
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
                             flex: 2,
                             child: ElevatedButton.icon(
-                              onPressed: () {
-                                final name = nameCtrl.text.trim();
-                                if (name.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('يرجى إدخال اسم المنتج'),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                final model = ProductModel(
-                                  id:
-                                      existingProduct?.id ??
-                                      'prod_${DateTime.now().millisecondsSinceEpoch}',
-                                  name: name,
-                                  category: selectedCategory,
-                                  originBadge:
-                                      existingProduct?.originBadge ??
-                                      'يمني أصيل',
-                                  description: descCtrl.text.trim().isEmpty
-                                      ? 'محصول بن يمني مختار بعناية من المدرجات الجبلية.'
-                                      : descCtrl.text.trim(),
-                                  quantity:
-                                      double.tryParse(qtyCtrl.text.trim()) ??
-                                      50,
-                                  unit: selectedUnit,
-                                  price:
-                                      double.tryParse(priceCtrl.text.trim()) ??
-                                      45,
-                                  currency: selectedCurrency,
-                                  farmName: selectedFarm,
-                                  location: locCtrl.text.trim(),
-                                  addedDate:
-                                      existingProduct?.addedDate ?? 'اليوم',
-                                  status: selectedStatus,
-                                  imageAsset:
-                                      existingProduct?.imageAsset ??
-                                      'lib/assets/images/product_thumb_harazi.png',
-                                  galleryAssets:
-                                      existingProduct?.galleryAssets ??
-                                      const [
-                                        'lib/assets/images/product_thumb_harazi.png',
-                                        'lib/assets/images/product_thumb_yafei.png',
-                                      ],
-                                  reservations:
-                                      existingProduct?.reservations ?? const [],
-                                );
-                                if (existingProduct == null) {
-                                  appState.addProduct(model);
-                                } else {
-                                  appState.updateProduct(model.id, model);
-                                }
-                                Navigator.of(sheetContext).pop();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      existingProduct == null
-                                          ? 'تم حفظ المنتج بنجاح'
-                                          : 'تم تحديث بيانات المنتج بنجاح',
-                                    ),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(Icons.check_circle_outline),
+                              onPressed: isSaving
+                                  ? null
+                                  : () async {
+                                      final name = nameCtrl.text.trim();
+                                      final parsedQty = double.tryParse(
+                                        qtyCtrl.text.trim(),
+                                      );
+                                      final parsedPrice = double.tryParse(
+                                        priceCtrl.text.trim(),
+                                      );
+                                      if (name.isEmpty ||
+                                          parsedQty == null ||
+                                          parsedQty <= 0 ||
+                                          parsedPrice == null ||
+                                          parsedPrice <= 0) {
+                                        setSheetState(() {
+                                          errorMsg =
+                                              'يرجى إدخال اسم المنتج والكمية والسعر بشكل صحيح';
+                                        });
+                                        return;
+                                      }
+                                      setSheetState(() {
+                                        isSaving = true;
+                                        errorMsg = null;
+                                      });
+                                      final model = ProductModel(
+                                        id:
+                                            existingProduct?.id ??
+                                            'prod_${DateTime.now().millisecondsSinceEpoch}',
+                                        name: name,
+                                        category: selectedCategory,
+                                        originBadge:
+                                            locCtrl.text.trim().isNotEmpty
+                                                ? locCtrl.text.trim()
+                                                : 'اليمن',
+                                        description: descCtrl.text.trim().isEmpty
+                                            ? 'محصول بن يمني مختار بعناية.'
+                                            : descCtrl.text.trim(),
+                                        quantity: parsedQty,
+                                        unit: selectedUnit,
+                                        price: parsedPrice,
+                                        currency: selectedCurrency,
+                                        farmName: selectedFarm,
+                                        location: locCtrl.text.trim(),
+                                        addedDate:
+                                            existingProduct?.addedDate ?? 'اليوم',
+                                        status: selectedStatus,
+                                        imageAsset:
+                                            existingProduct?.imageAsset ??
+                                            'lib/assets/images/product_thumb_harazi.png',
+                                        galleryAssets:
+                                            existingProduct?.galleryAssets ??
+                                            const [
+                                              'lib/assets/images/product_thumb_harazi.png',
+                                            ],
+                                        imageUrl: existingProduct?.imageUrl,
+                                        galleryUrls:
+                                            existingProduct?.galleryUrls ??
+                                            const [],
+                                        reservations:
+                                            existingProduct?.reservations ??
+                                            const [],
+                                      );
+                                      try {
+                                        if (existingProduct == null) {
+                                          await appState.addProduct(
+                                            model,
+                                            farmId: selectedFarmId,
+                                            imagePath: pickedImagePath,
+                                          );
+                                        } else {
+                                          await appState.updateProduct(
+                                            model.id,
+                                            model,
+                                            imagePath: pickedImagePath,
+                                          );
+                                        }
+                                        if (sheetContext.mounted) {
+                                          Navigator.of(sheetContext).pop();
+                                        }
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                existingProduct == null
+                                                    ? 'تم حفظ المنتج بنجاح'
+                                                    : 'تم تحديث بيانات المنتج بنجاح',
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                      } on ApiException catch (e) {
+                                        if (context.mounted) {
+                                          setSheetState(() {
+                                            isSaving = false;
+                                            errorMsg = e.userMessageAr;
+                                          });
+                                        }
+                                      } catch (_) {
+                                        if (context.mounted) {
+                                          setSheetState(() {
+                                            isSaving = false;
+                                            errorMsg =
+                                                'تعذر حفظ المنتج، يرجى المحاولة مجدداً.';
+                                          });
+                                        }
+                                      }
+                                    },
+                              icon: isSaving
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.check_circle_outline),
                               label: Text(
                                 existingProduct == null
                                     ? 'حفظ المنتج'
@@ -1463,23 +1793,6 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           ),
                         ],
                       ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _previewEmptyState = !_previewEmptyState;
-                          });
-                        },
-                        child: Text(
-                          _previewEmptyState
-                              ? 'العودة إلى قائمة المنتجات'
-                              : 'معاينة الحالة الفارغة',
-                          style: AppTextStyles.labelSm.copyWith(
-                            color: AppColors.primaryContainer,
-                            fontWeight: FontWeight.w700,
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -1497,7 +1810,6 @@ class _MyProductsPageState extends State<MyProductsPage> {
                             onTap: () {
                               setState(() {
                                 _selectedFilter = tab.$1;
-                                _previewEmptyState = false;
                               });
                             },
                             child: Container(
@@ -1597,12 +1909,54 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         textColor: textColor,
                         subColor: subColor,
                         isDark: isDark,
+                        imageBuilder: (p, {fit = BoxFit.cover, width, height}) =>
+                            _buildProductImage(
+                              p,
+                              fit: fit,
+                              width: width,
+                              height: height,
+                            ),
                         onDetails: () =>
                             _showProductDetailsSheet(context, prod),
                         onEdit: () => _showProductFormSheet(
                           context,
                           existingProduct: prod,
                         ),
+                        onDelete: () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (dCtx) => Directionality(
+                              textDirection: TextDirection.rtl,
+                              child: AlertDialog(
+                                title: const Text('حذف المنتج'),
+                                content: Text('هل تريد حذف "${prod.name}"؟'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(dCtx).pop(false),
+                                    child: const Text('إلغاء'),
+                                  ),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.error,
+                                    ),
+                                    onPressed: () => Navigator.of(dCtx).pop(true),
+                                    child: const Text('حذف'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                          if (ok != true) return;
+                          try {
+                            await appState.deleteProduct(prod.id);
+                          } on ApiException catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.userMessageAr)),
+                              );
+                            }
+                          }
+                        },
                         onReservations: () =>
                             _showReservationsSheet(context, prod),
                       ),
@@ -1715,8 +2069,10 @@ class _ProductCard extends StatelessWidget {
     required this.textColor,
     required this.subColor,
     required this.isDark,
+    required this.imageBuilder,
     required this.onDetails,
     required this.onEdit,
+    required this.onDelete,
     required this.onReservations,
   });
 
@@ -1725,8 +2081,15 @@ class _ProductCard extends StatelessWidget {
   final Color textColor;
   final Color subColor;
   final bool isDark;
+  final Widget Function(
+    String pathOrUrl, {
+    BoxFit fit,
+    double? width,
+    double? height,
+  }) imageBuilder;
   final VoidCallback onDetails;
   final VoidCallback onEdit;
+  final VoidCallback onDelete;
   final VoidCallback onReservations;
 
   @override
@@ -1761,8 +2124,14 @@ class _ProductCard extends StatelessWidget {
                     child: SizedBox(
                       width: 82,
                       height: 82,
-                      child: product.imageAsset != null
-                          ? Image.asset(product.imageAsset!, fit: BoxFit.cover)
+                      child: (product.imageUrl?.isNotEmpty == true ||
+                              product.imageAsset != null)
+                          ? imageBuilder(
+                              product.imageUrl?.isNotEmpty == true
+                                  ? product.imageUrl!
+                                  : product.imageAsset!,
+                              fit: BoxFit.cover,
+                            )
                           : Container(
                               color: isDark
                                   ? AppColors.onSurface
@@ -1944,6 +2313,26 @@ class _ProductCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 38,
+                height: 38,
+                child: IconButton(
+                  onPressed: onDelete,
+                  tooltip: 'حذف المنتج',
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: BorderSide(
+                      color: Colors.redAccent.withValues(alpha: 0.35),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline, size: 18),
                 ),
               ),
             ],

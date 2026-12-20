@@ -172,7 +172,10 @@ class AdminReportController extends Controller
             'success' => true,
             'data' => [
                 'total_diagnoses' => $query->count(),
-                'healthy_count' => (clone $query)->whereNull('disease_id')->count(),
+                'healthy_count' => (clone $query)
+                    ->whereNull('disease_id')
+                    ->where('predicted_label', 'Healthy')
+                    ->count(),
                 'avg_confidence_score' => $avgConfidence !== null ? round((float) $avgConfidence, 4) : null,
                 'by_disease' => $byDisease,
             ],

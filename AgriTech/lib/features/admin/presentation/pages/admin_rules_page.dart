@@ -38,7 +38,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
     final maxCtrl = TextEditingController(text: '45');
     final recCtrl = TextEditingController();
     String category = 'الري والرطوبة';
-    String parameter = 'رطوبة التربة (YL-69)';
+    String parameter = 'soil_humidity';
     String priority = 'عاجلة';
     String? errorMsg;
 
@@ -95,6 +95,35 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: parameter,
+                        decoration: const InputDecoration(
+                          labelText: 'المؤشر المقاس (Metric)',
+                        ),
+                        items: const [
+                          ('soil_humidity', 'رطوبة التربة (%)'),
+                          ('temperature', 'درجة الحرارة (°C)'),
+                          ('air_humidity', 'رطوبة الهواء (%)'),
+                        ]
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m.$1,
+                                child: Text(m.$2),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setSheetState(() {
+                              parameter = v;
+                              category = v == 'temperature'
+                                  ? 'المناخ والحرارة'
+                                  : 'الري والرطوبة';
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
@@ -140,6 +169,35 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: parameter,
+                        decoration: const InputDecoration(
+                          labelText: 'المؤشر المقاس (Metric)',
+                        ),
+                        items: const [
+                          ('soil_humidity', 'رطوبة التربة (%)'),
+                          ('temperature', 'درجة الحرارة (°C)'),
+                          ('air_humidity', 'رطوبة الهواء (%)'),
+                        ]
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m.$1,
+                                child: Text(m.$2),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setSheetState(() {
+                              parameter = v;
+                              category = v == 'temperature'
+                                  ? 'المناخ والحرارة'
+                                  : 'الري والرطوبة';
+                            });
+                          }
+                        },
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -393,6 +451,16 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                                       ),
                                     ],
                                   ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    color: AppColors.error,
+                                    size: 20,
+                                  ),
+                                  tooltip: 'حذف القاعدة',
+                                  onPressed: () =>
+                                      appState.deleteAdminRule(rule.id),
                                 ),
                                 Switch(
                                   value: rule.isActive,

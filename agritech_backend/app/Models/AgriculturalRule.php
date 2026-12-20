@@ -19,6 +19,9 @@ class AgriculturalRule extends Model
         'metric_type',
         'min_threshold',
         'max_threshold',
+        'condition_type',
+        'is_active',
+        'recommendation_template_ar',
     ];
 
     protected function casts(): array
@@ -26,6 +29,7 @@ class AgriculturalRule extends Model
         return [
             'min_threshold' => 'float',
             'max_threshold' => 'float',
+            'is_active' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

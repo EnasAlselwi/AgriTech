@@ -111,6 +111,23 @@ class ApiClient {
     );
   }
 
+  Future<String> getText(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = true,
+  }) async {
+    final opts = _requestOptions(requiresAuth, false).copyWith(
+      responseType: ResponseType.plain,
+      headers: {'Accept': 'text/csv, text/plain, */*'},
+    );
+    final response = await _dio.get<String>(
+      path,
+      queryParameters: queryParameters,
+      options: opts,
+    );
+    return response.data ?? '';
+  }
+
   Future<Map<String, dynamic>> post(
     String path, {
     Object? data,

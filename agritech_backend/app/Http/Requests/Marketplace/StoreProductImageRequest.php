@@ -14,7 +14,8 @@ class StoreProductImageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image_url' => ['required', 'string', 'max:500'],
+            'image' => ['required_without:image_url', 'nullable', 'file', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+            'image_url' => ['required_without:image', 'nullable', 'string', 'max:500'],
             'is_primary' => ['sometimes', 'boolean'],
         ];
     }

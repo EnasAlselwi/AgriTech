@@ -114,6 +114,8 @@ class AuthRepository {
     required String fullName,
     String? phone,
     String? username,
+    String? governorate,
+    String? district,
   }) async {
     final (firstName, lastName) = _splitFullName(fullName);
     final trimmedPhone = phone?.trim();
@@ -128,7 +130,11 @@ class AuthRepository {
 
     final trimmedName = fullName.trim();
     if (role == UserRole.farmer && trimmedName.isNotEmpty) {
-      await _authService.updateFarmerProfile(fullName: trimmedName);
+      await _authService.updateFarmerProfile(
+        fullName: trimmedName,
+        governorate: governorate,
+        district: district,
+      );
       updated = await _authService.fetchCurrentUser();
     } else if (role == UserRole.buyer) {
       final hasPhone = trimmedPhone != null && trimmedPhone.isNotEmpty;
@@ -208,6 +214,59 @@ class AuthRepository {
         // Always complete local cleanup even if offline or token already expired.
       }
     }
+    await _tokenStorage.deleteToken();
+    await _socialIdentityClient.signOut();
+  }
+
+  Future<void> forgotPassword({required String email}) =>
+      _authService.forgotPassword(email: email);
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) => _authService.resetPassword(
+    email: email,
+    code: code,
+    password: password,
+    passwordConfirmation: passwordConfirmation,
+  );
+
+  Future<void> sendEmailVerificationCode() =>
+      _authService.sendEmailVerificationCode();
+
+  Future<AuthUser> verifyEmailCode({required String code}) =>
+      _authService.verifyEmailCode(code: code);
+
+  Future<void> changePassword({
+    String? currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) => _authService.changePassword(
+    currentPassword: currentPassword,
+    password: password,
+    passwordConfirmation: passwordConfirmation,
+  );
+
+  Future<AuthUser> updatePreferences({
+    String? preferredLanguage,
+    bool? notificationsEnabled,
+  }) => _authService.updatePreferences(
+    preferredLanguage: preferredLanguage,
+    notificationsEnabled: notificationsEnabled,
+  );
+
+  Future<void> logoutAll() async {
+    try {
+      await _authService.logoutAll();
+    } catch (_) {}
+    await _tokenStorage.deleteToken();
+    await _socialIdentityClient.signOut();
+  }
+
+  Future<void> deleteAccount({String? password}) async {
+    await _authService.deleteAccount(password: password);
     await _tokenStorage.deleteToken();
     await _socialIdentityClient.signOut();
   }

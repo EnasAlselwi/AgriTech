@@ -241,7 +241,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         .where((d) => d.status == 'connected')
         .length;
     final offlineDevCount = appState.adminDevices
-        .where((d) => d.status == 'offline')
+        .where((d) => d.status == 'disconnected' || d.status == 'offline')
         .length;
     final maintDevCount = appState.adminDevices
         .where((d) => d.status == 'maintenance')

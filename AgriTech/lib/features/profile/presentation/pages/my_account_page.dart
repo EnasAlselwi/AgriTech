@@ -570,11 +570,74 @@ class MyAccountPage extends StatelessWidget {
                       _AccountDataRow(
                         icon: Icons.phone_outlined,
                         label: 'رقم الهاتف',
-                        value: appState.userPhone,
+                        value: appState.userPhone.trim().isEmpty
+                            ? 'غير مضاف بعد'
+                            : appState.userPhone,
                         isLtr: true,
                         textColor: textColor,
                         subColor: subColor,
                       ),
+                      if (appState.currentUser != null) ...[
+                        const Divider(height: 20),
+                        Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color:
+                                    (appState.currentUser!.isEmailVerified
+                                            ? AppColors.primaryContainer
+                                            : Colors.orange)
+                                        .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                appState.currentUser!.isEmailVerified
+                                    ? Icons.mark_email_read_outlined
+                                    : Icons.mark_email_unread_outlined,
+                                color: appState.currentUser!.isEmailVerified
+                                    ? AppColors.primaryContainer
+                                    : Colors.orange.shade700,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'حالة البريد الإلكتروني',
+                                    style: AppTextStyles.labelSm.copyWith(
+                                      color: subColor,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    appState.currentUser!.isEmailVerified
+                                        ? 'موثق'
+                                        : 'غير موثق',
+                                    style: AppTextStyles.bodyMd.copyWith(
+                                      color:
+                                          appState.currentUser!.isEmailVerified
+                                          ? AppColors.primaryContainer
+                                          : Colors.orange.shade800,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (!appState.currentUser!.isEmailVerified)
+                              TextButton(
+                                onPressed: () =>
+                                    _showVerifyEmailDialog(context),
+                                child: const Text('تأكيد الآن'),
+                              ),
+                          ],
+                        ),
+                      ],
                       const Divider(height: 20),
                       Row(
                         children: [
@@ -641,6 +704,30 @@ class MyAccountPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
 
+                // Security & Account Actions
+                if (appState.currentUser != null) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _showChangePasswordSheet(context),
+                          icon: const Icon(Icons.lock_reset_outlined, size: 18),
+                          label: const Text('تغيير كلمة المرور'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _confirmLogoutAll(context),
+                          icon: const Icon(Icons.devices_other, size: 18),
+                          label: const Text('خروج كل الأجهزة'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+
                 // 3. Soft Red Logout Button (`تسجيل الخروج`)
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
@@ -665,6 +752,24 @@ class MyAccountPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (appState.currentUser != null) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: () => _confirmDeleteAccount(context),
+                    icon: const Icon(
+                      Icons.delete_forever_outlined,
+                      color: AppColors.error,
+                      size: 18,
+                    ),
+                    label: Text(
+                      'حذف الحساب نهائياً',
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -672,6 +777,334 @@ class MyAccountPage extends StatelessWidget {
       ),
       bottomNavigationBar: const AgriTechBottomNav(
         currentTab: AgriTechNavTab.account,
+      ),
+    );
+  }
+
+  Future<void> _showVerifyEmailDialog(BuildContext context) async {
+    final appState = AppStateScope.of(context);
+    final codeCtrl = TextEditingController();
+    bool sending = true;
+    bool verifying = false;
+    String? errorMsg;
+
+    try {
+      await appState.sendEmailVerificationCode();
+      sending = false;
+    } on ApiException catch (e) {
+      sending = false;
+      errorMsg = e.userMessageAr;
+    }
+
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDlgState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('تأكيد البريد الإلكتروني'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  sending
+                      ? 'جاري إرسال رمز التحقق...'
+                      : 'تم إرسال رمز مكون من 6 أرقام إلى ${appState.userEmail}',
+                  style: AppTextStyles.bodySm,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: codeCtrl,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  decoration: const InputDecoration(
+                    labelText: 'رمز التحقق',
+                    hintText: '123456',
+                    counterText: '',
+                  ),
+                ),
+                if (errorMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errorMsg!,
+                    style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إلغاء'),
+              ),
+              ElevatedButton(
+                onPressed: verifying
+                    ? null
+                    : () async {
+                        if (codeCtrl.text.trim().length != 6) {
+                          setDlgState(
+                            () => errorMsg = 'أدخل رمزاً مكوناً من 6 أرقام.',
+                          );
+                          return;
+                        }
+                        setDlgState(() {
+                          verifying = true;
+                          errorMsg = null;
+                        });
+                        try {
+                          await appState.verifyEmailCode(
+                            code: codeCtrl.text.trim(),
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('تم توثيق البريد الإلكتروني بنجاح.'),
+                              ),
+                            );
+                          }
+                        } on ApiException catch (e) {
+                          setDlgState(() {
+                            verifying = false;
+                            errorMsg = e.userMessageAr;
+                          });
+                        }
+                      },
+                child: Text(verifying ? 'جاري التحقق...' : 'تأكيد'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showChangePasswordSheet(BuildContext context) async {
+    final appState = AppStateScope.of(context);
+    final currCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confCtrl = TextEditingController();
+    bool saving = false;
+    String? errMsg;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (context, setSheetState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تغيير كلمة المرور',
+                  style: AppTextStyles.headlineSm.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: currCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'كلمة المرور الحالية',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: newCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'كلمة المرور الجديدة (8 أحرف على الأقل)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: confCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'تأكيد كلمة المرور الجديدة',
+                  ),
+                ),
+                if (errMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errMsg!,
+                    style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          if (newCtrl.text.length < 8) {
+                            setSheetState(
+                              () => errMsg =
+                                  'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.',
+                            );
+                            return;
+                          }
+                          if (newCtrl.text != confCtrl.text) {
+                            setSheetState(
+                              () => errMsg = 'كلمتا المرور غير متطابقتين.',
+                            );
+                            return;
+                          }
+                          setSheetState(() {
+                            saving = true;
+                            errMsg = null;
+                          });
+                          try {
+                            await appState.changePassword(
+                              currentPassword: currCtrl.text,
+                              password: newCtrl.text,
+                              passwordConfirmation: confCtrl.text,
+                            );
+                            if (sheetCtx.mounted) {
+                              Navigator.of(sheetCtx).pop();
+                            }
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('تم تغيير كلمة المرور بنجاح.'),
+                                ),
+                              );
+                            }
+                          } on ApiException catch (e) {
+                            setSheetState(() {
+                              saving = false;
+                              errMsg = e.userMessageAr;
+                            });
+                          }
+                        },
+                  child: Text(saving ? 'جاري الحفظ...' : 'حفظ كلمة المرور'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmLogoutAll(BuildContext context) async {
+    final appState = AppStateScope.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dlgCtx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('تسجيل الخروج من جميع الأجهزة'),
+          content: const Text(
+            'سيتم إنهاء جميع جلساتك النشطة على كل الأجهزة وإعادتك لشاشة تسجيل الدخول.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dlgCtx).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dlgCtx).pop(true),
+              child: const Text('تأكيد'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await appState.logoutAll();
+    if (!context.mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final appState = AppStateScope.of(context);
+    final passCtrl = TextEditingController();
+    String? errMsg;
+    bool deleting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dlgCtx) => StatefulBuilder(
+        builder: (context, setDlgState) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            title: const Text('حذف الحساب نهائياً'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'سيؤدي هذا الإجراء إلى تعطيل حسابك وحذفه وإنهاء جميع الجلسات. أدخل كلمة المرور للتأكيد.',
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'كلمة المرور'),
+                ),
+                if (errMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errMsg!,
+                    style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dlgCtx).pop(),
+                child: const Text('إلغاء'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.error,
+                ),
+                onPressed: deleting
+                    ? null
+                    : () async {
+                        setDlgState(() {
+                          deleting = true;
+                          errMsg = null;
+                        });
+                        try {
+                          await appState.deleteAccount(password: passCtrl.text);
+                          if (dlgCtx.mounted) Navigator.of(dlgCtx).pop();
+                          if (context.mounted) {
+                            Navigator.of(context).pushNamedAndRemoveUntil(
+                              AppRoutes.login,
+                              (_) => false,
+                            );
+                          }
+                        } on ApiException catch (e) {
+                          setDlgState(() {
+                            deleting = false;
+                            errMsg = e.userMessageAr;
+                          });
+                        }
+                      },
+                child: Text(deleting ? 'جاري الحذف...' : 'حذف الحساب'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

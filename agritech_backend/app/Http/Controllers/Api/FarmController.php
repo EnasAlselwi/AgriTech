@@ -9,6 +9,7 @@ use App\Models\Farm;
 use App\Services\FarmImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class FarmController extends Controller
@@ -68,17 +69,25 @@ class FarmController extends Controller
         Gate::authorize('update', $farm);
 
         $data = collect($request->validated())->except(['image', 'remove_image'])->all();
+        $oldImageUrl = $farm->image_url;
+        $newImageUrl = null;
+        $shouldDeleteOldImage = false;
 
         if ($request->hasFile('image')) {
-            $imageService->deleteByUrl($farm->image_url);
-            $data['image_url'] = $imageService->storeCompressed($request->file('image'));
+            $newImageUrl = $imageService->storeCompressed($request->file('image'));
+            $data['image_url'] = $newImageUrl;
+            $shouldDeleteOldImage = true;
         } elseif ($request->boolean('remove_image')) {
-            $imageService->deleteByUrl($farm->image_url);
             $data['image_url'] = null;
+            $shouldDeleteOldImage = true;
         }
 
         $farm->fill($data);
         $farm->save();
+
+        if ($shouldDeleteOldImage) {
+            $imageService->deleteByUrl($oldImageUrl);
+        }
 
         return response()->json([
             'success' => true,
@@ -90,8 +99,24 @@ class FarmController extends Controller
     {
         Gate::authorize('delete', $farm);
 
+        if (
+            $farm->products()->exists() ||
+            $farm->diseaseCaseLogs()->exists() ||
+            $farm->fields()->whereHas('sensors')->exists()
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete farm with linked sensors, products, or diagnoses.',
+            ], 409);
+        }
+
         $oldImageUrl = $farm->image_url;
-        $farm->delete();
+
+        DB::transaction(function () use ($farm): void {
+            $farm->fields()->delete();
+            $farm->delete();
+        });
+
         $imageService->deleteByUrl($oldImageUrl);
 
         return response()->json([

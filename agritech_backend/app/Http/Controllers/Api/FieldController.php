@@ -61,6 +61,13 @@ class FieldController extends Controller
     {
         Gate::authorize('delete', $field);
 
+        if ($field->sensors()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete field with linked sensors.',
+            ], 409);
+        }
+
         $field->delete();
 
         return response()->json([

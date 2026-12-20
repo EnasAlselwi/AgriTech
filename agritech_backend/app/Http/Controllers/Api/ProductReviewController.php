@@ -21,6 +21,10 @@ class ProductReviewController extends Controller
 
     public function index(Product $product): JsonResponse
     {
+        if ($product->publication_status !== 'approved') {
+            abort(404);
+        }
+
         return response()->json([
             'success' => true,
             'data' => $product->reviews()->with('buyer')->orderByDesc('created_at')->get(),

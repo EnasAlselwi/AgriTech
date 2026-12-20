@@ -117,12 +117,18 @@ class ProductReservationModel {
     required this.quantityLabel,
     required this.status,
     required this.isConfirmed,
+    this.orderDetailId,
+    this.productId,
+    this.rawStatus = 'pending',
   });
 
   final String buyerName;
   final String quantityLabel;
   final String status;
   final bool isConfirmed;
+  final String? orderDetailId;
+  final String? productId;
+  final String rawStatus;
 }
 
 class ProductModel {
@@ -142,6 +148,8 @@ class ProductModel {
     required this.status, // 'منشور', 'بانتظار المراجعة', 'مسودة'
     this.imageAsset,
     this.galleryAssets = const [],
+    this.imageUrl,
+    this.galleryUrls = const [],
     this.reservations = const [],
   });
 
@@ -160,10 +168,21 @@ class ProductModel {
   String status;
   String? imageAsset;
   List<String> galleryAssets;
+  String? imageUrl;
+  List<String> galleryUrls;
   List<ProductReservationModel> reservations;
 
   List<String> get allImages {
     final result = <String>[];
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      result.add(imageUrl!);
+    }
+    for (final url in galleryUrls) {
+      if (url.isNotEmpty && !result.contains(url)) {
+        result.add(url);
+      }
+    }
+    if (result.isNotEmpty) return result;
     if (imageAsset != null && imageAsset!.isNotEmpty) {
       result.add(imageAsset!);
     }
@@ -174,6 +193,18 @@ class ProductModel {
     }
     return result;
   }
+}
+
+class SensorChartPointModel {
+  const SensorChartPointModel({
+    required this.label,
+    required this.timestamp,
+    required this.value,
+  });
+
+  final String label;
+  final String timestamp;
+  final double value;
 }
 
 class DiagnosisRecordModel {
@@ -192,6 +223,13 @@ class DiagnosisRecordModel {
     required this.description,
     required this.severityLabel,
     required this.incubationLabel,
+    this.imageUrl,
+    this.localImagePath,
+    this.predictedLabel,
+    this.modelVersion,
+    this.gatekeeperScore,
+    this.treatments = const [],
+    this.isSynced = true,
   });
 
   final String id;
@@ -208,6 +246,36 @@ class DiagnosisRecordModel {
   final String description;
   final String severityLabel;
   final String incubationLabel;
+  final String? imageUrl;
+  final String? localImagePath;
+  final String? predictedLabel;
+  final String? modelVersion;
+  final double? gatekeeperScore;
+  final List<DiagnosisTreatmentModel> treatments;
+  final bool isSynced;
+}
+
+class DiagnosisTreatmentModel {
+  const DiagnosisTreatmentModel({
+    required this.id,
+    required this.name,
+    required this.type,
+  });
+
+  final String id;
+  final String name;
+  final String type;
+
+  String get typeLabelAr {
+    return switch (type) {
+      'organic' => 'عضوي',
+      'biological' => 'حيوي',
+      'preventive' => 'وقائي',
+      'cultural' => 'خدمة حقلية',
+      'chemical' => 'كيميائي مرخص',
+      _ => type,
+    };
+  }
 }
 
 class RecommendationModel {
@@ -473,9 +541,9 @@ class SensorItemModel {
           directionLabel: 'ضمن المعدل الطبيعي ($currentValue$unit)',
           recommendationTitle: 'توصية زراعية لحظية — حالة طبيعية',
           diagnosisText:
-              'درجات الحرارة الحالية ($currentValue$unit) مثالية لامتصاص المغذيات في حقل البن الجنوبي وتقع ضمن النطاق الموصى به ($rangeStr).',
+              'درجات الحرارة الحالية ($currentValue$unit) مثالية لامتصاص المغذيات في $farmName وتقع ضمن النطاق الموصى به ($rangeStr).',
           recommendedAction:
-              'الالتزام بجدول التسميد الورقي المجدول في تمام الساعة 04:00 عصراً.',
+              'الالتزام بجدول الري والتسميد الورقي المعتاد مع متابعة القراءات الدورية.',
           chartFooterStatus: 'استقرار حراري ملائم',
         );
     }

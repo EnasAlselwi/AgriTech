@@ -165,11 +165,138 @@ class AuthService {
   }
 
   /// `PATCH /api/v1/farmers/me`
-  Future<void> updateFarmerProfile({required String fullName}) async {
+  Future<void> updateFarmerProfile({
+    required String fullName,
+    String? governorate,
+    String? district,
+  }) async {
+    final data = <String, dynamic>{'full_name': fullName.trim()};
+    if (governorate != null) data['governorate'] = governorate.trim();
+    if (district != null) data['district'] = district.trim();
     await _apiClient.patch(
       '/farmers/me',
       requiresAuth: true,
-      data: {'full_name': fullName.trim()},
+      data: data,
+    );
+  }
+
+  /// `POST /api/v1/auth/forgot-password`
+  Future<void> forgotPassword({required String email}) async {
+    await _apiClient.post(
+      '/auth/forgot-password',
+      requiresAuth: false,
+      data: {'email': email.trim().toLowerCase()},
+    );
+  }
+
+  /// `POST /api/v1/auth/reset-password`
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _apiClient.post(
+      '/auth/reset-password',
+      requiresAuth: false,
+      data: {
+        'email': email.trim().toLowerCase(),
+        'code': code.trim(),
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+  }
+
+  /// `POST /api/v1/auth/email/verification-notification`
+  Future<void> sendEmailVerificationCode() async {
+    await _apiClient.post(
+      '/auth/email/verification-notification',
+      requiresAuth: true,
+    );
+  }
+
+  /// `POST /api/v1/auth/email/verify`
+  Future<AuthUser> verifyEmailCode({required String code}) async {
+    final response = await _apiClient.post(
+      '/auth/email/verify',
+      requiresAuth: true,
+      data: {'code': code.trim()},
+    );
+    final rawData = response['data'];
+    if (rawData is Map<String, dynamic>) {
+      return AuthUser.fromJson(rawData);
+    }
+    if (rawData is Map) {
+      return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
+    }
+    throw const ApiException(
+      type: ApiErrorType.unknown,
+      userMessageAr: 'تعذر تأكيد البريد الإلكتروني.',
+    );
+  }
+
+  /// `PATCH /api/v1/users/me/password`
+  Future<void> changePassword({
+    String? currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    await _apiClient.patch(
+      '/users/me/password',
+      requiresAuth: true,
+      data: {
+        if (currentPassword != null && currentPassword.isNotEmpty)
+          'current_password': currentPassword,
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+  }
+
+  /// `POST /api/v1/auth/logout-all`
+  Future<void> logoutAll() async {
+    await _apiClient.post('/auth/logout-all', requiresAuth: true);
+  }
+
+  /// `PATCH /api/v1/users/me/preferences`
+  Future<AuthUser> updatePreferences({
+    String? preferredLanguage,
+    bool? notificationsEnabled,
+  }) async {
+    final payload = <String, dynamic>{};
+    if (preferredLanguage != null) {
+      payload['preferred_language'] = preferredLanguage;
+    }
+    if (notificationsEnabled != null) {
+      payload['notifications_enabled'] = notificationsEnabled;
+    }
+    final response = await _apiClient.patch(
+      '/users/me/preferences',
+      requiresAuth: true,
+      data: payload,
+    );
+    final rawData = response['data'];
+    if (rawData is Map<String, dynamic>) {
+      return AuthUser.fromJson(rawData);
+    }
+    if (rawData is Map) {
+      return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
+    }
+    throw const ApiException(
+      type: ApiErrorType.unknown,
+      userMessageAr: 'تعذر حفظ التفضيلات.',
+    );
+  }
+
+  /// `DELETE /api/v1/users/me`
+  Future<void> deleteAccount({String? password}) async {
+    await _apiClient.delete(
+      '/users/me',
+      requiresAuth: true,
+      data: {
+        if (password != null && password.isNotEmpty) 'password': password,
+      },
     );
   }
 

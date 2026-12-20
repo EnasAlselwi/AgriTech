@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Agriculture;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAgriculturalRuleRequest extends FormRequest
 {
@@ -15,9 +16,12 @@ class StoreAgriculturalRuleRequest extends FormRequest
     {
         return [
             'rule_name' => ['required', 'string', 'max:150'],
-            'metric_type' => ['required', 'string', 'max:80'],
+            'metric_type' => ['required', 'string', Rule::in(['temperature', 'air_humidity', 'soil_humidity'])],
             'min_threshold' => ['required', 'numeric'],
             'max_threshold' => ['required', 'numeric', 'gte:min_threshold'],
+            'condition_type' => ['sometimes', 'string', Rule::in(['outside_range', 'below_min', 'above_max', 'within_range'])],
+            'is_active' => ['sometimes', 'boolean'],
+            'recommendation_template_ar' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

@@ -14,7 +14,10 @@ class UpdateFarmerProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'full_name' => ['required', 'string', 'max:150'],
+            'full_name' => ['sometimes', 'string', 'max:150'],
+            'governorate' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'district' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'avatar' => ['sometimes', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 }

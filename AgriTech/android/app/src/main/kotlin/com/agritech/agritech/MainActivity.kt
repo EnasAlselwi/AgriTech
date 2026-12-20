@@ -2,6 +2,7 @@ package com.agritech.agritech
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,8 +20,10 @@ import android.media.ExifInterface
 import android.media.ImageReader
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.HandlerThread
+import android.provider.MediaStore
 import android.view.Surface
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -41,6 +44,7 @@ class MainActivity : FlutterActivity() {
 
     private var pendingCameraResult: MethodChannel.Result? = null
     private var pendingGalleryResult: MethodChannel.Result? = null
+    private var esp32ConnectivityHandler: Esp32ConnectivityChannelHandler? = null
 
     private var surfaceTextureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var cameraDevice: CameraDevice? = null
@@ -67,9 +71,21 @@ class MainActivity : FlutterActivity() {
                 "pickGalleryImage" -> {
                     handlePickGalleryImage(result)
                 }
+                "saveCsvToDownloads" -> {
+                    val fileName = call.argument<String>("fileName")?.trim().orEmpty()
+                    val content = call.argument<String>("content") ?: ""
+                    handleSaveCsvToDownloads(fileName, content, result)
+                }
                 else -> result.notImplemented()
             }
         }
+
+        val iotHandler = Esp32ConnectivityChannelHandler(this)
+        esp32ConnectivityHandler = iotHandler
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            Esp32ConnectivityChannelHandler.CHANNEL_NAME
+        ).setMethodCallHandler(iotHandler)
     }
 
     private fun handleStartCameraPreview(
@@ -96,6 +112,9 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (esp32ConnectivityHandler?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
+        }
         if (requestCode == REQ_CAMERA_PERMISSION) {
             val res = pendingCameraResult
             pendingCameraResult = null
@@ -490,7 +509,41 @@ class MainActivity : FlutterActivity() {
         stopBackgroundThread()
     }
 
+    private fun handleSaveCsvToDownloads(
+        fileName: String,
+        content: String,
+        result: MethodChannel.Result
+    ) {
+        val safeName = if (fileName.isNotEmpty()) fileName else "agritech_readings.csv"
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/csv")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Could not create MediaStore entry")
+                contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("Could not open output stream")
+                result.success("Download/$safeName")
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                if (!dir.exists()) dir.mkdirs()
+                val file = File(dir, safeName)
+                file.writeText(content, Charsets.UTF_8)
+                result.success(file.absolutePath)
+            }
+        } catch (e: Exception) {
+            result.error("CSV_SAVE_FAILED", e.message ?: "Failed to save CSV to Downloads.", null)
+        }
+    }
+
     override fun onDestroy() {
+        esp32ConnectivityHandler?.dispose()
+        esp32ConnectivityHandler = null
         closeCameraResources()
         super.onDestroy()
     }

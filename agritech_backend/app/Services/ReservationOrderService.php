@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendFcmNotificationJob;
 use App\Models\Buyer;
 use App\Models\Cart;
 use App\Models\Notification;
@@ -149,7 +150,8 @@ class ReservationOrderService
             $cart->items()->delete();
 
             // Notify buyer and each distinct farmer
-            Notification::query()->create([
+            $createdNotifications = [];
+            $createdNotifications[] = Notification::query()->create([
                 'user_id' => $buyer->user_id,
                 'reservation_order_id' => $order->reservation_order_id,
                 'title' => 'Reservation order created',
@@ -161,7 +163,7 @@ class ReservationOrderService
             ]);
 
             foreach ($farmerUserIds as $farmerUserId) {
-                Notification::query()->create([
+                $createdNotifications[] = Notification::query()->create([
                     'user_id' => $farmerUserId,
                     'reservation_order_id' => $order->reservation_order_id,
                     'title' => 'New reservation request',
@@ -172,6 +174,12 @@ class ReservationOrderService
                     'reference_id' => $order->reservation_order_id,
                 ]);
             }
+
+            DB::afterCommit(static function () use ($createdNotifications): void {
+                foreach ($createdNotifications as $n) {
+                    SendFcmNotificationJob::dispatch($n->notification_id);
+                }
+            });
 
             return $order->load('details.product.farm.farmer');
         });
@@ -231,7 +239,66 @@ class ReservationOrderService
             $order->order_status = self::deriveHeaderStatus($itemStatuses);
             $order->save();
 
+            // Notify buyer (and farmer if buyer cancelled)
+            $productName = $detail->product?->product_name ?? "#{$detail->product_id}";
+            $buyerUserId = $order->buyer?->user_id;
+            $farmerUserId = $detail->product?->farm?->farmer?->user_id;
+            $statusNotifs = [];
+
+            if ($buyerUserId !== null) {
+                $statusNotifs[] = Notification::query()->create([
+                    'user_id' => $buyerUserId,
+                    'reservation_order_id' => $order->reservation_order_id,
+                    'title' => 'تحديث حالة الحجز',
+                    'message' => "تم تحديث حالة المنتج '{$productName}' في الطلب #{$order->reservation_order_id} إلى '{$newStatus}'.",
+                    'notification_type' => 'reservation_order',
+                    'read_status' => 'unread',
+                    'notification_timestamp' => Carbon::now()->toDateTimeString(),
+                    'reference_id' => $order->reservation_order_id,
+                ]);
+            }
+
+            if ($newStatus === 'cancelled' && $farmerUserId !== null && $actor?->user_id !== $farmerUserId) {
+                $statusNotifs[] = Notification::query()->create([
+                    'user_id' => $farmerUserId,
+                    'reservation_order_id' => $order->reservation_order_id,
+                    'title' => 'إلغاء حجز منتج',
+                    'message' => "تم إلغاء حجز '{$productName}' في الطلب #{$order->reservation_order_id}.",
+                    'notification_type' => 'reservation_order',
+                    'read_status' => 'unread',
+                    'notification_timestamp' => Carbon::now()->toDateTimeString(),
+                    'reference_id' => $order->reservation_order_id,
+                ]);
+            }
+
+            if ($statusNotifs !== []) {
+                DB::afterCommit(static function () use ($statusNotifs): void {
+                    foreach ($statusNotifs as $n) {
+                        SendFcmNotificationJob::dispatch($n->notification_id);
+                    }
+                });
+            }
+
             return $detail->refresh()->load('reservationOrder', 'product');
+        });
+    }
+
+    public function cancelBuyerOrder(ReservationOrder $order, User $actor): ReservationOrder
+    {
+        return DB::transaction(function () use ($order, $actor): ReservationOrder {
+            $order = ReservationOrder::query()->with('details')->findOrFail($order->reservation_order_id);
+            $buyer = $order->buyer;
+            if (! $buyer || $buyer->user_id !== $actor->user_id) {
+                throw new AuthorizationException('Only the owning buyer may cancel this order.');
+            }
+
+            foreach ($order->details as $detail) {
+                if (in_array($detail->item_status, ['pending', 'confirmed'], true)) {
+                    $this->transitionItemStatus($detail, 'cancelled', $actor);
+                }
+            }
+
+            return $order->refresh()->load('details.product');
         });
     }
 

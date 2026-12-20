@@ -141,13 +141,15 @@ class BaselineDemoDataSeeder extends Seeder
             $pruningTreatment->treatment_id,
         ]);
 
-        // 3. Agricultural Rules
+        // 3. Agricultural Rules (optimal ranges -> alert when outside_range)
         $ruleSoil = AgriculturalRule::query()->firstOrCreate(
             ['rule_name' => 'حدود رطوبة التربة المثلى للبن'],
             [
                 'metric_type' => 'soil_humidity',
                 'min_threshold' => 30.0,
                 'max_threshold' => 70.0,
+                'condition_type' => 'outside_range',
+                'is_active' => true,
             ],
         );
 
@@ -157,6 +159,8 @@ class BaselineDemoDataSeeder extends Seeder
                 'metric_type' => 'temperature',
                 'min_threshold' => 15.0,
                 'max_threshold' => 28.0,
+                'condition_type' => 'outside_range',
+                'is_active' => true,
             ],
         );
 
@@ -166,6 +170,8 @@ class BaselineDemoDataSeeder extends Seeder
                 'metric_type' => 'air_humidity',
                 'min_threshold' => 40.0,
                 'max_threshold' => 80.0,
+                'condition_type' => 'outside_range',
+                'is_active' => true,
             ],
         );
 

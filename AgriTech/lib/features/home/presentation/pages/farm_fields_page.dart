@@ -5,6 +5,7 @@ import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
+import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 
@@ -512,6 +513,28 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                         _showFieldFormSheet(context, appState, farm: farm),
                     icon: const Icon(Icons.add_circle_outline, size: 20),
                     label: const Text('إضافة حقل جديد'),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(AppRoutes.fieldSensors),
+                          icon: const Icon(Icons.sensors, size: 18),
+                          label: const Text('إدارة الحساسات'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(AppRoutes.esp32Connect),
+                          icon: const Icon(Icons.bluetooth_connected, size: 18),
+                          label: const Text('ربط ESP32'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 18),
 

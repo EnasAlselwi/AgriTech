@@ -19,12 +19,16 @@ class AgriculturalRecommendation extends Model
         'rule_id',
         'recommendation_text',
         'recommended_at',
+        'is_completed',
+        'completed_at',
     ];
 
     protected function casts(): array
     {
         return [
             'recommended_at' => 'datetime',
+            'is_completed' => 'boolean',
+            'completed_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

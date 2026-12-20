@@ -230,6 +230,8 @@ class AdminProductItemModel {
         return 'معتمد';
       case 'pending':
         return 'بانتظار المراجعة';
+      case 'suspended':
+        return 'موقوف';
       case 'rejected':
       default:
         return 'مرفوض';

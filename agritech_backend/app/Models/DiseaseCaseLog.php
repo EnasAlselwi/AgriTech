@@ -19,10 +19,12 @@ class DiseaseCaseLog extends Model
         'disease_id',
         'detected_at',
         'confidence_score',
+        'gatekeeper_score',
         'image_url',
         'client_event_id',
         'predicted_label',
         'model_version',
+        'probabilities_json',
         'verification_status',
         'verified_by',
         'verified_at',
@@ -33,6 +35,8 @@ class DiseaseCaseLog extends Model
     {
         return [
             'confidence_score' => 'float',
+            'gatekeeper_score' => 'float',
+            'probabilities_json' => 'array',
             'detected_at' => 'datetime',
             'verified_at' => 'datetime',
             'created_at' => 'datetime',

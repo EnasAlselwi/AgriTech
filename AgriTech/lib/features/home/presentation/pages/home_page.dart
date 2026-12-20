@@ -70,9 +70,39 @@ class HomePage extends StatelessWidget {
               subtitle: 'إليك ملخص الحالة الزراعية اليوم',
               replaceSettingsWithBackWhenCanPop: true,
             ),
+            if (appState.isSyncingData &&
+                (appState.farms.isNotEmpty || appState.sensors.isNotEmpty))
+              const LinearProgressIndicator(
+                minHeight: 2.5,
+                color: AppColors.primaryContainer,
+                backgroundColor: AppColors.badgeSoftGreen,
+              ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
-              child: Column(
+              child:
+                  (appState.isSyncingData &&
+                      appState.farms.isEmpty &&
+                      appState.sensors.isEmpty)
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 64),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(
+                            color: AppColors.primaryContainer,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'جاري تحميل بيانات المزرعة والحساسات...',
+                            style: AppTextStyles.bodyMd.copyWith(
+                              color: subColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // --- 1. ملخص الحالة الزراعية ---

@@ -268,42 +268,61 @@ class SettingsPage extends StatelessWidget {
                       color: cardBg,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                shape: BoxShape.circle,
+                    child: InkWell(
+                      onTap: () => appState.checkServerHealth(),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: appState.isServerReachable
+                                      ? AppColors.primaryContainer
+                                      : AppColors.error,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              strings.connectionStatusLabel,
-                              style: AppTextStyles.bodyMd.copyWith(
-                                color: textColor,
+                              const SizedBox(width: 8),
+                              Text(
+                                strings.connectionStatusLabel,
+                                style: AppTextStyles.bodyMd.copyWith(
+                                  color: textColor,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              strings.connectedToServer,
-                              style: AppTextStyles.labelMd.copyWith(
-                                color: headingColor,
-                                fontWeight: FontWeight.w700,
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Text(
+                                appState.isServerReachable
+                                    ? strings.connectedToServer
+                                    : (appState.isArabic
+                                          ? 'غير متصل'
+                                          : 'Offline'),
+                                style: AppTextStyles.labelMd.copyWith(
+                                  color: appState.isServerReachable
+                                      ? headingColor
+                                      : AppColors.error,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            Icon(Icons.wifi, size: 16, color: headingColor),
-                          ],
-                        ),
-                      ],
+                              const SizedBox(width: 6),
+                              Icon(
+                                appState.isServerReachable
+                                    ? Icons.wifi
+                                    : Icons.wifi_off,
+                                size: 16,
+                                color: appState.isServerReachable
+                                    ? headingColor
+                                    : AppColors.error,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -462,7 +481,7 @@ class SettingsPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                strings.appVersionBadge,
+                                'v${AppState.appVersionLabel}',
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                   fontWeight: FontWeight.w600,

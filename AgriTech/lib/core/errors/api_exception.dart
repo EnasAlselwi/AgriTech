@@ -34,6 +34,9 @@ class ApiException implements Exception {
   bool get isNetworkOrTimeout =>
       type == ApiErrorType.network || type == ApiErrorType.timeout;
 
+  String localizedMessage(bool isArabic) =>
+      isArabic ? userMessageAr : (serverMessage ?? userMessageAr);
+
   /// Returns the first validation error for [field] if present.
   String? firstFieldError(String field) {
     final list = fieldErrors[field];

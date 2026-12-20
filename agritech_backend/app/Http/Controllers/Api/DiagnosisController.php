@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Agriculture\StoreDiagnosisRequest;
 use App\Models\DiseaseCaseLog;
 use App\Models\Farm;
+use App\Services\DiagnosisImageService;
+use App\Services\DiseaseLabelResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +18,7 @@ class DiagnosisController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = DiseaseCaseLog::query()->with(['farm', 'disease.treatments']);
+        $query = DiseaseCaseLog::query()->with(['farm.farmer', 'disease.treatments', 'disease.reference']);
 
         if ($user->isFarmer()) {
             $farmer = $user->farmer()->firstOrFail();
@@ -31,14 +33,18 @@ class DiagnosisController extends Controller
         ]);
     }
 
-    public function store(StoreDiagnosisRequest $request): JsonResponse
-    {
-        $data = $request->validated();
+    public function store(
+        StoreDiagnosisRequest $request,
+        DiagnosisImageService $imageService,
+        DiseaseLabelResolver $labelResolver,
+    ): JsonResponse {
+        $data = collect($request->validated())->except(['image'])->all();
         $farm = Farm::query()->findOrFail($data['farm_id']);
         Gate::authorize('view', $farm);
 
         if (! empty($data['client_event_id'])) {
             $existing = DiseaseCaseLog::query()
+                ->where('farm_id', $farm->farm_id)
                 ->where('client_event_id', $data['client_event_id'])
                 ->first();
 
@@ -46,9 +52,23 @@ class DiagnosisController extends Controller
                 return response()->json([
                     'success' => true,
                     'deduplicated' => true,
-                    'data' => $existing->load(['farm', 'disease.treatments']),
+                    'data' => $existing->load(['farm.farmer', 'disease.treatments', 'disease.reference']),
                 ]);
             }
+        }
+
+        if ($request->hasFile('image')) {
+            $data['image_url'] = $imageService->storeCompressed($request->file('image'));
+        }
+
+        $label = $data['predicted_label'] ?? null;
+        if (is_string($label) && in_array($label, DiseaseLabelResolver::VALID_LABELS, true)) {
+            $data['disease_id'] = $labelResolver->resolveDiseaseId($label);
+        }
+
+        if (isset($data['probabilities_json']) && is_string($data['probabilities_json'])) {
+            $decoded = json_decode($data['probabilities_json'], true);
+            $data['probabilities_json'] = is_array($decoded) ? $decoded : null;
         }
 
         $caseLog = DiseaseCaseLog::query()->create([
@@ -59,7 +79,7 @@ class DiagnosisController extends Controller
         return response()->json([
             'success' => true,
             'deduplicated' => false,
-            'data' => $caseLog->load(['farm', 'disease.treatments']),
+            'data' => $caseLog->load(['farm.farmer', 'disease.treatments', 'disease.reference']),
         ], 201);
     }
 
@@ -69,7 +89,7 @@ class DiagnosisController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $caseLog->load(['farm', 'disease.treatments']),
+            'data' => $caseLog->load(['farm.farmer', 'disease.treatments', 'disease.reference']),
         ]);
     }
 
@@ -94,11 +114,13 @@ class DiagnosisController extends Controller
         ]);
     }
 
-    public function destroy(DiseaseCaseLog $caseLog): JsonResponse
+    public function destroy(DiseaseCaseLog $caseLog, DiagnosisImageService $imageService): JsonResponse
     {
         Gate::authorize('delete', $caseLog);
 
+        $oldImageUrl = $caseLog->image_url;
         $caseLog->delete();
+        $imageService->deleteByUrl($oldImageUrl);
 
         return response()->json([
             'success' => true,

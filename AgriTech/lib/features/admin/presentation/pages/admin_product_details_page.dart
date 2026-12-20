@@ -746,7 +746,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               _SpecRow(
                                 icon: Icons.person_outline,
                                 label: 'المزارع:',
-                                value: product.farmName,
+                                value: product.farmerName,
                                 textColor: textColor,
                                 subColor: subColor,
                               ),

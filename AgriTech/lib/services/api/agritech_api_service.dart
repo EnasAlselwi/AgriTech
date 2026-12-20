@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import '../../models/admin_models.dart';
@@ -101,6 +103,10 @@ class AgriTechApiService {
     return _mapFarm(_asMap(refreshed['data']));
   }
 
+  Future<void> deleteFarm(String farmId) async {
+    await _apiClient.delete('/farms/$farmId');
+  }
+
   Future<List<FieldModel>> fetchFields(String farmId) async {
     final res = await _apiClient.get('/farms/$farmId/fields');
     return _asMapList(res['data']).map(_mapField).toList();
@@ -191,12 +197,99 @@ class AgriTechApiService {
     return sensors;
   }
 
+  Future<List<SensorChartPointModel>> fetchSensorReadingsSummary(
+    String sensorId, {
+    required String range,
+    required String iconType,
+  }) async {
+    final numericId = sensorId.split('_').first;
+    final res = await _apiClient.get(
+      '/sensors/$numericId/readings/summary',
+      queryParameters: {'range': range},
+    );
+    final data = _asMap(res['data']);
+    final points = _asMapList(data['points']);
+    final metricKey = sensorId.endsWith('_soil_adc')
+        ? 'soil_moisture_raw_adc'
+        : switch (iconType) {
+            'temp' => 'temperature',
+            'humidity' => 'air_humidity',
+            _ => 'soil_humidity',
+          };
+    return points
+        .where((p) => p[metricKey] != null)
+        .map(
+          (p) => SensorChartPointModel(
+            label: (p['label'] ?? '').toString(),
+            timestamp: (p['timestamp'] ?? '').toString(),
+            value: _toDouble(p[metricKey]),
+          ),
+        )
+        .toList();
+  }
+
+  Future<List<SensorReadingLogEntry>> fetchSensorReadingsHistory(
+    String sensorId, {
+    required String iconType,
+    required String unit,
+    required double minThreshold,
+    required double maxThreshold,
+    int perPage = 30,
+  }) async {
+    final numericId = sensorId.split('_').first;
+    final res = await _apiClient.get(
+      '/sensors/$numericId/readings',
+      queryParameters: {'per_page': perPage},
+    );
+    final rows = _asMapList(res['data']);
+    final metricKey = sensorId.endsWith('_soil_adc')
+        ? 'soil_moisture_raw_adc'
+        : switch (iconType) {
+            'temp' => 'temperature',
+            'humidity' => 'air_humidity',
+            _ => 'soil_humidity',
+          };
+    return rows
+        .where((r) => r[metricKey] != null)
+        .map((r) {
+          final v = _toDouble(r[metricKey]);
+          final isRawAdc = metricKey == 'soil_moisture_raw_adc';
+          final inRange = isRawAdc || (v >= minThreshold && v <= maxThreshold);
+          final status = isRawAdc
+              ? 'قراءة خام'
+              : (inRange ? 'طبيعي' : (v < minThreshold ? 'منخفض' : 'مرتفع'));
+          return SensorReadingLogEntry(
+            value: iconType == 'temp'
+                ? v.toStringAsFixed(1)
+                : v.toStringAsFixed(0),
+            unit: unit,
+            timeText: (r['reading_timestamp'] ?? '').toString(),
+            statusLabel: status,
+            isWarning: !inRange,
+          );
+        })
+        .toList();
+  }
+
   Future<List<RecommendationModel>> fetchRecommendationsByFarm(
     String farmId,
   ) async {
     final res = await _apiClient.get('/farms/$farmId/recommendations');
     final list = _asMapList(res['data']);
     return list.map(_mapRecommendation).toList();
+  }
+
+  Future<void> completeRecommendation(String recommendationId) async {
+    await _apiClient.patch('/recommendations/$recommendationId/complete');
+  }
+
+  Future<List<Map<String, dynamic>>> fetchNotifications() async {
+    final res = await _apiClient.get('/notifications');
+    return _asMapList(res['data']);
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    await _apiClient.patch('/notifications/read-all');
   }
 
   Future<List<ProductModel>> fetchFarmerProducts() async {
@@ -231,10 +324,79 @@ class AgriTechApiService {
     await _apiClient.delete('/products/$productId');
   }
 
+  Future<String?> uploadProductImage({
+    required String productId,
+    required String imagePath,
+    bool isPrimary = true,
+  }) async {
+    final res = await _apiClient.postMultipart(
+      '/products/$productId/images',
+      buildFormData: () => FormData.fromMap({
+        'image': MultipartFile.fromFileSync(imagePath.trim()),
+        'is_primary': isPrimary ? '1' : '0',
+      }),
+    );
+    final data = _asMap(res['data']);
+    final resolved = _apiClient.resolveMediaUrl(data['image_url']?.toString());
+    return resolved.isNotEmpty ? resolved : null;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchFarmerOrderDetails() async {
+    final res = await _apiClient.get('/farmer/order-details');
+    return _asMapList(res['data']);
+  }
+
+  Future<void> updateOrderDetailStatus({
+    required String orderDetailId,
+    required String itemStatus,
+  }) async {
+    await _apiClient.patch(
+      '/order-details/$orderDetailId/status',
+      data: {'item_status': itemStatus},
+    );
+  }
+
   Future<List<DiagnosisRecordModel>> fetchDiagnoses() async {
     final res = await _apiClient.get('/diagnoses');
     final list = _asMapList(res['data']);
     return list.map(_mapFarmerDiagnosis).toList();
+  }
+
+  Future<DiagnosisRecordModel> createDiagnosis({
+    required String farmId,
+    required String predictedLabel,
+    required double confidenceScore,
+    required String modelVersion,
+    required String clientEventId,
+    double? gatekeeperScore,
+    Map<String, double>? probabilities,
+    String? imagePath,
+    String? detectedAt,
+  }) async {
+    final hasImage = imagePath != null && imagePath.trim().isNotEmpty;
+    final baseFields = <String, dynamic>{
+      'farm_id': int.tryParse(farmId) ?? 1,
+      'predicted_label': predictedLabel,
+      'confidence_score': confidenceScore,
+      'model_version': modelVersion,
+      'client_event_id': clientEventId,
+      if (gatekeeperScore != null) 'gatekeeper_score': gatekeeperScore,
+      if (probabilities != null && probabilities.isNotEmpty)
+        'probabilities_json': jsonEncode(probabilities),
+      if (detectedAt != null) 'detected_at': detectedAt,
+    };
+
+    final res = hasImage
+        ? await _apiClient.postMultipart(
+            '/diagnoses',
+            buildFormData: () => FormData.fromMap({
+              ...baseFields,
+              'image': MultipartFile.fromFileSync(imagePath.trim()),
+            }),
+          )
+        : await _apiClient.post('/diagnoses', data: baseFields);
+
+    return _mapFarmerDiagnosis(_asMap(res['data']));
   }
 
   Future<void> submitSupportTicket({
@@ -397,6 +559,9 @@ class AgriTechApiService {
     required String metricType,
     required double minThreshold,
     required double maxThreshold,
+    String conditionType = 'outside_range',
+    bool isActive = true,
+    String? recommendationTemplateAr,
   }) async {
     final res = await _apiClient.post(
       '/admin/agricultural-rules',
@@ -405,9 +570,24 @@ class AgriTechApiService {
         'metric_type': metricType,
         'min_threshold': minThreshold,
         'max_threshold': maxThreshold,
+        'condition_type': conditionType,
+        'is_active': isActive,
+        if (recommendationTemplateAr != null &&
+            recommendationTemplateAr.trim().isNotEmpty)
+          'recommendation_template_ar': recommendationTemplateAr.trim(),
       },
     );
     return _mapAdminRule(_asMap(res['data']));
+  }
+
+  Future<void> updateAdminRuleActive({
+    required String ruleId,
+    required bool isActive,
+  }) async {
+    await _apiClient.patch(
+      '/admin/agricultural-rules/$ruleId',
+      data: {'is_active': isActive},
+    );
   }
 
   Future<void> deleteAdminRule(String ruleId) async {
@@ -503,7 +683,9 @@ class AgriTechApiService {
       'product_name': product.name,
       'description': product.description,
       'price': (product.price * 100).round(),
-      'currency': product.currency == 'USD' ? 'USD' : 'YER',
+      'currency': (product.currency == 'USD' || product.currency == r'$')
+          ? 'USD'
+          : 'YER',
       'available_quantity': product.quantity.round(),
       'unit_of_measure': unit,
       'processing_method': product.category,
@@ -584,14 +766,40 @@ class AgriTechApiService {
     final serial = (row['serial_number'] ?? 'SNS-$sensorId').toString();
     final desc = (row['description'] ?? serial).toString();
     final fieldName = (row['field_name'] ?? 'الحقل').toString();
+    final deviceStatus = (row['device_status'] ?? 'active').toString();
+    final sensorStatus = (row['status'] ?? 'active').toString();
+    final isOnline = deviceStatus == 'active' && sensorStatus == 'active';
+    final rules = _asMap(row['rules']);
+    final tempRule = _asMap(rules['temperature']);
+    final soilRule = _asMap(rules['soil_humidity']);
+    final airRule = _asMap(rules['air_humidity']);
     final latest = _asMap(row['latest_reading']);
     final ts = (latest['reading_timestamp'] ?? '').toString();
     final timeLabel = ts.isEmpty ? 'لا توجد قراءة' : ts;
 
+    final tempMin = tempRule['min_threshold'] != null
+        ? _toDouble(tempRule['min_threshold'])
+        : 15.0;
+    final tempMax = tempRule['max_threshold'] != null
+        ? _toDouble(tempRule['max_threshold'])
+        : 28.0;
+    final soilMin = soilRule['min_threshold'] != null
+        ? _toDouble(soilRule['min_threshold'])
+        : 30.0;
+    final soilMax = soilRule['max_threshold'] != null
+        ? _toDouble(soilRule['max_threshold'])
+        : 70.0;
+    final airMin = airRule['min_threshold'] != null
+        ? _toDouble(airRule['min_threshold'])
+        : 40.0;
+    final airMax = airRule['max_threshold'] != null
+        ? _toDouble(airRule['max_threshold'])
+        : 80.0;
+
     final result = <SensorItemModel>[];
     if (latest.containsKey('temperature') && latest['temperature'] != null) {
       final v = _toDouble(latest['temperature']);
-      final inRange = v >= 15 && v <= 28;
+      final inRange = v >= tempMin && v <= tempMax;
       result.add(
         SensorItemModel(
           id: '${sensorId}_temp',
@@ -601,19 +809,22 @@ class AgriTechApiService {
           currentValue: v.toStringAsFixed(1),
           unit: '°C',
           idealRangeText: inRange
-              ? 'ضمن النطاق الموصى به (15°C - 28°C)'
-              : 'خارج النطاق الموصى به (15°C - 28°C)',
-          statusText: inRange ? 'متصل ومستقر' : 'تنبيه حراري',
-          isOnline: true,
+              ? 'ضمن النطاق الموصى به (${tempMin.toInt()}°C - ${tempMax.toInt()}°C)'
+              : 'خارج النطاق الموصى به (${tempMin.toInt()}°C - ${tempMax.toInt()}°C)',
+          statusText: !isOnline
+              ? 'غير متصل'
+              : (inRange ? 'متصل ومستقر' : 'تنبيه حراري'),
+          isOnline: isOnline,
           farmName: farmName,
           farmRegion: farmRegion,
           lastUpdated: timeLabel,
-          protocol: 'ESP32 Wi-Fi / HTTP',
+          protocol: 'ESP32 Wi-Fi / HTTPS',
           updateInterval: 'كل 15 دقيقة',
           iconType: 'temp',
-          minThreshold: 15.0,
-          maxThreshold: 28.0,
-          optimalRangeLabel: 'النطاق المثالي لأشجار البن (15° - 28°)',
+          minThreshold: tempMin,
+          maxThreshold: tempMax,
+          optimalRangeLabel:
+              'النطاق المثالي لأشجار البن (${tempMin.toInt()}° - ${tempMax.toInt()}°)',
           recentReadings: [
             SensorReadingLogEntry(
               value: v.toStringAsFixed(1),
@@ -629,7 +840,7 @@ class AgriTechApiService {
     if (latest.containsKey('soil_humidity') &&
         latest['soil_humidity'] != null) {
       final v = _toDouble(latest['soil_humidity']);
-      final inRange = v >= 30 && v <= 70;
+      final inRange = v >= soilMin && v <= soilMax;
       result.add(
         SensorItemModel(
           id: '${sensorId}_soil',
@@ -639,26 +850,66 @@ class AgriTechApiService {
           currentValue: v.toStringAsFixed(0),
           unit: '%',
           idealRangeText: inRange
-              ? 'ضمن النطاق الموصى به (30% - 70%)'
-              : 'خارج النطاق الموصى به (30% - 70%)',
-          statusText: v < 30 ? 'رطوبة منخفضة' : 'متصل ومستقر',
-          isOnline: true,
+              ? 'ضمن النطاق الموصى به (${soilMin.toInt()}% - ${soilMax.toInt()}%)'
+              : 'خارج النطاق الموصى به (${soilMin.toInt()}% - ${soilMax.toInt()}%)',
+          statusText: !isOnline
+              ? 'غير متصل'
+              : (v < soilMin
+                    ? 'رطوبة منخفضة'
+                    : (v > soilMax ? 'رطوبة مرتفعة' : 'متصل ومستقر')),
+          isOnline: isOnline,
           farmName: farmName,
           farmRegion: farmRegion,
           lastUpdated: timeLabel,
-          protocol: 'ESP32 Wi-Fi / HTTP',
+          protocol: 'ESP32 Wi-Fi / HTTPS',
           updateInterval: 'كل 15 دقيقة',
           iconType: 'soil',
-          minThreshold: 30.0,
-          maxThreshold: 70.0,
-          optimalRangeLabel: 'النطاق المثالي لرطوبة التربة (30% - 70%)',
+          minThreshold: soilMin,
+          maxThreshold: soilMax,
+          optimalRangeLabel:
+              'النطاق المثالي لرطوبة التربة (${soilMin.toInt()}% - ${soilMax.toInt()}%)',
           recentReadings: [
             SensorReadingLogEntry(
               value: v.toStringAsFixed(0),
               unit: '%',
               timeText: timeLabel,
-              statusLabel: v < 30 ? 'منخفض' : 'طبيعي',
+              statusLabel: inRange ? 'طبيعي' : (v < soilMin ? 'منخفض' : 'مرتفع'),
               isWarning: !inRange,
+            ),
+          ],
+        ),
+      );
+    }
+    if (latest.containsKey('soil_moisture_raw_adc') &&
+        latest['soil_moisture_raw_adc'] != null) {
+      final rawAdc = _toDouble(latest['soil_moisture_raw_adc']);
+      result.add(
+        SensorItemModel(
+          id: '${sensorId}_soil_adc',
+          name: 'حساس رطوبة التربة الخام ($fieldName)',
+          shortName: 'رطوبة التربة ($desc)',
+          measurementType: 'قيمة ADC الخام للتربة (0 - 4095)',
+          currentValue: rawAdc.toStringAsFixed(0),
+          unit: 'ADC',
+          idealRangeText: 'قراءة خام غير معايرة (0 - 4095)',
+          statusText: !isOnline ? 'غير متصل' : 'متصل (خام)',
+          isOnline: isOnline,
+          farmName: farmName,
+          farmRegion: farmRegion,
+          lastUpdated: timeLabel,
+          protocol: 'ESP32 Wi-Fi / HTTP',
+          updateInterval: 'كل 10 ثوانٍ',
+          iconType: 'soil',
+          minThreshold: 0,
+          maxThreshold: 4095,
+          optimalRangeLabel: 'قراءة خام ADC (0 - 4095) — تتطلب معايرة محلية',
+          recentReadings: [
+            SensorReadingLogEntry(
+              value: rawAdc.toStringAsFixed(0),
+              unit: 'ADC',
+              timeText: timeLabel,
+              statusLabel: 'قراءة خام',
+              isWarning: false,
             ),
           ],
         ),
@@ -666,7 +917,7 @@ class AgriTechApiService {
     }
     if (latest.containsKey('air_humidity') && latest['air_humidity'] != null) {
       final v = _toDouble(latest['air_humidity']);
-      final inRange = v >= 40 && v <= 80;
+      final inRange = v >= airMin && v <= airMax;
       result.add(
         SensorItemModel(
           id: '${sensorId}_humidity',
@@ -676,19 +927,22 @@ class AgriTechApiService {
           currentValue: v.toStringAsFixed(0),
           unit: '%',
           idealRangeText: inRange
-              ? 'ضمن النطاق الموصى به (40% - 80%)'
-              : 'خارج النطاق الموصى به (40% - 80%)',
-          statusText: inRange ? 'متصل ومستقر' : 'تنبيه رطوبة',
-          isOnline: true,
+              ? 'ضمن النطاق الموصى به (${airMin.toInt()}% - ${airMax.toInt()}%)'
+              : 'خارج النطاق الموصى به (${airMin.toInt()}% - ${airMax.toInt()}%)',
+          statusText: !isOnline
+              ? 'غير متصل'
+              : (inRange ? 'متصل ومستقر' : 'تنبيه رطوبة'),
+          isOnline: isOnline,
           farmName: farmName,
           farmRegion: farmRegion,
           lastUpdated: timeLabel,
-          protocol: 'ESP32 Wi-Fi / HTTP',
+          protocol: 'ESP32 Wi-Fi / HTTPS',
           updateInterval: 'كل 15 دقيقة',
           iconType: 'humidity',
-          minThreshold: 40.0,
-          maxThreshold: 80.0,
-          optimalRangeLabel: 'النطاق المثالي للرطوبة الجوية (40% - 80%)',
+          minThreshold: airMin,
+          maxThreshold: airMax,
+          optimalRangeLabel:
+              'النطاق المثالي للرطوبة الجوية (${airMin.toInt()}% - ${airMax.toInt()}%)',
           recentReadings: [
             SensorReadingLogEntry(
               value: v.toStringAsFixed(0),
@@ -715,21 +969,33 @@ class AgriTechApiService {
       'soil_humidity' => 'water',
       _ => 'fertilizer',
     };
+    final metricTitleAr = switch (metric) {
+      'temperature' => 'درجة الحرارة',
+      'air_humidity' => 'رطوبة الهواء',
+      'soil_humidity' => 'رطوبة التربة',
+      _ => metric,
+    };
+    final metricValueRaw = switch (metric) {
+      'temperature' => reading['temperature'],
+      'air_humidity' => reading['air_humidity'],
+      _ => reading['soil_humidity'],
+    };
+    final metricUnit = metric == 'temperature' ? '°C' : '%';
     return RecommendationModel(
       id: (json['recommendation_id'] ?? '').toString(),
       title: (rule['rule_name'] ?? 'توصية زراعية').toString(),
       sectorAndTime:
           '${field['field_name'] ?? 'الحقل'} • ${json['recommended_at'] ?? ''}',
-      priority: 'عاجلة',
-      metricTitle: metric,
-      metricValue: (reading['soil_humidity'] ?? reading['temperature'] ?? '-')
-          .toString(),
+      priority: metric == 'soil_humidity' ? 'عاجلة' : 'متوسطة',
+      metricTitle: metricTitleAr,
+      metricValue: metricValueRaw != null ? '$metricValueRaw$metricUnit' : '-',
       metricTarget:
           '${rule['min_threshold'] ?? '-'} - ${rule['max_threshold'] ?? '-'}',
       diagnosisText: (json['recommendation_text'] ?? '').toString(),
       actionText: (json['recommendation_text'] ?? '').toString(),
       actionButtonLabel: 'تم التنفيذ',
       categoryType: categoryType,
+      isCompleted: json['is_completed'] == true || json['is_completed'] == 1,
     );
   }
 
@@ -739,8 +1005,24 @@ class AgriTechApiService {
     final statusAr = switch (statusRaw) {
       'approved' => 'منشور',
       'pending' => 'بانتظار المراجعة',
+      'suspended' => 'موقوف',
+      'rejected' => 'مرفوض',
       _ => 'مسودة',
     };
+    final rawImages = _asMapList(json['images']);
+    final resolvedUrls = <String>[];
+    String? primaryUrl;
+    for (final img in rawImages) {
+      final url = _apiClient.resolveMediaUrl(img['image_url']?.toString());
+      if (url.isNotEmpty) {
+        resolvedUrls.add(url);
+        if (img['is_primary'] == true || img['is_primary'] == 1) {
+          primaryUrl ??= url;
+        }
+      }
+    }
+    primaryUrl ??= resolvedUrls.isNotEmpty ? resolvedUrls.first : null;
+
     return ProductModel(
       id: (json['product_id'] ?? '').toString(),
       name: (json['product_name'] ?? '').toString(),
@@ -757,6 +1039,8 @@ class AgriTechApiService {
       addedDate: (json['created_at'] ?? '').toString(),
       status: statusAr,
       imageAsset: 'lib/assets/images/product_thumb_harazi.png',
+      imageUrl: primaryUrl,
+      galleryUrls: resolvedUrls,
     );
   }
 
@@ -766,29 +1050,56 @@ class AgriTechApiService {
     final label = (json['predicted_label'] ?? '').toString();
     final isHealthy = label.toLowerCase() == 'healthy';
     final conf = (_toDouble(json['confidence_score']) * 100).round();
+    final rawImageUrl = json['image_url']?.toString();
+    final resolvedImageUrl = _apiClient.resolveMediaUrl(rawImageUrl);
+    final treatments = _asMapList(disease['treatments'])
+        .map(
+          (t) => DiagnosisTreatmentModel(
+            id: (t['treatment_id'] ?? '').toString(),
+            name: (t['treatment_name'] ?? '').toString(),
+            type: (t['treatment_type'] ?? 'preventive').toString(),
+          ),
+        )
+        .toList();
     final diseaseName = disease.isNotEmpty
         ? (disease['name_ar'] ?? disease['name_en'] ?? label).toString()
         : (isHealthy ? 'أوراق سليمة' : label);
     final sciName = disease.isNotEmpty
         ? (disease['scientific_name'] ?? label).toString()
-        : label;
+        : (isHealthy ? 'Coffea arabica (Healthy)' : label);
+    final verification = (json['verification_status'] ?? 'pending').toString();
+    final statusType = isHealthy
+        ? 'healthy'
+        : (verification == 'verified' ? 'confirmed' : 'followup');
+    final statusLabel = isHealthy
+        ? 'سليم'
+        : (verification == 'verified' ? 'تشخيص مؤكد' : 'قيد المتابعة');
     return DiagnosisRecordModel(
       id: (json['case_id'] ?? '').toString(),
       diseaseName: diseaseName,
       scientificName: sciName,
-      statusLabel: isHealthy ? 'سليم' : 'تشخيص مؤكد',
-      statusType: isHealthy ? 'healthy' : 'confirmed',
+      statusLabel: statusLabel,
+      statusType: statusType,
       farmName: (farm['farm_name'] ?? 'مزرعة').toString(),
       timestamp: (json['detected_at'] ?? '').toString(),
       confidencePercent: conf,
       actionSummary: isHealthy
           ? 'لا توجد إصابة مرئية، استمر في المتابعة الدورية.'
-          : 'راجع خطة العلاج المقترحة في تفاصيل المرض.',
+          : (treatments.isNotEmpty
+                ? treatments.first.name
+                : 'راجع خطة العلاج المقترحة في تفاصيل المرض.'),
       badgeLabel: isHealthy ? 'سليم' : 'فحص AI',
       thumbnailAsset: 'lib/assets/images/sample_leaf_rust.png',
+      imageUrl: resolvedImageUrl.isNotEmpty ? resolvedImageUrl : null,
+      predictedLabel: label,
+      modelVersion: json['model_version']?.toString(),
+      gatekeeperScore: json['gatekeeper_score'] != null
+          ? _toDouble(json['gatekeeper_score'])
+          : null,
+      treatments: treatments,
       description: (disease['description'] ?? '').toString(),
       severityLabel: isHealthy ? 'سليم' : 'يتطلب متابعة',
-      incubationLabel: '10 - 14 يوماً',
+      incubationLabel: isHealthy ? '-' : '10 - 14 يوماً',
     );
   }
 
@@ -904,6 +1215,7 @@ class AgriTechApiService {
 
   AdminRuleModel _mapAdminRule(Map<String, dynamic> json) {
     final metric = (json['metric_type'] ?? 'soil_humidity').toString();
+    final templateAr = (json['recommendation_template_ar'] ?? '').toString().trim();
     return AdminRuleModel(
       id: (json['rule_id'] ?? '').toString(),
       code: 'RULE-${json['rule_id'] ?? ''}',
@@ -916,8 +1228,10 @@ class AgriTechApiService {
       maxThreshold: _toDouble(json['max_threshold']),
       unit: metric == 'temperature' ? '°C' : '%',
       priority: 'متوسطة',
-      recommendationText: 'مراقبة نطاق $metric بين الحد الأدنى والأعلى',
-      isActive: true,
+      recommendationText: templateAr.isNotEmpty
+          ? templateAr
+          : 'مراقبة نطاق $metric بين الحد الأدنى والأعلى',
+      isActive: json['is_active'] != false,
     );
   }
 
@@ -936,10 +1250,12 @@ class AgriTechApiService {
 
   AdminDiagnosisLogModel _mapAdminDiagnosis(Map<String, dynamic> json) {
     final farm = _asMap(json['farm']);
+    final farmer = _asMap(farm['farmer']);
     final disease = _asMap(json['disease']);
     final label = (json['predicted_label'] ?? '').toString();
     final isHealthy = label.toLowerCase() == 'healthy';
     final verification = (json['verification_status'] ?? 'pending').toString();
+    final farmerName = (farmer['full_name'] ?? '').toString().trim();
     return AdminDiagnosisLogModel(
       id: (json['case_id'] ?? '').toString(),
       code: 'DX-${json['case_id'] ?? ''}',
@@ -947,12 +1263,16 @@ class AgriTechApiService {
           ? (disease['name_ar'] ?? label).toString()
           : (isHealthy ? 'سليم' : label),
       scientificName: (disease['scientific_name'] ?? label).toString(),
-      farmerName: 'مزارع #${farm['farmer_id'] ?? '-'}',
+      farmerName: farmerName.isNotEmpty
+          ? farmerName
+          : 'مزارع #${farm['farmer_id'] ?? '-'}',
       farmName: (farm['farm_name'] ?? 'مزرعة').toString(),
       governorate: (farm['governorate'] ?? '').toString(),
       confidencePercent: (_toDouble(json['confidence_score']) * 100).round(),
       statusType: isHealthy ? 'healthy' : 'confirmed',
-      statusLabel: verification == 'verified' ? 'موثق' : 'بانتظار المراجعة',
+      statusLabel: verification == 'verified'
+          ? 'موثق'
+          : (verification == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'),
       dateText: (json['detected_at'] ?? '').toString(),
       thumbnailAsset: 'lib/assets/images/sample_leaf_rust.png',
       adminNote: (json['verification_note'] ?? '').toString(),

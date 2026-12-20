@@ -1,3 +1,6 @@
+import '../../../../services/storage/csv_export_helper.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
@@ -20,6 +23,96 @@ class SensorDetailsPage extends StatefulWidget {
 
 class _SensorDetailsPageState extends State<SensorDetailsPage> {
   int _selectedRangeIndex = 0; // 0: 24 ساعة, 1: 7 أيام, 2: 30 يومًا
+  String? _loadedSensorId;
+  int _loadedRangeIndex = -1;
+  List<SensorChartPointModel> _chartPoints = const [];
+  List<SensorReadingLogEntry>? _historyLogs;
+  bool _isLoadingHistory = false;
+
+  String get _rangeCode => switch (_selectedRangeIndex) {
+    1 => '7d',
+    2 => '30d',
+    _ => '24h',
+  };
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final appState = AppStateScope.of(context);
+    if (appState.sensors.isEmpty) return;
+    final idx = appState.selectedSensorIndex.clamp(0, appState.sensors.length - 1);
+    final sensor = appState.sensors[idx];
+    if (_loadedSensorId != sensor.id || _loadedRangeIndex != _selectedRangeIndex) {
+      _loadSensorData(appState, sensor);
+    }
+  }
+
+  Future<void> _loadSensorData(AppState appState, SensorItemModel sensor) async {
+    _loadedSensorId = sensor.id;
+    _loadedRangeIndex = _selectedRangeIndex;
+    setState(() => _isLoadingHistory = true);
+    final data = await appState.fetchSensorDetailsData(sensor, range: _rangeCode);
+    if (!mounted) return;
+    setState(() {
+      _chartPoints = data.points;
+      _historyLogs = data.history;
+      _isLoadingHistory = false;
+    });
+  }
+
+  Future<void> _exportCsv(
+    BuildContext context,
+    SensorItemModel sensor,
+    List<SensorReadingLogEntry> logs,
+  ) async {
+    try {
+      final appState = AppStateScope.of(context);
+      final numericId = int.tryParse(sensor.id.split('_').first);
+      String csvText;
+      if (appState.currentUser != null && numericId != null) {
+        try {
+          csvText = await appState.exportReadingsCsv(sensorId: numericId);
+        } catch (_) {
+          final buf = StringBuffer('value,unit,timestamp,status\n');
+          for (final row in logs) {
+            final ts = row.timeText.replaceAll(',', ' ');
+            final st = row.statusLabel.replaceAll(',', ' ');
+            buf.writeln('${row.value},${row.unit},$ts,$st');
+          }
+          csvText = buf.toString();
+        }
+      } else {
+        final buf = StringBuffer('value,unit,timestamp,status\n');
+        for (final row in logs) {
+          final ts = row.timeText.replaceAll(',', ' ');
+          final st = row.statusLabel.replaceAll(',', ' ');
+          buf.writeln('${row.value},${row.unit},$ts,$st');
+        }
+        csvText = buf.toString();
+      }
+      final safeId = sensor.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final savedPath = await saveCsvToUserDownloads(
+        fileName: 'agritech_${safeId}_${DateTime.now().millisecondsSinceEpoch}.csv',
+        csvContent: csvText,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(
+            'تم حفظ ملف CSV في مجلد التنزيلات:\n$savedPath',
+            style: AppTextStyles.bodySm.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColors.inverseSurface,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر تصدير ملف CSV حالياً.')),
+      );
+    }
+  }
 
   IconData _iconForSensor(String iconType) {
     switch (iconType) {
@@ -123,22 +216,6 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
     );
   }
 
-  /// Helper values for testing Low / Normal / High readings on the selected sensor.
-  (String lowVal, String normalVal, String highVal) _presetValuesFor(
-    SensorItemModel sensor,
-  ) {
-    switch (sensor.iconType) {
-      case 'soil':
-        return ('24', '42', '56');
-      case 'temp':
-        return ('16.5', '24.5', '31.0');
-      case 'humidity':
-        return ('42', '68', '78');
-      default:
-        return ('0.0', '22.0', '39.0');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
@@ -176,7 +253,6 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
     final sensor = appState.sensors[sensorIndex];
     final eval = sensor.evaluateReading();
     final sensorIcon = _iconForSensor(sensor.iconType);
-    final presets = _presetValuesFor(sensor);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
@@ -667,44 +743,6 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ),
                               ],
                             ),
-                            if (sensor.isOnline)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _ThresholdSimulationChip(
-                                    key: const Key('sensor_sim_low'),
-                                    label: 'منخفض',
-                                    isSelected: eval.state == 'low',
-                                    onTap: () =>
-                                        appState.updateSensorReadingValue(
-                                          sensorIndex,
-                                          presets.$1,
-                                        ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _ThresholdSimulationChip(
-                                    key: const Key('sensor_sim_normal'),
-                                    label: 'طبيعي',
-                                    isSelected: eval.state == 'normal',
-                                    onTap: () =>
-                                        appState.updateSensorReadingValue(
-                                          sensorIndex,
-                                          presets.$2,
-                                        ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  _ThresholdSimulationChip(
-                                    key: const Key('sensor_sim_high'),
-                                    label: 'مرتفع',
-                                    isSelected: eval.state == 'high',
-                                    onTap: () =>
-                                        appState.updateSensorReadingValue(
-                                          sensorIndex,
-                                          presets.$3,
-                                        ),
-                                  ),
-                                ],
-                              ),
                           ],
                         ),
                         const SizedBox(height: 14),
@@ -778,7 +816,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                             Icon(Icons.schedule, size: 14, color: subColor),
                             const SizedBox(width: 4),
                             Text(
-                              'وقت القراءة: 10:45 ص (اليوم)',
+                              'وقت القراءة: ${sensor.lastUpdated}',
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),
@@ -910,7 +948,9 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                     ),
                                   ),
                                   Text(
-                                    '(بيانات توضيحية تجريبية)',
+                                    _isLoadingHistory
+                                        ? 'جاري تحميل البيانات التاريخية...'
+                                        : 'بيانات تاريخية حية (${_chartPoints.length} نقطة)',
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                       fontSize: 10.5,
@@ -934,20 +974,26 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   _RangeTabChip(
                                     label: '24 ساعة',
                                     selected: _selectedRangeIndex == 0,
-                                    onTap: () =>
-                                        setState(() => _selectedRangeIndex = 0),
+                                    onTap: () {
+                                      setState(() => _selectedRangeIndex = 0);
+                                      _loadSensorData(appState, sensor);
+                                    },
                                   ),
                                   _RangeTabChip(
                                     label: '7 أيام',
                                     selected: _selectedRangeIndex == 1,
-                                    onTap: () =>
-                                        setState(() => _selectedRangeIndex = 1),
+                                    onTap: () {
+                                      setState(() => _selectedRangeIndex = 1);
+                                      _loadSensorData(appState, sensor);
+                                    },
                                   ),
                                   _RangeTabChip(
                                     label: '30 يومًا',
                                     selected: _selectedRangeIndex == 2,
-                                    onTap: () =>
-                                        setState(() => _selectedRangeIndex = 2),
+                                    onTap: () {
+                                      setState(() => _selectedRangeIndex = 2);
+                                      _loadSensorData(appState, sensor);
+                                    },
                                   ),
                                 ],
                               ),
@@ -967,7 +1013,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${sensor.currentValue}${sensor.unit} عند 10:45 ص',
+                              '${sensor.currentValue}${sensor.unit} • ${sensor.lastUpdated}',
                               style: AppTextStyles.labelSm.copyWith(
                                 color: Colors.white,
                                 fontSize: 10.5,
@@ -980,7 +1026,9 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                           height: 150,
                           child: CustomPaint(
                             painter: _SensorAreaChartPainter(
-                              rangeIndex: _selectedRangeIndex,
+                              pointsData: _chartPoints,
+                              fallbackValue:
+                                  double.tryParse(sensor.currentValue) ?? 0.0,
                               isAlert: isWarningOrAlert,
                             ),
                           ),
@@ -991,14 +1039,9 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children:
-                                const [
-                                      '02:00',
-                                      '06:00',
-                                      '10:00',
-                                      '14:00',
-                                      '18:00',
-                                      '22:00',
-                                    ]
+                                (_chartPoints.length >= 2
+                                        ? _chartAxisLabels(_chartPoints)
+                                        : [sensor.lastUpdated])
                                     .map(
                                       (t) => Text(
                                         t,
@@ -1079,7 +1122,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                     ),
                                   ),
                                   Text(
-                                    'أحدث ${sensor.recentReadings.length} قراءات مسجلة مرتبة من الأحدث إلى الأقدم',
+                                    'أحدث ${(_historyLogs ?? sensor.recentReadings).length} قراءات مسجلة مرتبة من الأحدث إلى الأقدم',
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                       fontSize: 10.5,
@@ -1093,35 +1136,29 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                         const SizedBox(height: 12),
                         for (
                           var i = 0;
-                          i < sensor.recentReadings.length;
+                          i < (_historyLogs ?? sensor.recentReadings).length &&
+                              i < 10;
                           i++
                         ) ...[
                           _ReadingLogTile(
-                            badgeValue: sensor.recentReadings[i].value,
+                            badgeValue: (_historyLogs ?? sensor.recentReadings)[i].value,
                             readingText:
-                                '${sensor.recentReadings[i].value} ${sensor.recentReadings[i].unit}',
-                            timeText: sensor.recentReadings[i].timeText,
-                            statusLabel: sensor.recentReadings[i].statusLabel,
-                            isWarning: sensor.recentReadings[i].isWarning,
+                                '${(_historyLogs ?? sensor.recentReadings)[i].value} ${(_historyLogs ?? sensor.recentReadings)[i].unit}',
+                            timeText: (_historyLogs ?? sensor.recentReadings)[i].timeText,
+                            statusLabel: (_historyLogs ?? sensor.recentReadings)[i].statusLabel,
+                            isWarning: (_historyLogs ?? sensor.recentReadings)[i].isWarning,
                           ),
-                          if (i < sensor.recentReadings.length - 1)
+                          if (i < (_historyLogs ?? sensor.recentReadings).length - 1 &&
+                              i < 9)
                             const SizedBox(height: 8),
                         ],
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'تم تجهيز ملف سجل القراءات (CSV)',
-                                  style: AppTextStyles.bodyMd.copyWith(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                backgroundColor: AppColors.inverseSurface,
-                              ),
-                            );
-                          },
+                          onPressed: () => _exportCsv(
+                            context,
+                            sensor,
+                            _historyLogs ?? sensor.recentReadings,
+                          ),
                           icon: const Icon(Icons.download_outlined, size: 18),
                           label: const Text('تصدير السجل الكامل (CSV)'),
                         ),
@@ -1191,49 +1228,6 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ThresholdSimulationChip extends StatelessWidget {
-  const _ThresholdSimulationChip({
-    super.key,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryContainer
-              : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primaryContainer
-                : AppColors.outlineVariant.withValues(alpha: 0.6),
-          ),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.labelSm.copyWith(
-            fontSize: 10,
-            color: isSelected ? Colors.white : AppColors.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
-          ),
         ),
       ),
     );
@@ -1375,13 +1369,26 @@ class _ReadingLogTile extends StatelessWidget {
   }
 }
 
+List<String> _chartAxisLabels(List<SensorChartPointModel> points) {
+  if (points.length <= 6) {
+    return points.map((p) => p.label).toList();
+  }
+  const maxLabels = 6;
+  return List.generate(maxLabels, (i) {
+    final idx = ((i * (points.length - 1)) / (maxLabels - 1)).round();
+    return points[idx].label;
+  });
+}
+
 class _SensorAreaChartPainter extends CustomPainter {
   const _SensorAreaChartPainter({
-    required this.rangeIndex,
+    required this.pointsData,
+    required this.fallbackValue,
     this.isAlert = false,
   });
 
-  final int rangeIndex;
+  final List<SensorChartPointModel> pointsData;
+  final double fallbackValue;
   final bool isAlert;
 
   @override
@@ -1399,23 +1406,21 @@ class _SensorAreaChartPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    final points = rangeIndex == 0
-        ? [
-            Offset(size.width * 0.05, size.height * 0.72),
-            Offset(size.width * 0.24, size.height * 0.58),
-            Offset(size.width * 0.44, size.height * 0.36),
-            Offset(size.width * 0.62, size.height * 0.24),
-            Offset(size.width * 0.80, size.height * 0.38),
-            Offset(size.width * 0.95, size.height * 0.54),
-          ]
-        : [
-            Offset(size.width * 0.05, size.height * 0.64),
-            Offset(size.width * 0.24, size.height * 0.48),
-            Offset(size.width * 0.44, size.height * 0.42),
-            Offset(size.width * 0.62, size.height * 0.30),
-            Offset(size.width * 0.80, size.height * 0.34),
-            Offset(size.width * 0.95, size.height * 0.46),
-          ];
+    final values = pointsData.length >= 2
+        ? pointsData.map((e) => e.value).toList()
+        : [fallbackValue, fallbackValue];
+
+    final minVal = values.reduce(math.min);
+    final maxVal = values.reduce(math.max);
+    final span = (maxVal - minVal).abs() < 0.01 ? 1.0 : (maxVal - minVal);
+
+    final points = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final x = size.width * (0.04 + 0.92 * (i / (values.length - 1)));
+      final norm = (values[i] - minVal) / span;
+      final y = size.height * (0.78 - 0.58 * norm);
+      points.add(Offset(x, y));
+    }
 
     final linePath = Path()..moveTo(points.first.dx, points.first.dy);
     for (var i = 0; i < points.length - 1; i++) {
@@ -1455,12 +1460,14 @@ class _SensorAreaChartPainter extends CustomPainter {
       ..strokeWidth = 2.5;
 
     for (final pt in points) {
-      canvas.drawCircle(pt, 4.5, dotFill);
-      canvas.drawCircle(pt, 4.5, dotStroke);
+      canvas.drawCircle(pt, 4.0, dotFill);
+      canvas.drawCircle(pt, 4.0, dotStroke);
     }
   }
 
   @override
   bool shouldRepaint(covariant _SensorAreaChartPainter oldDelegate) =>
-      oldDelegate.rangeIndex != rangeIndex || oldDelegate.isAlert != isAlert;
+      oldDelegate.pointsData != pointsData ||
+      oldDelegate.fallbackValue != fallbackValue ||
+      oldDelegate.isAlert != isAlert;
 }

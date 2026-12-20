@@ -136,6 +136,12 @@ class MonitoringPage extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pushNamed(AppRoutes.myFarms),
                       child: const Text('الانتقال إلى مزارعي'),
                     ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.esp32Connect),
+                      icon: const Icon(Icons.bluetooth_connected, size: 18),
+                      label: const Text('ربط وحدة ESP32'),
+                    ),
                   ],
                 ),
               ),
@@ -188,6 +194,32 @@ class MonitoringPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // --- Quick IoT Hardware Management Bar ---
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('monitoring_field_sensors_button'),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(AppRoutes.fieldSensors),
+                          icon: const Icon(Icons.sensors, size: 18),
+                          label: const Text('حساسات الحقول'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('monitoring_esp32_connect_button'),
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(AppRoutes.esp32Connect),
+                          icon: const Icon(Icons.bluetooth_connected, size: 18),
+                          label: const Text('ربط ESP32'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
                   // --- 1. المزرعة المحددة ---
                   Text(
                     'المزرعة المحددة',

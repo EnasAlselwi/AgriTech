@@ -13,6 +13,11 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String monitoring = '/monitoring';
   static const String sensorDetails = '/sensor-details';
+  static const String fieldSensors = '/field-sensors';
+  static const String registerSensor = '/register-sensor';
+  static const String esp32Connect = '/esp32-connect';
+  static const String iotSensorDetails = '/iot-sensor-details';
+  static const String sensorReadingHistory = '/sensor-reading-history';
   static const String diagnosis = '/diagnosis';
   static const String diagnosisResult = '/diagnosis-result';
   static const String diagnosisHistory = '/diagnosis-history';
@@ -61,6 +66,11 @@ abstract final class AppRoutes {
     home,
     monitoring,
     sensorDetails,
+    fieldSensors,
+    registerSensor,
+    esp32Connect,
+    iotSensorDetails,
+    sensorReadingHistory,
     diagnosis,
     diagnosisResult,
     diagnosisHistory,

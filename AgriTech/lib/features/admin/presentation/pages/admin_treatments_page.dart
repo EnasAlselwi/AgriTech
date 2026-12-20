@@ -107,17 +107,22 @@ class _AdminTreatmentsPageState extends State<AdminTreatmentsPage> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               value: selectedDisease,
-                              items: appState.adminDiseases
-                                  .map(
-                                    (d) => DropdownMenuItem(
-                                      value: d.nameAr,
-                                      child: Text(
-                                        d.nameAr,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
+                              items:
+                                  (appState.adminDiseases.isNotEmpty
+                                          ? appState.adminDiseases
+                                                .map((d) => d.nameAr)
+                                                .toList()
+                                          : <String>[selectedDisease])
+                                      .map(
+                                        (name) => DropdownMenuItem(
+                                          value: name,
+                                          child: Text(
+                                            name,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
                               onChanged: (v) {
                                 if (v != null) {
                                   setSheetState(() => selectedDisease = v);

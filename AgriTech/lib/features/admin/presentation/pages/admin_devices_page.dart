@@ -463,7 +463,7 @@ class _AdminDevicesPageState extends State<AdminDevicesPage> {
         .where((d) => d.status == 'connected')
         .length;
     final offlineDevices = appState.adminDevices
-        .where((d) => d.status == 'offline')
+        .where((d) => d.status == 'disconnected' || d.status == 'offline')
         .length;
     final maintenanceDevices = appState.adminDevices
         .where((d) => d.status == 'maintenance')

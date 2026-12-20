@@ -1,15 +1,24 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/auth_service.dart';
 import '../../features/auth/data/social_auth_provider_client.dart';
 import '../../models/admin_models.dart';
 import '../../models/agritech_models.dart';
+import '../../models/iot_models.dart';
+import '../../services/ai/coffee_classifier_service.dart';
 import '../../services/api/agritech_api_service.dart';
+import '../../services/database/app_database.dart';
+import '../../services/iot/esp32_connectivity_service.dart';
+import '../../services/iot/iot_repository.dart';
 import '../../services/network/api_client.dart';
 import '../../services/storage/secure_token_storage.dart';
+import '../../services/sync/sync_engine.dart';
 import '../auth/auth_user.dart';
 import '../auth/demo_auth_service.dart';
 import '../errors/api_exception.dart';
@@ -27,11 +36,23 @@ class AppState extends ChangeNotifier {
     ApiClient? apiClient,
     TokenStorage? tokenStorage,
     SocialIdentityClient? socialIdentityClient,
-  }) : _activeRole = initialRole {
+    AppDatabase? appDatabase,
+    Esp32ConnectivityDriver? esp32ConnectivityDriver,
+  }) : _activeRole = initialRole,
+       _useSecurePrefs = tokenStorage == null {
     final resolvedStorage = tokenStorage ?? FlutterSecureTokenStorage();
     _apiClient = apiClient ?? ApiClient(tokenStorage: resolvedStorage);
     _apiClient.setUnauthorizedHandler(handleSessionExpired);
     _domainApi = AgriTechApiService(apiClient: _apiClient);
+    _appDb = appDatabase ?? AppDatabase.instance;
+    esp32Connectivity = esp32ConnectivityDriver ?? Esp32ConnectivityService();
+    iotRepository = IoTRepository(apiClient: _apiClient, database: _appDb);
+    syncEngine = SyncEngine(
+      database: _appDb,
+      apiClient: _apiClient,
+      connectivityDriver: esp32Connectivity,
+      iotRepository: iotRepository,
+    );
     _authRepository =
         authRepository ??
         AuthRepository(
@@ -49,8 +70,24 @@ class AppState extends ChangeNotifier {
   late final ApiClient _apiClient;
   late final AgriTechApiService _domainApi;
   late final AuthRepository _authRepository;
+  late final AppDatabase _appDb;
+  late final IoTRepository iotRepository;
+  late final Esp32ConnectivityDriver esp32Connectivity;
+  late final SyncEngine syncEngine;
 
+  List<SensorTypeModel> iotSensorTypes = [];
+  List<Esp32DeviceModel> iotDevices = [];
+  List<IoTSensorModel> iotSensors = [];
+  bool isLoadingIoT = false;
+  String? iotErrorMessage;
+  bool iotDataFromCache = false;
+  DateTime? iotLastSyncedUtc;
+
+  late final bool _useSecurePrefs;
   bool isSyncingData = false;
+  bool isServerReachable = true;
+  static const String appVersionLabel = '1.0.0+1';
+  static const _prefsStorage = FlutterSecureStorage();
   Map<String, dynamic> adminSummary = const {};
   Map<String, dynamic> adminReportsOverview = const {};
 
@@ -81,14 +118,18 @@ class AppState extends ChangeNotifier {
   int selectedSensorIndex = 0;
   String selectedAdminProductId = 'P116';
 
-  // Plant Disease Diagnosis image state (Screen 7 `agritech_14`)
+  // Plant Disease Diagnosis image & inference state (Screen 7 `agritech_14`)
   String? capturedOriginalImagePath;
   String? preprocessedModelImagePath;
   String? diagnosisImageSource; // 'camera' | 'gallery'
   bool isDiagnosisImageConfirmed = false;
+  bool isRunningDiagnosis = false;
+  DiagnosisRecordModel? activeDiagnosisResult;
+  final CoffeeClassifierService _classifier = CoffeeClassifierService();
 
   // Temporary local mock support requests (Screen 14/15 Support Modal)
   final List<Map<String, String>> localSupportRequests = [];
+  final List<Map<String, dynamic>> notifications = [];
 
   // --- Separated Admin Demo Data Collections ---
   final List<AdminFarmerModel> adminFarmers =
@@ -156,8 +197,20 @@ class AppState extends ChangeNotifier {
     _sessionExpired = false;
     userFullName = user.fullName;
     userEmail = user.email;
-    userPhone = user.hasPhone ? user.phone! : 'غير مضاف بعد';
+    userPhone = user.hasPhone ? user.phone! : '';
     userRole = user.role.labelAr;
+    if (user.farmerProfile?.governorate != null &&
+        user.farmerProfile!.governorate!.trim().isNotEmpty) {
+      userGovernorate = user.farmerProfile!.governorate!.trim();
+    }
+    if (user.farmerProfile?.district != null &&
+        user.farmerProfile!.district!.trim().isNotEmpty) {
+      userDistrict = user.farmerProfile!.district!.trim();
+    }
+    if (user.preferredLanguage == 'ar' || user.preferredLanguage == 'en') {
+      _languageCode = user.preferredLanguage;
+    }
+    _agriculturalNotifications = user.notificationsEnabled;
     _clearDomainCollections();
     unawaited(syncFromServer());
   }
@@ -168,6 +221,7 @@ class AppState extends ChangeNotifier {
     recommendations.clear();
     products.clear();
     diagnosisHistory.clear();
+    notifications.clear();
     adminFarmers.clear();
     adminDiseases.clear();
     adminTreatments.clear();
@@ -178,6 +232,12 @@ class AppState extends ChangeNotifier {
     adminDevices.clear();
     adminSummary = const {};
     adminReportsOverview = const {};
+    iotSensorTypes = [];
+    iotDevices = [];
+    iotSensors = [];
+    iotErrorMessage = null;
+    iotDataFromCache = false;
+    iotLastSyncedUtc = null;
     selectedFarmIndex = 0;
     selectedSensorIndex = 0;
   }
@@ -241,6 +301,47 @@ class AppState extends ChangeNotifier {
 
     try {
       final fetchedProducts = await _domainApi.fetchFarmerProducts();
+      final reservationsByProduct = <String, List<ProductReservationModel>>{};
+      try {
+        final orderDetails = await _domainApi.fetchFarmerOrderDetails();
+        for (final row in orderDetails) {
+          final prodId = (row['product_id'] ?? '').toString();
+          if (prodId.isEmpty) continue;
+          final order = row['reservation_order'] is Map
+              ? Map<String, dynamic>.from(row['reservation_order'] as Map)
+              : <String, dynamic>{};
+          final buyer = order['buyer'] is Map
+              ? Map<String, dynamic>.from(order['buyer'] as Map)
+              : <String, dynamic>{};
+          final buyerName = (buyer['full_name'] ?? 'مشتري').toString();
+          final rawStatus = (row['item_status'] ?? 'pending').toString();
+          final statusAr = switch (rawStatus) {
+            'confirmed' => 'مؤكد',
+            'completed' => 'مكتمل',
+            'cancelled' => 'ملغي',
+            'expired' => 'منتهي',
+            _ => 'بانتظار التأكيد',
+          };
+          final qty = row['requested_quantity'] ?? 0;
+          reservationsByProduct
+              .putIfAbsent(prodId, () => [])
+              .add(
+                ProductReservationModel(
+                  buyerName: buyerName,
+                  quantityLabel: '$qty',
+                  status: statusAr,
+                  isConfirmed:
+                      rawStatus == 'confirmed' || rawStatus == 'completed',
+                  orderDetailId: (row['order_detail_id'] ?? '').toString(),
+                  productId: prodId,
+                  rawStatus: rawStatus,
+                ),
+              );
+        }
+      } catch (_) {}
+      for (final p in fetchedProducts) {
+        p.reservations = reservationsByProduct[p.id] ?? const [];
+      }
       products
         ..clear()
         ..addAll(fetchedProducts);
@@ -251,6 +352,13 @@ class AppState extends ChangeNotifier {
       diagnosisHistory
         ..clear()
         ..addAll(fetchedDiagnoses);
+    } catch (_) {}
+
+    try {
+      final fetchedNotifications = await _domainApi.fetchNotifications();
+      notifications
+        ..clear()
+        ..addAll(fetchedNotifications);
     } catch (_) {}
   }
 
@@ -341,6 +449,8 @@ class AppState extends ChangeNotifier {
   Future<SessionRestoreResult> restoreSession() async {
     _authStatus = AuthStatus.restoring;
     notifyListeners();
+
+    await _loadLocalPreferences();
 
     final result = await _authRepository.restoreSession();
     if (result.user != null) {
@@ -491,6 +601,7 @@ class AppState extends ChangeNotifier {
     _authStatus = AuthStatus.unauthenticated;
     _authErrorMessage = null;
     _sessionExpired = false;
+    _clearDomainCollections();
     _resetProfileFields();
     notifyListeners();
   }
@@ -506,19 +617,152 @@ class AppState extends ChangeNotifier {
     _themeMode = _themeMode == ThemeMode.dark
         ? ThemeMode.light
         : ThemeMode.dark;
+    unawaited(_saveLocalPreferences());
     notifyListeners();
   }
 
   void setLanguageCode(String code) {
     if (_languageCode != code) {
       _languageCode = code;
+      unawaited(_saveLocalPreferences());
+      if (_currentUser != null) {
+        unawaited(
+          _authRepository
+              .updatePreferences(preferredLanguage: code)
+              .then<void>((u) {
+                _currentUser = u;
+              })
+              .catchError((_) {}),
+        );
+      }
       notifyListeners();
     }
   }
 
   void setAgriculturalNotifications(bool enabled) {
     _agriculturalNotifications = enabled;
+    unawaited(_saveLocalPreferences());
+    if (_currentUser != null) {
+      unawaited(
+        _authRepository
+            .updatePreferences(notificationsEnabled: enabled)
+            .then<void>((u) {
+              _currentUser = u;
+            })
+            .catchError((_) {}),
+      );
+    }
     notifyListeners();
+  }
+
+  Future<void> _loadLocalPreferences() async {
+    if (!_useSecurePrefs) return;
+    try {
+      final theme = await _prefsStorage.read(key: 'pref_theme_mode');
+      final lang = await _prefsStorage.read(key: 'pref_language_code');
+      final notif = await _prefsStorage.read(key: 'pref_notifications');
+      if (theme == 'dark') _themeMode = ThemeMode.dark;
+      if (theme == 'light') _themeMode = ThemeMode.light;
+      if (lang == 'ar' || lang == 'en') _languageCode = lang!;
+      if (notif == 'true') _agriculturalNotifications = true;
+      if (notif == 'false') _agriculturalNotifications = false;
+    } catch (_) {}
+  }
+
+  Future<void> _saveLocalPreferences() async {
+    if (!_useSecurePrefs) return;
+    try {
+      await _prefsStorage.write(
+        key: 'pref_theme_mode',
+        value: _themeMode == ThemeMode.dark ? 'dark' : 'light',
+      );
+      await _prefsStorage.write(key: 'pref_language_code', value: _languageCode);
+      await _prefsStorage.write(
+        key: 'pref_notifications',
+        value: _agriculturalNotifications ? 'true' : 'false',
+      );
+    } catch (_) {}
+  }
+
+  Future<bool> checkServerHealth() async {
+    try {
+      await _apiClient.get('/settings/exchange-rate', requiresAuth: false);
+      isServerReachable = true;
+    } catch (_) {
+      isServerReachable = false;
+    }
+    notifyListeners();
+    return isServerReachable;
+  }
+
+  Future<void> forgotPassword({required String email}) =>
+      _authRepository.forgotPassword(email: email);
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) => _authRepository.resetPassword(
+    email: email,
+    code: code,
+    password: password,
+    passwordConfirmation: passwordConfirmation,
+  );
+
+  Future<void> sendEmailVerificationCode() =>
+      _authRepository.sendEmailVerificationCode();
+
+  Future<AuthUser> verifyEmailCode({required String code}) async {
+    final updated = await _authRepository.verifyEmailCode(code: code);
+    _currentUser = updated;
+    notifyListeners();
+    return updated;
+  }
+
+  Future<void> changePassword({
+    String? currentPassword,
+    required String password,
+    required String passwordConfirmation,
+  }) => _authRepository.changePassword(
+    currentPassword: currentPassword,
+    password: password,
+    passwordConfirmation: passwordConfirmation,
+  );
+
+  Future<void> logoutAll() async {
+    await _authRepository.logoutAll();
+    _currentUser = null;
+    _authStatus = AuthStatus.unauthenticated;
+    _authErrorMessage = null;
+    _sessionExpired = false;
+    _clearDomainCollections();
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount({String? password}) async {
+    await _authRepository.deleteAccount(password: password);
+    _currentUser = null;
+    _authStatus = AuthStatus.unauthenticated;
+    _authErrorMessage = null;
+    _sessionExpired = false;
+    _clearDomainCollections();
+    notifyListeners();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchSupportTickets() async {
+    if (_currentUser == null) return localSupportRequests;
+    try {
+      final res = await _apiClient.get('/support-tickets', requiresAuth: true);
+      final data = res['data'];
+      if (data is List) {
+        return data
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    return localSupportRequests;
   }
 
   void triggerManualSync() {
@@ -596,6 +840,181 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void selectDiagnosisResult(DiagnosisRecordModel record) {
+    activeDiagnosisResult = record;
+    notifyListeners();
+  }
+
+  /// Runs two-stage on-device TFLite inference and syncs accepted results to Laravel.
+  Future<CoffeePredictionResult> runAndSyncDiagnosis({
+    required FarmModel farm,
+  }) async {
+    final imagePath = preprocessedModelImagePath ?? capturedOriginalImagePath;
+    if (imagePath == null || imagePath.isEmpty) {
+      throw StateError('يرجى التقاط صورة أو اختيارها من المعرض أولاً.');
+    }
+
+    isRunningDiagnosis = true;
+    notifyListeners();
+
+    try {
+      final prediction = await _classifier.predict(File(imagePath));
+      if (!prediction.isAccepted) {
+        return prediction;
+      }
+
+      final isHealthy = prediction.decision == 'Healthy';
+      final confPercent = (prediction.confidence * 100).round();
+      final clientEventId = const Uuid().v4();
+      final nowIso = DateTime.now().toIso8601String();
+
+      DiagnosisRecordModel record;
+      if (_currentUser != null) {
+        try {
+          final uploaded = await _domainApi.createDiagnosis(
+            farmId: farm.id,
+            predictedLabel: prediction.decision,
+            confidenceScore: prediction.confidence,
+            modelVersion: prediction.modelVersion,
+            clientEventId: clientEventId,
+            gatekeeperScore: prediction.gatekeeperScore,
+            probabilities: prediction.probabilities,
+            imagePath: capturedOriginalImagePath ?? imagePath,
+            detectedAt: nowIso,
+          );
+          record = DiagnosisRecordModel(
+            id: uploaded.id,
+            diseaseName: uploaded.diseaseName,
+            scientificName: uploaded.scientificName,
+            statusLabel: uploaded.statusLabel,
+            statusType: uploaded.statusType,
+            farmName: uploaded.farmName,
+            timestamp: uploaded.timestamp,
+            confidencePercent: uploaded.confidencePercent,
+            actionSummary: uploaded.actionSummary,
+            badgeLabel: uploaded.badgeLabel,
+            thumbnailAsset: uploaded.thumbnailAsset,
+            imageUrl: uploaded.imageUrl,
+            localImagePath: capturedOriginalImagePath ?? imagePath,
+            predictedLabel: uploaded.predictedLabel ?? prediction.decision,
+            modelVersion: uploaded.modelVersion ?? prediction.modelVersion,
+            gatekeeperScore: prediction.gatekeeperScore,
+            treatments: uploaded.treatments,
+            description: uploaded.description,
+            severityLabel: uploaded.severityLabel,
+            incubationLabel: uploaded.incubationLabel,
+            isSynced: true,
+          );
+        } catch (_) {
+          // Offline or transient upload failure: still present the on-device result immediately.
+          record = _buildLocalDiagnosisRecord(
+            prediction: prediction,
+            farm: farm,
+            imagePath: capturedOriginalImagePath ?? imagePath,
+            isHealthy: isHealthy,
+            confPercent: confPercent,
+            isSynced: false,
+          );
+        }
+      } else {
+        record = _buildLocalDiagnosisRecord(
+          prediction: prediction,
+          farm: farm,
+          imagePath: capturedOriginalImagePath ?? imagePath,
+          isHealthy: isHealthy,
+          confPercent: confPercent,
+          isSynced: false,
+        );
+      }
+
+      activeDiagnosisResult = record;
+      diagnosisHistory.insert(0, record);
+      return prediction;
+    } finally {
+      isRunningDiagnosis = false;
+      notifyListeners();
+    }
+  }
+
+  DiagnosisRecordModel _buildLocalDiagnosisRecord({
+    required CoffeePredictionResult prediction,
+    required FarmModel farm,
+    required String imagePath,
+    required bool isHealthy,
+    required int confPercent,
+    required bool isSynced,
+  }) {
+    final (nameAr, sciName, desc, treatments) = switch (prediction.decision) {
+      'Fungal_Disease' => (
+        'أمراض فطرية (صدأ وتبقع الأوراق)',
+        'Hemileia vastatrix / Cercospora',
+        'عدوى فطرية تصيب أوراق البن وتظهر على شكل بقع صدأ برتقالية أو تبقعات بنية.',
+        const [
+          DiagnosisTreatmentModel(
+            id: 'local-1',
+            name: 'رش وقائي بأكسيد النحاس الميكروني وتقليل الرطوبة حول الشجرة',
+            type: 'chemical',
+          ),
+        ],
+      ),
+      'Miner' => (
+        'حفار أوراق البن',
+        'Leucoptera coffeella',
+        'يرقات تحفر أنفاقاً داخل أنسجة الورقة مما يضعف عملية التمثيل الضوئي.',
+        const [
+          DiagnosisTreatmentModel(
+            id: 'local-2',
+            name: 'تقليم الأوراق المصابة واستخدام مصائد فرومونية أو مبيد حيوي معتمد',
+            type: 'biological',
+          ),
+        ],
+      ),
+      'Phoma' => (
+        'تبقع الفوما',
+        'Phoma costarricensis',
+        'مرض فطري يظهر في المناطق الباردة والرطبة مسبباً نخر أطراف الأوراق.',
+        const [
+          DiagnosisTreatmentModel(
+            id: 'local-3',
+            name: 'تحسين التهوية وتقليم الأغصان المتشابكة وتطبيق رش وقائي نحاسي',
+            type: 'preventive',
+          ),
+        ],
+      ),
+      _ => (
+        'أوراق سليمة',
+        'Coffea arabica (Healthy)',
+        'لم يتم رصد أي أعراض مرضية أو آفات على الورقة المفحوصة.',
+        const <DiagnosisTreatmentModel>[],
+      ),
+    };
+
+    return DiagnosisRecordModel(
+      id: 'local-${DateTime.now().millisecondsSinceEpoch}',
+      diseaseName: nameAr,
+      scientificName: sciName,
+      statusLabel: isHealthy ? 'سليم' : 'فحص محلي',
+      statusType: isHealthy ? 'healthy' : 'followup',
+      farmName: farm.name,
+      timestamp: DateTime.now().toString().substring(0, 16),
+      confidencePercent: confPercent,
+      actionSummary: isHealthy
+          ? 'لا توجد إصابة مرئية، استمر في المتابعة الدورية.'
+          : treatments.first.name,
+      badgeLabel: isHealthy ? 'سليم' : 'فحص AI',
+      thumbnailAsset: 'lib/assets/images/sample_leaf_rust.png',
+      localImagePath: imagePath,
+      predictedLabel: prediction.decision,
+      modelVersion: prediction.modelVersion,
+      gatekeeperScore: prediction.gatekeeperScore,
+      treatments: treatments,
+      description: desc,
+      severityLabel: isHealthy ? 'سليم' : 'يتطلب متابعة',
+      incubationLabel: isHealthy ? '-' : '10 - 14 يوماً',
+      isSynced: isSynced,
+    );
+  }
+
   Future<AuthUser?> updateProfile({
     required String fullName,
     required String email,
@@ -608,6 +1027,8 @@ class AppState extends ChangeNotifier {
         role: _currentUser!.role,
         fullName: fullName,
         phone: phone,
+        governorate: governorate,
+        district: district,
       );
       _applyAuthUser(updated);
       userGovernorate = governorate;
@@ -623,6 +1044,149 @@ class AppState extends ChangeNotifier {
     userDistrict = district;
     notifyListeners();
     return null;
+  }
+
+  Future<void> refreshIoTData() async {
+    isLoadingIoT = true;
+    iotErrorMessage = null;
+    notifyListeners();
+
+    var anyFromCache = false;
+    DateTime? latestCacheTs;
+    String? firstErr;
+
+    try {
+      final typesRes = await iotRepository.fetchSensorTypes();
+      iotSensorTypes = typesRes.data;
+      if (typesRes.isFromCache) anyFromCache = true;
+      latestCacheTs = typesRes.cachedAtUtc ?? latestCacheTs;
+    } on ApiException catch (e) {
+      firstErr ??= e.localizedMessage(isArabic);
+    } catch (_) {
+      firstErr ??= isArabic
+          ? 'تعذر تحميل أنواع الحساسات.'
+          : 'Failed to load sensor types.';
+    }
+
+    if (_currentUser != null) {
+      try {
+        final devRes = await iotRepository.fetchDevices();
+        iotDevices = devRes.data;
+        if (devRes.isFromCache) anyFromCache = true;
+        latestCacheTs = devRes.cachedAtUtc ?? latestCacheTs;
+      } on ApiException catch (e) {
+        firstErr ??= e.localizedMessage(isArabic);
+      } catch (_) {
+        firstErr ??= isArabic
+            ? 'تعذر تحميل وحدات ESP32.'
+            : 'Failed to load ESP32 devices.';
+      }
+
+      try {
+        final sensRes = await iotRepository.fetchSensors();
+        iotSensors = sensRes.data;
+        if (sensRes.isFromCache) anyFromCache = true;
+        latestCacheTs = sensRes.cachedAtUtc ?? latestCacheTs;
+      } on ApiException catch (e) {
+        firstErr ??= e.localizedMessage(isArabic);
+      } catch (_) {
+        firstErr ??= isArabic
+            ? 'تعذر تحميل الحساسات.'
+            : 'Failed to load sensors.';
+      }
+    }
+
+    iotDataFromCache = anyFromCache;
+    iotLastSyncedUtc = latestCacheTs ?? (firstErr == null ? DateTime.now().toUtc() : iotLastSyncedUtc);
+    iotErrorMessage = firstErr;
+    isLoadingIoT = false;
+    notifyListeners();
+  }
+
+  Future<Esp32DeviceModel> registerEsp32Device({
+    required String deviceCode,
+    String? deviceName,
+    String? firmwareVersion,
+  }) async {
+    final created = await iotRepository.registerDevice(
+      deviceCode: deviceCode,
+      deviceName: deviceName,
+      firmwareVersion: firmwareVersion,
+    );
+    iotDevices = [...iotDevices, created];
+    notifyListeners();
+    return created;
+  }
+
+  Future<IoTSensorModel> registerFieldSensor({
+    required int fieldId,
+    required int deviceId,
+    required String serialNumber,
+    required String sensorType,
+    required String unitOfMeasure,
+    String? description,
+    String status = 'active',
+  }) async {
+    final created = await iotRepository.registerSensor(
+      fieldId: fieldId,
+      deviceId: deviceId,
+      serialNumber: serialNumber,
+      sensorType: sensorType,
+      unitOfMeasure: unitOfMeasure,
+      description: description,
+      status: status,
+    );
+    iotSensors = [...iotSensors, created];
+    notifyListeners();
+    return created;
+  }
+
+  Future<IoTSensorModel> updateFieldSensor({
+    required int sensorId,
+    int? fieldId,
+    int? deviceId,
+    String? description,
+    String? status,
+  }) async {
+    final updated = await iotRepository.updateSensor(
+      sensorId: sensorId,
+      fieldId: fieldId,
+      deviceId: deviceId,
+      description: description,
+      status: status,
+    );
+    iotSensors = iotSensors
+        .map((s) => s.id == updated.id ? updated : s)
+        .toList(growable: false);
+    notifyListeners();
+    return updated;
+  }
+
+  Future<String> provisionDeviceKey({
+    required int deviceId,
+    bool revokePrevious = true,
+  }) => iotRepository.provisionDeviceKey(
+    deviceId: deviceId,
+    revokePrevious: revokePrevious,
+  );
+
+  Future<String> exportReadingsCsv({
+    int? sensorId,
+    int? farmId,
+    DateTime? from,
+    DateTime? to,
+  }) {
+    final query = <String, dynamic>{
+      if (sensorId != null) 'sensor_id': sensorId,
+      if (farmId != null) 'farm_id': farmId,
+      if (from != null) 'from': from.toIso8601String(),
+      if (to != null) 'to': to.toIso8601String(),
+    };
+    return _apiClient.getText(
+      '/sensors/readings/export',
+      queryParameters: query.isEmpty ? null : query,
+      requiresAuth: true,
+    );
   }
 
   void selectFarm(int index) {
@@ -1245,11 +1809,55 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  void completeRecommendation(String id) {
+  Future<
+    ({
+      List<SensorChartPointModel> points,
+      List<SensorReadingLogEntry> history,
+    })
+  >
+  fetchSensorDetailsData(
+    SensorItemModel sensor, {
+    String range = '24h',
+  }) async {
+    if (_currentUser == null) {
+      return (points: const <SensorChartPointModel>[], history: sensor.recentReadings);
+    }
+    try {
+      final results = await Future.wait([
+        _domainApi.fetchSensorReadingsSummary(
+          sensor.id,
+          range: range,
+          iconType: sensor.iconType,
+        ),
+        _domainApi.fetchSensorReadingsHistory(
+          sensor.id,
+          iconType: sensor.iconType,
+          unit: sensor.unit,
+          minThreshold: sensor.minThreshold,
+          maxThreshold: sensor.maxThreshold,
+        ),
+      ]);
+      final points = results[0] as List<SensorChartPointModel>;
+      final history = results[1] as List<SensorReadingLogEntry>;
+      return (
+        points: points,
+        history: history.isNotEmpty ? history : sensor.recentReadings,
+      );
+    } catch (_) {
+      return (points: const <SensorChartPointModel>[], history: sensor.recentReadings);
+    }
+  }
+
+  Future<void> completeRecommendation(String id) async {
     final idx = recommendations.indexWhere((r) => r.id == id);
     if (idx != -1) {
       recommendations[idx].isCompleted = true;
       notifyListeners();
+    }
+    if (_currentUser != null) {
+      try {
+        await _domainApi.completeRecommendation(id);
+      } catch (_) {}
     }
   }
 
@@ -1351,25 +1959,52 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  void addProduct(ProductModel product) {
+  Future<void> deleteFarm(String id) async {
+    if (_currentUser != null) {
+      await _domainApi.deleteFarm(id);
+    }
+    farms.removeWhere((f) => f.id == id);
+    if (selectedFarmIndex >= farms.length) {
+      selectedFarmIndex = 0;
+    }
+    notifyListeners();
+  }
+
+  Future<void> addProduct(
+    ProductModel product, {
+    String? farmId,
+    String? imagePath,
+  }) async {
     if (_currentUser != null && farms.isNotEmpty) {
-      final matchingFarm = farms.firstWhere(
-        (f) => f.name == product.farmName,
-        orElse: () => farms.first,
+      final matchingFarm = (farmId != null && farmId.isNotEmpty)
+          ? farms.firstWhere((f) => f.id == farmId, orElse: () => farms.first)
+          : farms.firstWhere(
+              (f) => f.name == product.farmName,
+              orElse: () => farms.first,
+            );
+      final created = await _domainApi.createProduct(
+        farmId: matchingFarm.id,
+        product: product,
       );
-      unawaited(() async {
-        try {
-          final created = await _domainApi.createProduct(
-            farmId: matchingFarm.id,
-            product: product,
-          );
-          products.insert(0, created);
-          notifyListeners();
-        } catch (_) {}
-      }());
+      if (imagePath != null && imagePath.trim().isNotEmpty) {
+        final uploadedUrl = await _domainApi.uploadProductImage(
+          productId: created.id,
+          imagePath: imagePath,
+          isPrimary: true,
+        );
+        if (uploadedUrl != null) {
+          created.imageUrl = uploadedUrl;
+          created.galleryUrls = [uploadedUrl, ...created.galleryUrls];
+        }
+      }
+      products.insert(0, created);
+      notifyListeners();
       return;
     }
 
+    if (imagePath != null && imagePath.trim().isNotEmpty) {
+      product.imageUrl = imagePath.trim();
+    }
     products.insert(0, product);
     // Sync farmer-submitted product into the Admin review queue as 'pending'
     adminProducts.insert(
@@ -1404,18 +2039,65 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProduct(String id, ProductModel updated) {
+  Future<void> updateProduct(
+    String id,
+    ProductModel updated, {
+    String? imagePath,
+  }) async {
+    if (_currentUser != null) {
+      final saved = await _domainApi.updateProduct(
+        productId: id,
+        product: updated,
+      );
+      if (imagePath != null && imagePath.trim().isNotEmpty) {
+        final uploadedUrl = await _domainApi.uploadProductImage(
+          productId: id,
+          imagePath: imagePath,
+          isPrimary: true,
+        );
+        if (uploadedUrl != null) {
+          saved.imageUrl = uploadedUrl;
+          saved.galleryUrls = [uploadedUrl, ...saved.galleryUrls];
+        }
+      }
+      final idx = products.indexWhere((p) => p.id == id);
+      if (idx != -1) {
+        saved.reservations = products[idx].reservations;
+        products[idx] = saved;
+      }
+      notifyListeners();
+      return;
+    }
+
     final idx = products.indexWhere((p) => p.id == id);
     if (idx != -1) {
+      if (imagePath != null && imagePath.trim().isNotEmpty) {
+        updated.imageUrl = imagePath.trim();
+      }
       products[idx] = updated;
       notifyListeners();
     }
+  }
+
+  Future<void> deleteProduct(String id) async {
     if (_currentUser != null) {
-      unawaited(
-        _domainApi
-            .updateProduct(productId: id, product: updated)
-            .catchError((_) => updated),
+      await _domainApi.deleteProduct(id);
+    }
+    products.removeWhere((p) => p.id == id);
+    notifyListeners();
+  }
+
+  Future<void> updateFarmerReservationStatus({
+    required String productId,
+    required String orderDetailId,
+    required String newStatus,
+  }) async {
+    if (_currentUser != null) {
+      await _domainApi.updateOrderDetailStatus(
+        orderDetailId: orderDetailId,
+        itemStatus: newStatus,
       );
+      await syncFromServer();
     }
   }
 
@@ -1739,6 +2421,8 @@ class AppState extends ChangeNotifier {
             metricType: parameterName,
             minThreshold: minThreshold,
             maxThreshold: maxThreshold,
+            conditionType: 'outside_range',
+            recommendationTemplateAr: recommendationText,
           );
           adminRules.insert(0, created);
           notifyListeners();
@@ -1768,8 +2452,16 @@ class AppState extends ChangeNotifier {
   void toggleAdminRuleActive(String id) {
     final idx = adminRules.indexWhere((r) => r.id == id);
     if (idx != -1) {
-      adminRules[idx].isActive = !adminRules[idx].isActive;
+      final nextActive = !adminRules[idx].isActive;
+      adminRules[idx].isActive = nextActive;
       notifyListeners();
+      if (_currentUser != null) {
+        unawaited(
+          _domainApi
+              .updateAdminRuleActive(ruleId: id, isActive: nextActive)
+              .catchError((_) {}),
+        );
+      }
     }
   }
 
@@ -1788,9 +2480,14 @@ class AppState extends ChangeNotifier {
     required String summary,
   }) {
     if (_currentUser != null) {
-      final refType = category.contains('مرض')
-          ? 'disease'
-          : (category.contains('علاج') ? 'treatment' : 'general');
+      final refType = switch (category) {
+        'disease' || 'مرجع أمراض' => 'disease',
+        'treatment' || 'مرجع علاجات' => 'treatment',
+        'general' || 'دليل عام' => 'general',
+        _ => category.contains('مرض')
+            ? 'disease'
+            : (category.contains('علاج') ? 'treatment' : 'general'),
+      };
       unawaited(() async {
         try {
           final created = await _domainApi.createAdminReference(

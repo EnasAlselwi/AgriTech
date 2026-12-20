@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
@@ -20,14 +22,6 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
   final _searchController = TextEditingController();
   int _selectedFilterIndex = 0;
 
-  static const List<String> _filters = [
-    'الكل (12)',
-    'مزرعة البن الرئيسية',
-    'صدأ الأوراق',
-    'تبقع الأوراق',
-    'سليمة',
-  ];
-
   @override
   void dispose() {
     _searchController.dispose();
@@ -46,13 +40,11 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
       }
       switch (_selectedFilterIndex) {
         case 1:
-          return item.farmName.contains('الرئيسية');
-        case 2:
-          return item.diseaseName.contains('صدأ');
-        case 3:
-          return item.diseaseName.contains('التبقع');
-        case 4:
           return item.statusType == 'healthy';
+        case 2:
+          return item.statusType == 'confirmed';
+        case 3:
+          return item.statusType == 'followup';
         default:
           return true;
       }
@@ -62,7 +54,22 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final records = _filteredRecords(appState.diagnosisHistory);
+    final allHistory = appState.diagnosisHistory;
+    final records = _filteredRecords(allHistory);
+    final totalCount = allHistory.length;
+    final healthyCount = allHistory.where((r) => r.statusType == 'healthy').length;
+    final confirmedCount = allHistory.where((r) => r.statusType == 'confirmed').length;
+    final followupCount = allHistory.where((r) => r.statusType == 'followup').length;
+    final filters = [
+      'الكل ($totalCount)',
+      'سليمة ($healthyCount)',
+      'مؤكدة ($confirmedCount)',
+      'قيد المتابعة ($followupCount)',
+    ];
+    final latestTimestamp = allHistory.isNotEmpty ? allHistory.first.timestamp : '-';
+    final healthyPercent = totalCount > 0
+        ? '${((healthyCount / totalCount) * 100).round()}%'
+        : '0%';
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -148,7 +155,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'موسم 2024',
+                                'سجل حي',
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.onTertiaryFixed,
                                   fontWeight: FontWeight.w700,
@@ -162,7 +169,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                           children: [
                             Expanded(
                               child: _HistorySummaryBox(
-                                title: '12',
+                                title: '$totalCount',
                                 subtitle: 'إجمالي\nالفحوصات',
                                 cardBg: cardBg,
                                 borderColor: borderColor,
@@ -173,7 +180,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: _HistorySummaryBox(
-                                title: 'اليوم 11:20 ص',
+                                title: latestTimestamp,
                                 subtitle: 'أحدث\nتشخيص',
                                 cardBg: cardBg,
                                 borderColor: borderColor,
@@ -185,8 +192,8 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: _HistorySummaryBox(
-                                title: '75%',
-                                subtitle: 'معالجة\nومتابعة',
+                                title: healthyPercent,
+                                subtitle: 'نسبة\nالسلامة',
                                 cardBg: cardBg,
                                 borderColor: borderColor,
                                 valueColor: AppColors.primary,
@@ -230,12 +237,12 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
-                      children: List.generate(_filters.length, (idx) {
+                      children: List.generate(filters.length, (idx) {
                         final selected = idx == _selectedFilterIndex;
                         return Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: ChoiceChip(
-                            label: Text(_filters[idx]),
+                            label: Text(filters[idx]),
                             selected: selected,
                             showCheckmark: false,
                             selectedColor: AppColors.primary,
@@ -306,9 +313,12 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _DiagnosisHistoryCard(
                           record: record,
-                          onTap: () => Navigator.of(
-                            context,
-                          ).pushNamed(AppRoutes.diagnosisResult),
+                          onTap: () {
+                            appState.selectDiagnosisResult(record);
+                            Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.diagnosisResult);
+                          },
                         ),
                       ),
                     ),
@@ -428,12 +438,7 @@ class _DiagnosisHistoryCard extends StatelessWidget {
             // Thumbnail on the right (RTL start)
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                record.thumbnailAsset,
-                width: 82,
-                height: 82,
-                fit: BoxFit.cover,
-              ),
+              child: _HistoryThumbnail(record: record),
             ),
             const SizedBox(width: 12),
             // Content in the middle
@@ -547,5 +552,43 @@ class _DiagnosisHistoryCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+class _HistoryThumbnail extends StatelessWidget {
+  const _HistoryThumbnail({required this.record});
+
+  final DiagnosisRecordModel record;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Image.asset(
+      record.thumbnailAsset,
+      width: 82,
+      height: 82,
+      fit: BoxFit.cover,
+    );
+    final localPath = record.localImagePath?.trim() ?? '';
+    if (localPath.isNotEmpty && File(localPath).existsSync()) {
+      return Image.file(
+        File(localPath),
+        width: 82,
+        height: 82,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    final netUrl = record.imageUrl?.trim() ?? '';
+    if (netUrl.isNotEmpty) {
+      return Image.network(
+        netUrl,
+        width: 82,
+        height: 82,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    return fallback;
   }
 }

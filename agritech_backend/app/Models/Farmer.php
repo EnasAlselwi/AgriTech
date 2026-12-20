@@ -18,6 +18,9 @@ class Farmer extends Model
     protected $fillable = [
         'user_id',
         'full_name',
+        'governorate',
+        'district',
+        'avatar_url',
     ];
 
     protected function casts(): array

@@ -933,6 +933,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                       child: Row(
                         children: [
                           Expanded(
+                            flex: 2,
                             child: ElevatedButton.icon(
                               onPressed: () {
                                 Navigator.of(sheetContext).pop();
@@ -942,10 +943,64 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                 );
                               },
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('تعديل بيانات المزرعة'),
+                              label: const Text('تعديل المزرعة'),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            key: const Key('farm_details_delete_button'),
+                            tooltip: 'حذف المزرعة',
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.error.withValues(
+                                alpha: 0.12,
+                              ),
+                              foregroundColor: AppColors.error,
+                            ),
+                            onPressed: () async {
+                              final ok = await showDialog<bool>(
+                                context: sheetContext,
+                                builder: (dCtx) => Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: AlertDialog(
+                                    title: const Text('حذف المزرعة'),
+                                    content: Text(
+                                      'هل تريد حذف "${currentFarm.name}"؟',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.of(dCtx).pop(false),
+                                        child: const Text('إلغاء'),
+                                      ),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.error,
+                                        ),
+                                        onPressed: () =>
+                                            Navigator.of(dCtx).pop(true),
+                                        child: const Text('حذف'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                              if (ok != true) return;
+                              try {
+                                await appState.deleteFarm(currentFarm.id);
+                                if (sheetContext.mounted) {
+                                  Navigator.of(sheetContext).pop();
+                                }
+                              } on ApiException catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.userMessageAr)),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton(
                               key: const Key('farm_details_close_button'),
@@ -1039,7 +1094,9 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                             ),
                             InkWell(
                               borderRadius: BorderRadius.circular(10),
-                              onTap: () {
+                              onTap: () async {
+                                await appState.syncFromServer();
+                                if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
@@ -1332,7 +1389,7 @@ class _FarmCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '● نشطة',
+                      farm.isActive ? '● نشطة' : '● غير نشطة',
                       style: AppTextStyles.labelSm.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,

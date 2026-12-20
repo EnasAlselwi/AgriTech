@@ -9,9 +9,11 @@ use App\Http\Requests\Marketplace\UpdateProductRequest;
 use App\Models\Farm;
 use App\Models\Product;
 use App\Services\ExchangeRateService;
+use App\Services\ProductImageService;
 use App\Services\ProductModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ProductController extends Controller
@@ -21,19 +23,69 @@ class ProductController extends Controller
         private readonly ProductModerationService $moderation,
     ) {}
 
-    public function indexPublic(): JsonResponse
+    public function indexPublic(Request $request): JsonResponse
     {
         $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
 
-        $products = Product::approved()
+        $query = Product::approved()
             ->with(['farm.farmer', 'images'])
-            ->orderByDesc('published_at')
-            ->get()
-            ->map(fn (Product $p): array => $this->formatProduct($p, $rate));
+            ->withAvg('reviews', 'rating_stars')
+            ->withCount('reviews');
+
+        if ($search = trim((string) $request->query('search', ''))) {
+            $query->where(function ($q) use ($search): void {
+                $q->where('product_name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('agricultural_region', 'like', "%{$search}%");
+            });
+        }
+        if ($currency = $request->query('currency')) {
+            $query->where('currency', strtoupper((string) $currency));
+        }
+        if ($region = $request->query('governorate', $request->query('agricultural_region'))) {
+            $query->where('agricultural_region', 'like', '%'.trim((string) $region).'%');
+        }
+        if ($processing = $request->query('processing_method')) {
+            $query->where('processing_method', (string) $processing);
+        }
+        if ($request->filled('min_price')) {
+            $query->where('price', '>=', (int) $request->query('min_price'));
+        }
+        if ($request->filled('max_price')) {
+            $query->where('price', '<=', (int) $request->query('max_price'));
+        }
+        if ($request->boolean('in_stock')) {
+            $query->where('available_quantity', '>', 0);
+        }
+
+        match ((string) $request->query('sort', 'newest')) {
+            'price_asc' => $query->orderBy('price'),
+            'price_desc' => $query->orderByDesc('price'),
+            default => $query->orderByDesc('published_at'),
+        };
+
+        $perPage = max(1, min(100, (int) $request->query('per_page', 20)));
+        $paginated = $query->paginate($perPage);
+
+        $items = collect($paginated->items())->map(function (Product $p) use ($rate): array {
+            $formatted = $this->formatProduct($p, $rate);
+            $formatted['avg_rating'] = $p->reviews_avg_rating_stars !== null
+                ? round((float) $p->reviews_avg_rating_stars, 2)
+                : null;
+            $formatted['reviews_count'] = (int) ($p->reviews_count ?? 0);
+
+            return $formatted;
+        });
 
         return response()->json([
             'success' => true,
-            'data' => $products,
+            'data' => $items,
+            'meta' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page' => $paginated->lastPage(),
+                'per_page' => $paginated->perPage(),
+                'total' => $paginated->total(),
+            ],
         ]);
     }
 
@@ -141,11 +193,29 @@ class ProductController extends Controller
         ]);
     }
 
-    public function destroy(Product $product): JsonResponse
+    public function destroy(Product $product, ProductImageService $imageService): JsonResponse
     {
         Gate::authorize('delete', $product);
 
-        $product->delete();
+        if ($product->orderDetails()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete product with existing reservation orders.',
+            ], 409);
+        }
+
+        $imageUrls = $product->images()->pluck('image_url')->all();
+
+        DB::transaction(function () use ($product): void {
+            $product->images()->delete();
+            $product->cartItems()->delete();
+            $product->reviews()->delete();
+            $product->delete();
+        });
+
+        foreach ($imageUrls as $url) {
+            $imageService->deleteByUrl($url);
+        }
 
         return response()->json([
             'success' => true,

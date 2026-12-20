@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/app_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../models/agritech_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
@@ -10,7 +14,31 @@ import '../../../../shared/widgets/agritech_header_banner.dart';
 class DiagnosisResultPage extends StatelessWidget {
   const DiagnosisResultPage({super.key});
 
-  void _showImageLightboxModal(BuildContext context) {
+  Widget _buildSampleImage(DiagnosisRecordModel? record, {BoxFit fit = BoxFit.cover}) {
+    final fallback = Image.asset(
+      record?.thumbnailAsset ?? 'lib/assets/images/sample_leaf_rust.png',
+      fit: fit,
+    );
+    final localPath = record?.localImagePath?.trim() ?? '';
+    if (localPath.isNotEmpty && File(localPath).existsSync()) {
+      return Image.file(
+        File(localPath),
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    final netUrl = record?.imageUrl?.trim() ?? '';
+    if (netUrl.isNotEmpty) {
+      return Image.network(
+        netUrl,
+        fit: fit,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    return fallback;
+  }
+
+  void _showImageLightboxModal(BuildContext context, DiagnosisRecordModel? record) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -31,7 +59,7 @@ class DiagnosisResultPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'تفاصيل العينة المصابة',
+                        'تفاصيل العينة المفحوصة',
                         style: AppTextStyles.labelLg.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
@@ -47,10 +75,7 @@ class DiagnosisResultPage extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: InteractiveViewer(
-                      child: Image.asset(
-                        'lib/assets/images/sample_leaf_rust.png',
-                        fit: BoxFit.contain,
-                      ),
+                      child: _buildSampleImage(record, fit: BoxFit.contain),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -72,6 +97,16 @@ class DiagnosisResultPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final appState = AppStateScope.of(context);
+    final record = appState.activeDiagnosisResult ??
+        (appState.diagnosisHistory.isNotEmpty
+            ? appState.diagnosisHistory.first
+            : null);
+    final isHealthy = record?.statusType == 'healthy';
+    final confPercent = record?.confidencePercent ?? 0;
+    final confValue = (confPercent / 100.0).clamp(0.0, 1.0);
+    final treatments = record?.treatments ?? const <DiagnosisTreatmentModel>[];
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.onSurface
@@ -144,20 +179,24 @@ class DiagnosisResultPage extends StatelessWidget {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFED6A7),
+                                      color: isHealthy
+                                          ? AppColors.badgeSoftGreen
+                                          : const Color(0xFFFED6A7),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
-                                      'تشخيص مؤكد',
+                                      record?.statusLabel ?? 'بانتظار الفحص',
                                       style: AppTextStyles.labelSm.copyWith(
-                                        color: const Color(0xFF795B36),
+                                        color: isHealthy
+                                            ? AppColors.primaryContainer
+                                            : const Color(0xFF795B36),
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'صدأ أوراق البن',
+                                    record?.diseaseName ?? 'لا توجد نتيجة فحص بعد',
                                     style: AppTextStyles.headlineSm.copyWith(
                                       fontSize: 19,
                                       fontWeight: FontWeight.w700,
@@ -167,7 +206,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                   Directionality(
                                     textDirection: TextDirection.ltr,
                                     child: Text(
-                                      'Coffee Leaf Rust (Hemileia vastatrix)',
+                                      record?.scientificName ?? '-',
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -186,7 +225,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                     alignment: Alignment.center,
                                     children: [
                                       CircularProgressIndicator(
-                                        value: 0.94,
+                                        value: confValue,
                                         strokeWidth: 4.5,
                                         backgroundColor:
                                             AppColors.surfaceContainerHigh,
@@ -196,7 +235,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                             ),
                                       ),
                                       Text(
-                                        '94%',
+                                        '$confPercent%',
                                         style: AppTextStyles.labelMd.copyWith(
                                           fontWeight: FontWeight.w700,
                                           color: textColor,
@@ -242,11 +281,14 @@ class DiagnosisResultPage extends StatelessWidget {
                                       color: subColor,
                                     ),
                                   ),
-                                  Text(
-                                    'مزرعة البن الرئيسية',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
+                                  Flexible(
+                                    child: Text(
+                                      record?.farmName ?? 'غير محدد',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelMd.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -266,11 +308,14 @@ class DiagnosisResultPage extends StatelessWidget {
                                       color: subColor,
                                     ),
                                   ),
-                                  Text(
-                                    'اليوم، 11:20 ص',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
+                                  Flexible(
+                                    child: Text(
+                                      record?.timestamp ?? '-',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelMd.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: textColor,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -337,13 +382,10 @@ class DiagnosisResultPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         GestureDetector(
-                          onTap: () => _showImageLightboxModal(context),
+                          onTap: () => _showImageLightboxModal(context, record),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(16),
-                            child: Image.asset(
-                              'lib/assets/images/sample_leaf_rust.png',
-                              fit: BoxFit.cover,
-                            ),
+                            child: _buildSampleImage(record),
                           ),
                         ),
                       ],
@@ -390,7 +432,11 @@ class DiagnosisResultPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'فطر يصيب أوراق البن ويظهر على شكل بقع صفراء برتقالية مسحوقية على السطح السفلي للأوراق، ويؤدي إلى تساقطها وضعف المحصول. يعتبر من أخطر التحديات التي تهدد جودة حبوب القهوة وإنتاجية المصاطب الجبلية إذا لم يتم التدخل السريع.',
+                          (record?.description.trim().isNotEmpty ?? false)
+                              ? record!.description
+                              : (isHealthy
+                                    ? 'أوراق البن تبدو بصحة ممتازة ولا توجد علامات إصابة فطرية أو حشرية.'
+                                    : 'تم رصد مؤشرات إصابة مرضية على الورقة المفحوصة؛ يُنصح بمراجعة التوصيات العلاجية ومتابعة المزرعة.'),
                           style: AppTextStyles.bodySm.copyWith(
                             color: subColor,
                             height: 1.65,
@@ -428,11 +474,13 @@ class DiagnosisResultPage extends StatelessWidget {
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
-                                            'متوسط إلى حاد',
+                                            record?.severityLabel ?? '-',
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                                   fontWeight: FontWeight.w700,
-                                                  color: AppColors.secondary,
+                                                  color: isHealthy
+                                                      ? AppColors.primary
+                                                      : AppColors.secondary,
                                                 ),
                                           ),
                                         ),
@@ -472,7 +520,7 @@ class DiagnosisResultPage extends StatelessWidget {
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
-                                            '10 - 14 يوماً',
+                                            record?.incubationLabel ?? '-',
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                                   fontWeight: FontWeight.w700,
@@ -525,7 +573,9 @@ class DiagnosisResultPage extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        '3 إجراءات موصى بها',
+                        isHealthy
+                            ? 'حالة سليمة'
+                            : '${treatments.length} إجراءات موصى بها',
                         style: AppTextStyles.labelSm.copyWith(
                           color: AppColors.primaryContainer,
                           fontWeight: FontWeight.w700,
@@ -534,32 +584,35 @@ class DiagnosisResultPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  const _TreatmentItemCard(
-                    icon: Icons.content_cut,
-                    iconColor: Color(0xFFB91C1C),
-                    iconBg: Color(0xFFFDE8E8),
-                    title: 'عزل الأشجار المصابة والتقليم الصحي',
-                    body:
-                        'إزالة الأوراق شديدة الإصابة فوراً وحرقها في مكان معزول لمنع انتشار الجراثيم بفعل الرياح والرطوبة.',
-                  ),
-                  const SizedBox(height: 10),
-                  const _TreatmentItemCard(
-                    icon: Icons.water_drop_outlined,
-                    iconColor: AppColors.primary,
-                    iconBg: Color(0xFFB3F496),
-                    title: 'الرش الوقائي بمبيد نحاسي معتمد',
-                    body:
-                        'استخدام أوكسي كلوريد النحاس وفق المعايير والجرعات المعتمدة لمحصول البن، مع التركيز التام على السطح السفلي للأوراق.',
-                  ),
-                  const SizedBox(height: 10),
-                  const _TreatmentItemCard(
-                    icon: Icons.air,
-                    iconColor: AppColors.secondary,
-                    iconBg: Color(0xFFFED6A7),
-                    title: 'تحسين التهوية والإضاءة',
-                    body:
-                        'تقليم الظلال الكثيفة لتقليل معدلات الرطوبة النسبية حول الشجيرات وتسهيل جفاف الندى الصباحي.',
-                  ),
+                  if (isHealthy)
+                    const _TreatmentItemCard(
+                      icon: Icons.verified_outlined,
+                      iconColor: AppColors.primary,
+                      iconBg: Color(0xFFB3F496),
+                      title: 'استمر في الوقاية والمتابعة الدورية',
+                      body:
+                          'الأوراق سليمة حالياً. حافظ على انتظام الري والتهوية الجيدة والفحص الدوري للمحصول.',
+                    )
+                  else if (treatments.isEmpty)
+                    _TreatmentItemCard(
+                      icon: Icons.healing_outlined,
+                      iconColor: AppColors.primary,
+                      iconBg: const Color(0xFFB3F496),
+                      title: 'الإجراء الموصى به',
+                      body: record?.actionSummary ??
+                          'راجع الإرشادات الزراعية المعتمدة وتواصل مع المشرف الزراعي عند الحاجة.',
+                    )
+                  else
+                    for (var i = 0; i < treatments.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 10),
+                      _TreatmentItemCard(
+                        icon: Icons.medical_services_outlined,
+                        iconColor: AppColors.primary,
+                        iconBg: const Color(0xFFB3F496),
+                        title: treatments[i].name,
+                        body: 'نوع المعالجة: ${treatments[i].typeLabelAr}',
+                      ),
+                    ],
 
                   const SizedBox(height: 14),
 
@@ -594,7 +647,11 @@ class DiagnosisResultPage extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'النتيجة غير مؤكدة. يُنصح بالتقاط صورة أوضح وإعادة التشخيص عند الحاجة في حال تغيرت الإضاءة أو كانت الورقة غير مستقرة أثناء التصوير.',
+                                record == null
+                                    ? 'لم يتم إجراء فحص بعد. التقط صورة لورقة البن لبدء التحليل.'
+                                    : (record.isSynced
+                                          ? 'تم فحص الصورة بنموذج الذكاء الاصطناعي (${record.modelVersion ?? 'v5'}) ومزامنة السجل مع المنصة.'
+                                          : 'تم الفحص محلياً على الجهاز بنجاح، وسيتم رفع النتيجة عند توفر الاتصال بالخادم.'),
                                 style: AppTextStyles.bodySm.copyWith(
                                   fontSize: 11.5,
                                   color: subColor,

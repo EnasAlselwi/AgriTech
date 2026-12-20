@@ -38,7 +38,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
       text: 'وحدة الإرشاد الزراعي - AgriTech',
     );
     final summaryCtrl = TextEditingController();
-    String category = 'دليل زراعي';
+    String category = 'general';
     String? errorMsg;
 
     await showModalBottomSheet<void>(
@@ -94,9 +94,16 @@ class _AdminContentPageState extends State<AdminContentPage> {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: category,
-                        items: const ['دليل زراعي', 'مرجع علمي', 'نشرة موسمية']
+                        items: const [
+                          ('general', 'دليل عام'),
+                          ('disease', 'مرجع أمراض'),
+                          ('treatment', 'مرجع علاجات'),
+                        ]
                             .map(
-                              (c) => DropdownMenuItem(value: c, child: Text(c)),
+                              (c) => DropdownMenuItem(
+                                value: c.$1,
+                                child: Text(c.$2),
+                              ),
                             )
                             .toList(),
                         onChanged: (v) {
@@ -251,9 +258,9 @@ class _AdminContentPageState extends State<AdminContentPage> {
                       children: [
                         for (final item in const [
                           ('all', 'الكل'),
-                          ('دليل زراعي', 'دليل زراعي'),
-                          ('مرجع علمي', 'مرجع علمي'),
-                          ('نشرة موسمية', 'نشرة موسمية'),
+                          ('general', 'دليل عام'),
+                          ('disease', 'مرجع أمراض'),
+                          ('treatment', 'مرجع علاجات'),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(left: 6),

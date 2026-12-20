@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/app_state.dart';
+import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -16,25 +18,88 @@ class ForgotPasswordPage extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final _codeController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _codeSent = false;
+  bool _isSubmitting = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
     _emailController.dispose();
+    _codeController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  void _handleSendResetLink() {
-    if (_formKey.currentState?.validate() ?? false) {
+  Future<void> _handleSendResetLink() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await AppStateScope.of(context).forgotPassword(
+        email: _emailController.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _codeSent = true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'تم إرسال رابط إعادة تعيين كلمة المرور إلى ${_emailController.text.trim()}',
+            'تم إرسال رمز إعادة التعيين إلى ${_emailController.text.trim()} (راجع بريدك أو سجل الخادم المحلي)',
             style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
           ),
-          backgroundColor: AppColors.inverseSurface,
+          backgroundColor: AppColors.primaryContainer,
           behavior: SnackBarBehavior.floating,
         ),
       );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.userMessageAr), backgroundColor: AppColors.error),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تعذر إرسال الرمز، يرجى المحاولة لاحقاً.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _handleResetPassword() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await AppStateScope.of(context).resetPassword(
+        email: _emailController.text.trim(),
+        code: _codeController.text.trim(),
+        password: _passwordController.text,
+        passwordConfirmation: _confirmPasswordController.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.'),
+          backgroundColor: AppColors.primaryContainer,
+        ),
+      );
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.userMessageAr), backgroundColor: AppColors.error),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -105,31 +170,151 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       },
                     ),
 
+                    if (_codeSent) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        'رمز التحقق (6 أرقام)',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        key: const Key('forgot_code_field'),
+                        controller: _codeController,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        textDirection: TextDirection.ltr,
+                        style: AppTextStyles.bodyMd.copyWith(color: textColor),
+                        decoration: InputDecoration(
+                          fillColor: inputFillColor,
+                          hintText: '123456',
+                          counterText: '',
+                        ),
+                        validator: (v) {
+                          if (!_codeSent) return null;
+                          if ((v?.trim().length ?? 0) != 6) {
+                            return 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'كلمة المرور الجديدة',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        key: const Key('forgot_new_password_field'),
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        style: AppTextStyles.bodyMd.copyWith(color: textColor),
+                        decoration: InputDecoration(
+                          fillColor: inputFillColor,
+                          hintText: '8 أحرف على الأقل',
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: (v) {
+                          if (!_codeSent) return null;
+                          if ((v?.length ?? 0) < 8) {
+                            return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'تأكيد كلمة المرور الجديدة',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: textColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        key: const Key('forgot_confirm_password_field'),
+                        controller: _confirmPasswordController,
+                        obscureText: _obscurePassword,
+                        style: AppTextStyles.bodyMd.copyWith(color: textColor),
+                        decoration: InputDecoration(
+                          fillColor: inputFillColor,
+                          hintText: 'أعد إدخال كلمة المرور',
+                        ),
+                        validator: (v) {
+                          if (!_codeSent) return null;
+                          if (v != _passwordController.text) {
+                            return 'كلمتا المرور غير متطابقتين';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+
                     const SizedBox(height: 20),
 
-                    // Primary Button: إرسال رابط إعادة التعيين
+                    // Primary Button
                     ElevatedButton(
                       key: const Key('forgot_submit_button'),
-                      onPressed: _handleSendResetLink,
+                      onPressed: _isSubmitting
+                          ? null
+                          : (_codeSent
+                                ? _handleResetPassword
+                                : _handleSendResetLink),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          if (_isSubmitting) ...[
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
                           Text(
-                            'إرسال رابط إعادة التعيين',
+                            _codeSent
+                                ? 'تأكيد وتحديث كلمة المرور'
+                                : 'إرسال رمز إعادة التعيين',
                             style: AppTextStyles.labelLg.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(width: 8),
-                          const Icon(
-                            Icons.send_outlined,
+                          Icon(
+                            _codeSent
+                                ? Icons.check_circle_outline
+                                : Icons.send_outlined,
                             size: 20,
                             color: Colors.white,
                           ),
                         ],
                       ),
                     ),
+                    if (_codeSent) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _isSubmitting ? null : _handleSendResetLink,
+                        child: const Text('إعادة إرسال الرمز'),
+                      ),
+                    ],
 
                     const SizedBox(height: 18),
 

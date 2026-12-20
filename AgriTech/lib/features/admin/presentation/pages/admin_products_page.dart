@@ -328,6 +328,18 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                           onTap: () =>
                               setState(() => _selectedFilter = 'rejected'),
                         ),
+                        const SizedBox(width: 6),
+                        _FilterChipBtn(
+                          key: const Key('admin_products_filter_suspended'),
+                          label: 'موقوف',
+                          selected: _selectedFilter == 'suspended',
+                          activeBg: AppColors.primaryContainer,
+                          activeFg: Colors.white,
+                          inactiveBg: const Color(0xFFF3F4F6),
+                          inactiveFg: const Color(0xFF4B5563),
+                          onTap: () =>
+                              setState(() => _selectedFilter = 'suspended'),
+                        ),
                         const SizedBox(width: 8),
                         InkWell(
                           borderRadius: BorderRadius.circular(10),
@@ -554,6 +566,10 @@ class _AdminProductCard extends StatelessWidget {
         badgeBg = const Color(0xFFFFF3E5);
         badgeFg = const Color(0xFFD96700);
         badgeIcon = Icons.access_time;
+      case 'suspended':
+        badgeBg = const Color(0xFFF3F4F6);
+        badgeFg = const Color(0xFF4B5563);
+        badgeIcon = Icons.pause_circle_outline;
       case 'rejected':
       default:
         badgeBg = const Color(0xFFFEEFEF);

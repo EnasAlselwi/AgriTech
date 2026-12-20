@@ -30,4 +30,23 @@ class RecommendationController extends Controller
             ],
         ]);
     }
+
+    public function complete(AgriculturalRecommendation $recommendation): JsonResponse
+    {
+        $farm = $recommendation->reading?->sensor?->field?->farm;
+        if (! $farm) {
+            abort(404);
+        }
+
+        Gate::authorize('view', $farm);
+
+        $recommendation->is_completed = true;
+        $recommendation->completed_at = now();
+        $recommendation->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => $recommendation->refresh(),
+        ]);
+    }
 }

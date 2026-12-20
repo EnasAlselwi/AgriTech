@@ -57,17 +57,26 @@ class FarmerProfileModel {
     required this.farmerId,
     required this.userId,
     required this.fullName,
+    this.governorate,
+    this.district,
+    this.avatarUrl,
   });
 
   final int farmerId;
   final int userId;
   final String fullName;
+  final String? governorate;
+  final String? district;
+  final String? avatarUrl;
 
   factory FarmerProfileModel.fromJson(Map<String, dynamic> json) {
     return FarmerProfileModel(
       farmerId: _parseInt(json['farmer_id']),
       userId: _parseInt(json['user_id']),
       fullName: (json['full_name'] ?? '').toString(),
+      governorate: json['governorate']?.toString(),
+      district: json['district']?.toString(),
+      avatarUrl: json['avatar_url']?.toString(),
     );
   }
 
@@ -75,6 +84,9 @@ class FarmerProfileModel {
     'farmer_id': farmerId,
     'user_id': userId,
     'full_name': fullName,
+    'governorate': governorate,
+    'district': district,
+    'avatar_url': avatarUrl,
   };
 }
 
@@ -121,6 +133,10 @@ class AuthUser {
     required this.role,
     required this.accountStatus,
     this.phone,
+    this.emailVerifiedAt,
+    this.preferredLanguage = 'ar',
+    this.notificationsEnabled = true,
+    this.avatarUrl,
     this.registrationDate,
     this.farmerProfile,
     this.buyerProfile,
@@ -134,11 +150,16 @@ class AuthUser {
   final String? phone;
   final UserRole role;
   final String accountStatus; // 'active' | 'suspended' | 'deactivated'
+  final DateTime? emailVerifiedAt;
+  final String preferredLanguage;
+  final bool notificationsEnabled;
+  final String? avatarUrl;
   final DateTime? registrationDate;
   final FarmerProfileModel? farmerProfile;
   final BuyerProfileModel? buyerProfile;
 
   bool get isActive => accountStatus == 'active';
+  bool get isEmailVerified => emailVerifiedAt != null;
   bool get isAdmin => role == UserRole.admin;
   bool get isFarmer => role == UserRole.farmer;
   bool get isBuyer => role == UserRole.buyer;
@@ -159,6 +180,8 @@ class AuthUser {
     final farmerRaw = json['farmer'];
     final buyerRaw = json['buyer'];
     final regRaw = json['registration_date']?.toString();
+    final verifiedRaw = json['email_verified_at']?.toString();
+    final notifRaw = json['notifications_enabled'];
 
     return AuthUser(
       userId: _parseInt(json['user_id']),
@@ -169,6 +192,14 @@ class AuthUser {
       phone: json['phone']?.toString(),
       role: UserRole.fromApi(json['role']?.toString()),
       accountStatus: (json['account_status'] ?? 'active').toString(),
+      emailVerifiedAt: verifiedRaw != null && verifiedRaw.isNotEmpty
+          ? DateTime.tryParse(verifiedRaw)
+          : null,
+      preferredLanguage: (json['preferred_language'] ?? 'ar').toString(),
+      notificationsEnabled: notifRaw is bool
+          ? notifRaw
+          : (notifRaw?.toString() != '0' && notifRaw?.toString() != 'false'),
+      avatarUrl: json['avatar_url']?.toString(),
       registrationDate: regRaw != null && regRaw.isNotEmpty
           ? DateTime.tryParse(regRaw)
           : null,
@@ -198,6 +229,10 @@ class AuthUser {
     'phone': phone,
     'role': role.apiValue,
     'account_status': accountStatus,
+    'email_verified_at': emailVerifiedAt?.toIso8601String(),
+    'preferred_language': preferredLanguage,
+    'notifications_enabled': notificationsEnabled,
+    'avatar_url': avatarUrl,
     'registration_date': registrationDate?.toIso8601String(),
     'farmer': farmerProfile?.toJson(),
     'buyer': buyerProfile?.toJson(),

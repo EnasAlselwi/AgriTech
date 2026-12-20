@@ -40,4 +40,42 @@ class NotificationController extends Controller
             'data' => $notification->refresh(),
         ]);
     }
+
+    public function unreadCount(Request $request): JsonResponse
+    {
+        $count = Notification::query()
+            ->where('user_id', $request->user()->user_id)
+            ->where('read_status', 'unread')
+            ->count();
+
+        return response()->json([
+            'success' => true,
+            'data' => ['unread_count' => $count],
+        ]);
+    }
+
+    public function markAllRead(Request $request): JsonResponse
+    {
+        $updated = Notification::query()
+            ->where('user_id', $request->user()->user_id)
+            ->where('read_status', 'unread')
+            ->update(['read_status' => 'read']);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['updated_count' => $updated],
+        ]);
+    }
+
+    public function destroy(Notification $notification): JsonResponse
+    {
+        Gate::authorize('update', $notification);
+
+        $notification->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Notification deleted.',
+        ]);
+    }
 }
