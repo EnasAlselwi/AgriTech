@@ -96,7 +96,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        initialValue: parameter,
+                        value: parameter,
                         decoration: const InputDecoration(
                           labelText: 'المؤشر المقاس (Metric)',
                         ),
@@ -172,7 +172,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        initialValue: parameter,
+                        value: parameter,
                         decoration: const InputDecoration(
                           labelText: 'المؤشر المقاس (Metric)',
                         ),

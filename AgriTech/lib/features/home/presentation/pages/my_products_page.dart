@@ -1227,7 +1227,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         ),
                         const SizedBox(height: 6),
                         DropdownButtonFormField<String>(
-                          initialValue: selectedFarmId,
+                          value: selectedFarmId,
                           items: appState.farms
                               .map(
                                 (f) => DropdownMenuItem(

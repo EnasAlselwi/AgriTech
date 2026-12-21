@@ -728,7 +728,7 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: DropdownButtonFormField<int>(
-                          initialValue: validId,
+                          value: validId,
                           decoration: InputDecoration(
                             labelText: isAr
                                 ? 'وحدة ESP32 المسجلة (لإصدار المفتاح تلقائياً)'
