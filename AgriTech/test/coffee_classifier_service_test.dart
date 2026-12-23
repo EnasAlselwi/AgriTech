@@ -79,9 +79,52 @@ img.Image _solidImage(int r, int g, int b, {int size = 224}) {
   return image;
 }
 
+img.Image _buildKeyboardImage() {
+  final keyboard = img.Image(width: 224, height: 224);
+  for (int y = 0; y < 224; y++) {
+    for (int x = 0; x < 224; x++) {
+      if ((x ~/ 16 + y ~/ 16).isEven) {
+        keyboard.setPixelRgb(x, y, 36, 38, 42); // dark gray keycap (neutral)
+      } else {
+        keyboard.setPixelRgb(x, y, 30, 70, 210); // blue RGB backlight (H_cv > 100)
+      }
+    }
+  }
+  return keyboard;
+}
+
+img.Image _buildWhiteScreenImage() {
+  final screen = img.Image(width: 224, height: 224);
+  for (int y = 0; y < 224; y++) {
+    for (int x = 0; x < 224; x++) {
+      if (y < 24) {
+        screen.setPixelRgb(x, y, 225, 228, 232); // light gray top bar
+      } else {
+        screen.setPixelRgb(x, y, 246, 247, 249); // white wall / screen
+      }
+    }
+  }
+  return screen;
+}
+
+img.Image _buildMostlyNeutralWithSmallPlantPatch() {
+  // 85% neutral white/gray + 15% green patch -> plantRatio=0.15 (<0.20) & neutralRatio=0.85 (>0.60) -> REJECT
+  final image = img.Image(width: 224, height: 224);
+  for (int y = 0; y < 224; y++) {
+    for (int x = 0; x < 224; x++) {
+      if (y < 34) {
+        image.setPixelRgb(x, y, 50, 140, 55); // ~15.2% green
+      } else {
+        image.setPixelRgb(x, y, 230, 230, 232); // ~84.8% neutral
+      }
+    }
+  }
+  return image;
+}
+
 void main() {
-  group('CoffeeClassifierService — OOD Leaf Sanity & Threshold Guards', () {
-    test('Asset paths and raised Gatekeeper threshold match integration spec', () {
+  group('CoffeeClassifierService — Foliage-Range HSV Pre-Filter & Gatekeeper Guards', () {
+    test('Asset paths, HSV foliage constants, and Gatekeeper 0.48 threshold match spec', () {
       expect(
         CoffeeClassifierService.diseaseAsset,
         'assets/models/coffee_model_adapted_v5.tflite',
@@ -94,81 +137,116 @@ void main() {
         CoffeeClassifierService.labelsAsset,
         'assets/models/labels.txt',
       );
-      expect(CoffeeClassifierService.minGreenRatio, 0.15);
-      expect(
-        CoffeeClassifierService.gatekeeperThreshold,
-        inInclusiveRange(0.45, 0.50),
-      );
-      // Previously 31.17% keyboard image passed at 0.25; must now be blocked.
-      expect(0.3117 < CoffeeClassifierService.gatekeeperThreshold, isTrue);
+      expect(CoffeeClassifierService.leafSanityMinHueCv, 0.0);
+      expect(CoffeeClassifierService.leafSanityMaxHueCv, 100.0);
+      expect(CoffeeClassifierService.leafSanityMinSaturation, 0.15);
+      expect(CoffeeClassifierService.leafSanityMinValue, 0.10);
+      expect(CoffeeClassifierService.minPlantRatio, 0.10);
+      expect(CoffeeClassifierService.neutralComboMaxPlantRatio, 0.20);
+      expect(CoffeeClassifierService.neutralComboMinNeutralRatio, 0.60);
+      expect(CoffeeClassifierService.gatekeeperThreshold, 0.48);
     });
 
-    test('HSV green ratio passes healthy and diseased coffee leaf colors', () {
-      // Healthy dark green coffee leaf (RGB ~ 38, 112, 46 -> H ~ 126° -> H_cv ~ 63)
-      final healthyLeaf = _solidImage(38, 112, 46);
-      expect(
-        computeLeafGreenRatio(healthyLeaf),
-        greaterThanOrEqualTo(CoffeeClassifierService.minGreenRatio),
-      );
-
-      // Chlorotic yellow-green rust leaf (RGB ~ 135, 160, 45 -> H ~ 73° -> H_cv ~ 36.5)
-      final chloroticLeaf = _solidImage(135, 160, 45);
-      expect(
-        computeLeafGreenRatio(chloroticLeaf),
-        greaterThanOrEqualTo(CoffeeClassifierService.minGreenRatio),
-      );
-    });
-
-    test('HSV green ratio rejects keyboard/electronics, wood/skin, and white surfaces', () {
-      // Dark gray keyboard body with blue RGB keys
-      final keyboard = img.Image(width: 224, height: 224);
+    test('Case 1: Yellow rust leaf (advanced orange/yellow) MUST NOT be rejected by HSV', () {
+      // Advanced coffee leaf rust: orange-yellow lesions + chlorotic yellow (H_cv ~ 18..35)
+      final yellowRust = img.Image(width: 224, height: 224);
       for (int y = 0; y < 224; y++) {
         for (int x = 0; x < 224; x++) {
-          if ((x ~/ 16 + y ~/ 16).isEven) {
-            keyboard.setPixelRgb(x, y, 36, 38, 42); // dark keycap
+          if ((x + y) % 3 == 0) {
+            yellowRust.setPixelRgb(x, y, 215, 130, 20); // rust orange
           } else {
-            keyboard.setPixelRgb(x, y, 30, 70, 210); // blue LED backlight
+            yellowRust.setPixelRgb(x, y, 210, 185, 40); // chlorotic yellow
           }
         }
       }
-      expect(
-        computeLeafGreenRatio(keyboard),
-        lessThan(CoffeeClassifierService.minGreenRatio),
-      );
-
-      // Warm wooden desk / skin tone (orange-brown)
-      final woodDesk = _solidImage(185, 115, 65);
-      expect(
-        computeLeafGreenRatio(woodDesk),
-        lessThan(CoffeeClassifierService.minGreenRatio),
-      );
-
-      // White / silver electronics chassis
-      final silverLaptop = _solidImage(215, 218, 220);
-      expect(
-        computeLeafGreenRatio(silverLaptop),
-        lessThan(CoffeeClassifierService.minGreenRatio),
-      );
+      final metrics = computeLeafSanityMetrics(yellowRust);
+      expect(metrics.plantRatio, greaterThan(0.70));
+      expect(metrics.passedLeafSanity, isTrue);
     });
 
-    test('predict() rejects non-leaf keyboard image at Stage 0 BEFORE Gatekeeper', () async {
+    test('Case 2: Brown Phoma leaf MUST NOT be rejected by HSV', () {
+      // Necrotic dark brown + warm brown Phoma coffee leaf (H_cv ~ 10..20, V > 0.10, S > 0.15)
+      final brownPhoma = img.Image(width: 224, height: 224);
+      for (int y = 0; y < 224; y++) {
+        for (int x = 0; x < 224; x++) {
+          if ((x ~/ 8 + y ~/ 8).isEven) {
+            brownPhoma.setPixelRgb(x, y, 115, 68, 35); // necrotic brown
+          } else {
+            brownPhoma.setPixelRgb(x, y, 95, 78, 38); // olive-brown border
+          }
+        }
+      }
+      final metrics = computeLeafSanityMetrics(brownPhoma);
+      expect(metrics.plantRatio, greaterThan(0.70));
+      expect(metrics.passedLeafSanity, isTrue);
+    });
+
+    test('Case 3: Healthy green coffee leaf passes HSV', () {
+      final healthyLeaf = _solidImage(38, 112, 46);
+      final metrics = computeLeafSanityMetrics(healthyLeaf);
+      expect(metrics.plantRatio, greaterThan(0.95));
+      expect(metrics.neutralRatio, lessThan(0.05));
+      expect(metrics.passedLeafSanity, isTrue);
+    });
+
+    test('Case 4: Keyboard (dark gray + blue LEDs) rejected with plantRatio ~ 0', () {
+      final metrics = computeLeafSanityMetrics(_buildKeyboardImage());
+      expect(metrics.plantRatio, closeTo(0.0, 0.01));
+      expect(metrics.passedLeafSanity, isFalse);
+    });
+
+    test('Case 5: White wall / screen & mostly-neutral clutter rejected by HSV', () {
+      final screenMetrics = computeLeafSanityMetrics(_buildWhiteScreenImage());
+      expect(screenMetrics.plantRatio, lessThan(0.10));
+      expect(screenMetrics.neutralRatio, greaterThan(0.95));
+      expect(screenMetrics.passedLeafSanity, isFalse);
+
+      final comboMetrics = computeLeafSanityMetrics(
+        _buildMostlyNeutralWithSmallPlantPatch(),
+      );
+      expect(comboMetrics.plantRatio, greaterThan(0.10));
+      expect(comboMetrics.plantRatio, lessThan(0.20));
+      expect(comboMetrics.neutralRatio, greaterThan(0.60));
+      expect(comboMetrics.passedLeafSanity, isFalse);
+    });
+
+    test('Case 6: Hand, wood, and soil pass HSV (delegated to Gatekeeper 0.48)', () {
+      final hand = _solidImage(212, 162, 130); // warm skin tone
+      final wood = _solidImage(165, 108, 62); // warm wood grain
+      final soil = _solidImage(118, 82, 54); // brown soil
+
+      for (final sample in [hand, wood, soil]) {
+        final metrics = computeLeafSanityMetrics(sample);
+        expect(metrics.plantRatio, greaterThan(0.70));
+        expect(metrics.passedLeafSanity, isTrue);
+      }
+    });
+
+    test('predict() rejects keyboard & white screen at Stage 0 BEFORE Gatekeeper', () async {
       final tempDir = await Directory.systemTemp.createTemp('agritech_ood_');
       try {
         final keyboardFile = File('${tempDir.path}/keyboard_ood.png');
-        final keyboardImg = _solidImage(40, 42, 46, size: 128);
-        await keyboardFile.writeAsBytes(img.encodePng(keyboardImg));
+        await keyboardFile.writeAsBytes(img.encodePng(_buildKeyboardImage()));
+
+        final whiteWallFile = File('${tempDir.path}/white_wall_ood.png');
+        await whiteWallFile.writeAsBytes(img.encodePng(_buildWhiteScreenImage()));
 
         final service = CoffeeClassifierService();
-        final result = await service.predict(keyboardFile);
 
-        expect(result.status, 'Rejected');
-        expect(result.stage, 'Leaf_Sanity_Check_HSV');
-        expect(result.decision, 'Not_A_Leaf');
-        expect(result.isNotALeaf, isTrue);
-        expect(result.isRejectedByLeafSanity, isTrue);
-        expect(result.gatekeeperScore, 0.0);
-        expect(result.greenRatio, isNotNull);
-        expect(result.greenRatio!, lessThan(0.15));
+        final kbResult = await service.predict(keyboardFile);
+        expect(kbResult.status, 'Rejected');
+        expect(kbResult.stage, 'Leaf_Sanity_Check_HSV');
+        expect(kbResult.decision, 'Not_A_Leaf');
+        expect(kbResult.isNotALeaf, isTrue);
+        expect(kbResult.isRejectedByLeafSanity, isTrue);
+        expect(kbResult.gatekeeperScore, 0.0);
+        expect(kbResult.plantRatio, closeTo(0.0, 0.01));
+
+        final wallResult = await service.predict(whiteWallFile);
+        expect(wallResult.status, 'Rejected');
+        expect(wallResult.stage, 'Leaf_Sanity_Check_HSV');
+        expect(wallResult.decision, 'Not_A_Leaf');
+        expect(wallResult.neutralRatio, greaterThan(0.95));
       } finally {
         await tempDir.delete(recursive: true);
       }
@@ -244,7 +322,8 @@ void main() {
           stage: 'Confirmed_Diagnosis',
           decision: 'Fungal_Disease',
           gatekeeperScore: 0.91,
-          greenRatio: 0.62,
+          plantRatio: 0.88,
+          neutralRatio: 0.04,
           confidence: 0.94,
           probabilities: {
             'Fungal_Disease': 0.94,
@@ -315,7 +394,8 @@ void main() {
           stage: 'Leaf_Sanity_Check_HSV',
           decision: 'Not_A_Leaf',
           gatekeeperScore: 0.0,
-          greenRatio: 0.01,
+          plantRatio: 0.01,
+          neutralRatio: 0.96,
           confidence: 0.0,
           probabilities: {},
           inferenceMs: 12,

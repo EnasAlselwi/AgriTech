@@ -6,6 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
+class LeafSanityMetrics {
+  const LeafSanityMetrics({
+    required this.plantRatio,
+    required this.neutralRatio,
+    required this.passedLeafSanity,
+  });
+
+  final double plantRatio;
+  final double neutralRatio;
+  final bool passedLeafSanity;
+}
+
 class CoffeePredictionResult {
   const CoffeePredictionResult({
     required this.status,
@@ -15,7 +27,8 @@ class CoffeePredictionResult {
     required this.confidence,
     required this.probabilities,
     required this.inferenceMs,
-    this.greenRatio,
+    this.plantRatio,
+    this.neutralRatio,
     this.topCandidate,
     this.message,
     this.modelVersion = CoffeeClassifierService.modelVersion,
@@ -25,13 +38,17 @@ class CoffeePredictionResult {
   final String stage;
   final String decision;
   final double gatekeeperScore;
-  final double? greenRatio;
+  final double? plantRatio;
+  final double? neutralRatio;
   final double confidence;
   final Map<String, double> probabilities;
   final int inferenceMs;
   final String? topCandidate;
   final String? message;
   final String modelVersion;
+
+  /// Backwards-compatible alias for [plantRatio].
+  double? get greenRatio => plantRatio;
 
   bool get isAccepted => status == 'Accepted';
   bool get isNotALeaf => decision == 'Not_A_Leaf';
@@ -40,27 +57,48 @@ class CoffeePredictionResult {
   bool get isRejectedByGatekeeper => stage == 'Gatekeeper_OOD_Filter';
 }
 
-/// Output of the single background isolate pass: deterministic HSV leaf sanity
-/// check + (only if leaf sanity passes) the 5x TTA MobileNetV2 input tensors.
+/// Output of the single background isolate pass: deterministic HSV foliage-range
+/// sanity check + (only if leaf sanity passes) the 5x TTA MobileNetV2 tensors.
 class _PreprocessResult {
   const _PreprocessResult({
-    required this.greenRatio,
-    required this.passedLeafSanity,
+    required this.sanity,
     required this.ttaTensors,
   });
 
-  final double greenRatio;
-  final bool passedLeafSanity;
+  final LeafSanityMetrics sanity;
   final List<Float32List> ttaTensors;
 }
 
-/// Computes deterministic foliage green ratio on an image resized to 224x224.
+/// Evaluates whether [plantRatio] and [neutralRatio] pass the foliage-range
+/// HSV pre-filter.
 ///
-/// Uses the OpenCV HSV Hue scale (`H_cv = H_deg / 2` in `[0, 180)`):
-/// - `H_cv` in `[25, 100]` (`50°..200°`: yellow-green through coffee leaf green to teal-green)
-/// - `S > 0.20` (20%)
-/// - `V > 0.20` (20%)
-double computeLeafGreenRatio(img.Image squareCrop) {
+/// Rejects as `Not_A_Leaf` ONLY when:
+/// - `plantRatio < 0.10` (almost no plant-range color), OR
+/// - `plantRatio < 0.20 && neutralRatio > 0.60` (mostly neutral + little foliage).
+bool evaluateLeafSanityRule({
+  required double plantRatio,
+  required double neutralRatio,
+}) {
+  if (plantRatio < CoffeeClassifierService.minPlantRatio) {
+    return false;
+  }
+  if (plantRatio < CoffeeClassifierService.neutralComboMaxPlantRatio &&
+      neutralRatio > CoffeeClassifierService.neutralComboMinNeutralRatio) {
+    return false;
+  }
+  return true;
+}
+
+/// Computes deterministic foliage-range HSV ratios on an image resized to 224x224.
+///
+/// Uses OpenCV-scale HSV (`H_cv = H_deg / 2` in `[0, 180)`, `S, V` in `[0, 1]`):
+/// - Plant-like pixel: `H_cv` in `[0, 100]` (red-brown-orange-yellow-green),
+///   `S > 0.15`, `V > 0.10`.
+/// - Neutral pixel: `S < 0.15` (white / gray / black).
+///
+/// Yellowing rust and brown Phoma leaves fall inside `H_cv in [0, 100]` and pass;
+/// gray/white/black/blue/violet/magenta non-plant images are rejected early.
+LeafSanityMetrics computeLeafSanityMetrics(img.Image squareCrop) {
   final resized = (squareCrop.width == 224 && squareCrop.height == 224)
       ? squareCrop
       : img.copyResize(
@@ -71,7 +109,8 @@ double computeLeafGreenRatio(img.Image squareCrop) {
         );
 
   const int totalPixels = 224 * 224;
-  int greenPixels = 0;
+  int plantPixels = 0;
+  int neutralPixels = 0;
 
   for (int y = 0; y < 224; y++) {
     for (int x = 0; x < 224; x++) {
@@ -84,14 +123,18 @@ double computeLeafGreenRatio(img.Image squareCrop) {
       final double minVal = math.min(r, math.min(g, b));
       final double delta = maxVal - minVal;
 
-      // Value (V > 20%)
-      if (maxVal <= CoffeeClassifierService.leafSanityMinValue) {
+      final double v = maxVal;
+      final double s = maxVal == 0.0 ? 0.0 : delta / maxVal;
+
+      // Neutral pixels (white / gray / black): S < 0.15
+      if (s < CoffeeClassifierService.leafSanityMinSaturation) {
+        neutralPixels++;
         continue;
       }
 
-      // Saturation (S > 20%)
-      final double saturation = delta / maxVal;
-      if (saturation <= CoffeeClassifierService.leafSanityMinSaturation) {
+      // Plant-like pixels require S > 0.15 and V > 0.10
+      if (s <= CoffeeClassifierService.leafSanityMinSaturation ||
+          v <= CoffeeClassifierService.leafSanityMinValue) {
         continue;
       }
 
@@ -110,19 +153,30 @@ double computeLeafGreenRatio(img.Image squareCrop) {
         hueDeg += 360.0;
       }
 
-      // OpenCV HSV hue scale [0, 180): H in [25, 100] == 50°..200°
+      // OpenCV HSV hue scale [0, 180): H_cv in [0, 100] == 0°..200°
       final double hueCv = hueDeg * 0.5;
       if (hueCv >= CoffeeClassifierService.leafSanityMinHueCv &&
           hueCv <= CoffeeClassifierService.leafSanityMaxHueCv) {
-        greenPixels++;
+        plantPixels++;
       }
     }
   }
 
-  return greenPixels / totalPixels;
+  final double plantRatio = plantPixels / totalPixels;
+  final double neutralRatio = neutralPixels / totalPixels;
+  final bool passed = evaluateLeafSanityRule(
+    plantRatio: plantRatio,
+    neutralRatio: neutralRatio,
+  );
+
+  return LeafSanityMetrics(
+    plantRatio: plantRatio,
+    neutralRatio: neutralRatio,
+    passedLeafSanity: passed,
+  );
 }
 
-/// Top-level function for background isolate Stage 0 (HSV Leaf Sanity Check)
+/// Top-level function for background isolate Stage 0 (HSV foliage-range check)
 /// followed by 5x TTA tensor encoding only when leaf sanity passes.
 _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
   final bytes = File(imagePath).readAsBytesSync();
@@ -143,18 +197,17 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
     height: minDim,
   );
 
-  // Stage 0: Deterministic HSV Leaf Sanity Check (before Gatekeeper & 5x TTA)
+  // Stage 0: Deterministic HSV Foliage-Range Sanity Check (before Gatekeeper & 5x TTA)
   final resizedBase = img.copyResize(
     cropped,
     width: 224,
     height: 224,
     interpolation: img.Interpolation.linear,
   );
-  final double greenRatio = computeLeafGreenRatio(resizedBase);
-  if (greenRatio < CoffeeClassifierService.minGreenRatio) {
+  final sanity = computeLeafSanityMetrics(resizedBase);
+  if (!sanity.passedLeafSanity) {
     return _PreprocessResult(
-      greenRatio: greenRatio,
-      passedLeafSanity: false,
+      sanity: sanity,
       ttaTensors: const [],
     );
   }
@@ -207,8 +260,7 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
   }
 
   return _PreprocessResult(
-    greenRatio: greenRatio,
-    passedLeafSanity: true,
+    sanity: sanity,
     ttaTensors: [
       encode(resizedBase),
       resizeAndEncode(img.flipHorizontal(cropped.clone())),
@@ -220,7 +272,8 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
 }
 
 /// On-device three-stage coffee leaf disease classifier:
-/// - Stage 0: Deterministic HSV Leaf Sanity Check (`greenRatio >= 0.15`)
+/// - Stage 0: Deterministic HSV Foliage-Range Pre-Filter
+///   (`plantRatio >= 0.10` and not `(plantRatio < 0.20 && neutralRatio > 0.60)`)
 /// - Stage 1: Gatekeeper OOD Leaf Filter (`gatekeeperScore >= 0.48`)
 /// - Stage 2: 4-Class Disease Classifier v5 with 5x TTA (`confidence >= 0.85`)
 class CoffeeClassifierService {
@@ -230,22 +283,23 @@ class CoffeeClassifierService {
   IsolateInterpreter? _diseaseIsolate;
   List<String> _loadedLabels = classNames;
 
-  static const String modelVersion = 'coffee_model_adapted_v5+gk_v1_hsv_tta5';
+  static const String modelVersion = 'coffee_model_adapted_v5+gk_v1_hsv2_tta5';
   static const String gatekeeperAsset =
       'assets/models/gatekeeper_leaf_filter.tflite';
   static const String diseaseAsset =
       'assets/models/coffee_model_adapted_v5.tflite';
   static const String labelsAsset = 'assets/models/labels.txt';
 
-  // Stage 0: Deterministic HSV Leaf Sanity Check thresholds
-  static const double leafSanityMinHueCv = 25.0; // OpenCV H [0..180] == 50°
-  static const double leafSanityMaxHueCv = 100.0; // OpenCV H [0..180] == 200°
-  static const double leafSanityMinSaturation = 0.20; // S > 20%
-  static const double leafSanityMinValue = 0.20; // V > 20%
-  static const double minGreenRatio = 0.15; // Reject Not_A_Leaf if < 15%
+  // Stage 0: Deterministic HSV Foliage-Range Pre-Filter thresholds
+  static const double leafSanityMinHueCv = 0.0; // OpenCV H [0..180) == 0°
+  static const double leafSanityMaxHueCv = 100.0; // OpenCV H [0..180) == 200°
+  static const double leafSanityMinSaturation = 0.15; // S > 15% (S < 15% = neutral)
+  static const double leafSanityMinValue = 0.10; // V > 10%
+  static const double minPlantRatio = 0.10; // Reject if plantRatio < 10%
+  static const double neutralComboMaxPlantRatio = 0.20; // Reject if < 20%...
+  static const double neutralComboMinNeutralRatio = 0.60; // ...AND neutral > 60%
 
-  // Stage 1: Gatekeeper OOD threshold temporarily raised from 0.25 -> 0.48
-  // (within 0.45-0.50) to block keyboard/electronics OOD false positives.
+  // Stage 1: Gatekeeper OOD threshold held at 0.48 (logged for retraining calibration)
   static const double gatekeeperThreshold = 0.48;
 
   // Stage 2: Safety-First disease classification threshold (5x TTA average)
@@ -259,6 +313,36 @@ class CoffeeClassifierService {
   ];
 
   List<String> get labels => List<String>.unmodifiable(_loadedLabels);
+
+  static String _extractFilename(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    final idx = normalized.lastIndexOf('/');
+    return idx >= 0 ? normalized.substring(idx + 1) : normalized;
+  }
+
+  static void _logInferenceDebug({
+    required String filename,
+    required LeafSanityMetrics sanity,
+    required double? gatekeeperScore,
+    required Map<String, double> ttaProbs,
+    required String decision,
+    required String stage,
+  }) {
+    final gkStr = gatekeeperScore == null
+        ? 'N/A'
+        : gatekeeperScore.toStringAsFixed(4);
+    final probsStr = ttaProbs.isEmpty
+        ? '{}'
+        : '{${ttaProbs.entries.map((e) => '${e.key}: ${e.value.toStringAsFixed(4)}').join(', ')}}';
+    debugPrint(
+      '[CoffeeClassifier] filename=$filename | '
+      'plantRatio=${sanity.plantRatio.toStringAsFixed(4)} | '
+      'neutralRatio=${sanity.neutralRatio.toStringAsFixed(4)} | '
+      'gatekeeperScore=$gkStr | '
+      'ttaProbs=$probsStr | '
+      'decision=$decision ($stage)',
+    );
+  }
 
   Future<void> loadModels() async {
     if (_loadedLabels == classNames) {
@@ -289,34 +373,44 @@ class CoffeeClassifierService {
     }
   }
 
-  /// Evaluates only Stage 0 (HSV Leaf Sanity Check) on an image file without
-  /// loading TFLite interpreters. Useful for fast OOD pre-validation & testing.
-  Future<({double greenRatio, bool isLikelyLeaf})> evaluateLeafSanity(
-    File imageFile,
-  ) async {
+  /// Evaluates only Stage 0 (HSV foliage-range sanity check) on an image file
+  /// without loading TFLite interpreters.
+  Future<LeafSanityMetrics> evaluateLeafSanity(File imageFile) async {
     final prep = await compute(_preprocessAndCheckLeafIsolate, imageFile.path);
-    return (greenRatio: prep.greenRatio, isLikelyLeaf: prep.passedLeafSanity);
+    return prep.sanity;
   }
 
   Future<CoffeePredictionResult> predict(File imageFile) async {
     final sw = Stopwatch()..start();
+    final filename = _extractFilename(imageFile.path);
 
-    // Stage 0: Deterministic HSV Leaf Sanity Check BEFORE Gatekeeper
+    // Stage 0: Deterministic HSV Foliage-Range Pre-Filter BEFORE Gatekeeper
     final prep = await compute(_preprocessAndCheckLeafIsolate, imageFile.path);
-    if (!prep.passedLeafSanity) {
+    final sanity = prep.sanity;
+    if (!sanity.passedLeafSanity) {
       sw.stop();
+      _logInferenceDebug(
+        filename: filename,
+        sanity: sanity,
+        gatekeeperScore: null,
+        ttaProbs: const {},
+        decision: 'Not_A_Leaf',
+        stage: 'Leaf_Sanity_Check_HSV',
+      );
       return CoffeePredictionResult(
         status: 'Rejected',
         stage: 'Leaf_Sanity_Check_HSV',
         decision: 'Not_A_Leaf',
         gatekeeperScore: 0.0,
-        greenRatio: prep.greenRatio,
+        plantRatio: sanity.plantRatio,
+        neutralRatio: sanity.neutralRatio,
         confidence: 0.0,
         probabilities: const {},
         inferenceMs: sw.elapsedMilliseconds,
         message:
-            'الصورة لا تحتوي على ورقة نبات خضراء صالحة للفحص '
-            '(نسبة اللون الأخضر ${(prep.greenRatio * 100).toStringAsFixed(1)}% أقل من الحد الأدنى 15%). '
+            'الصورة لا تحتوي على ألوان نباتية كافية لورقة بن '
+            '(نسبة الألوان النباتية ${(sanity.plantRatio * 100).toStringAsFixed(1)}%، '
+            'نسبة المحايد ${(sanity.neutralRatio * 100).toStringAsFixed(1)}%). '
             'يرجى توجيه الكاميرا مباشرة نحو ورقة البن.',
       );
     }
@@ -344,12 +438,21 @@ class CoffeeClassifierService {
 
     if (gatekeeperScore < gatekeeperThreshold) {
       sw.stop();
+      _logInferenceDebug(
+        filename: filename,
+        sanity: sanity,
+        gatekeeperScore: gatekeeperScore,
+        ttaProbs: const {},
+        decision: 'Not_A_Leaf',
+        stage: 'Gatekeeper_OOD_Filter',
+      );
       return CoffeePredictionResult(
         status: 'Rejected',
         stage: 'Gatekeeper_OOD_Filter',
         decision: 'Not_A_Leaf',
         gatekeeperScore: gatekeeperScore,
-        greenRatio: prep.greenRatio,
+        plantRatio: sanity.plantRatio,
+        neutralRatio: sanity.neutralRatio,
         confidence: 0.0,
         probabilities: const {},
         inferenceMs: sw.elapsedMilliseconds,
@@ -395,12 +498,21 @@ class CoffeeClassifierService {
     sw.stop();
 
     if (maxConfidence < diseaseThreshold) {
+      _logInferenceDebug(
+        filename: filename,
+        sanity: sanity,
+        gatekeeperScore: gatekeeperScore,
+        ttaProbs: probMap,
+        decision: 'Uncertain',
+        stage: 'Smart_Rejection_Threshold',
+      );
       return CoffeePredictionResult(
         status: 'Rejected',
         stage: 'Smart_Rejection_Threshold',
         decision: 'Uncertain',
         gatekeeperScore: gatekeeperScore,
-        greenRatio: prep.greenRatio,
+        plantRatio: sanity.plantRatio,
+        neutralRatio: sanity.neutralRatio,
         topCandidate: activeLabels[bestIndex],
         confidence: maxConfidence,
         probabilities: probMap,
@@ -410,12 +522,22 @@ class CoffeeClassifierService {
       );
     }
 
+    final finalDecision = activeLabels[bestIndex];
+    _logInferenceDebug(
+      filename: filename,
+      sanity: sanity,
+      gatekeeperScore: gatekeeperScore,
+      ttaProbs: probMap,
+      decision: finalDecision,
+      stage: 'Confirmed_Diagnosis',
+    );
     return CoffeePredictionResult(
       status: 'Accepted',
       stage: 'Confirmed_Diagnosis',
-      decision: activeLabels[bestIndex],
+      decision: finalDecision,
       gatekeeperScore: gatekeeperScore,
-      greenRatio: prep.greenRatio,
+      plantRatio: sanity.plantRatio,
+      neutralRatio: sanity.neutralRatio,
       confidence: maxConfidence,
       probabilities: probMap,
       inferenceMs: sw.elapsedMilliseconds,
