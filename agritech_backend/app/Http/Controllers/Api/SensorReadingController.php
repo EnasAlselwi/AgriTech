@@ -46,6 +46,33 @@ class SensorReadingController extends Controller
         ], $result['deduplicated'] ? 200 : 201);
     }
 
+    public function deviceConfig(Request $request): JsonResponse
+    {
+        $plainKey = (string) $request->header('X-Device-Key', '');
+
+        if ($plainKey === '') {
+            throw new AuthorizationException('Missing X-Device-Key header.');
+        }
+
+        $auth = $this->esp32Auth->authenticateDevice($plainKey);
+        $device = $auth['device'];
+
+        $sensors = $device->sensors()
+            ->where('status', 'active')
+            ->orderBy('sensor_id')
+            ->get(['sensor_id', 'field_id', 'serial_number', 'sensor_type', 'unit_of_measure', 'status']);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'device_id' => $device->device_id,
+                'device_code' => $device->device_code,
+                'device_name' => $device->device_name,
+                'sensors' => $sensors,
+            ],
+        ]);
+    }
+
     public function heartbeat(Request $request): JsonResponse
     {
         $plainKey = (string) $request->header('X-Device-Key', '');

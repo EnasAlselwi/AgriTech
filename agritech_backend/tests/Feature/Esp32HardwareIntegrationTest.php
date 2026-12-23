@@ -226,7 +226,34 @@ class Esp32HardwareIntegrationTest extends TestCase
         $this->assertStringContainsString('YL69-001', $csvBody);
         $this->assertStringContainsString('2350', $csvBody);
 
-        // 10. Uncalibrated raw ADC never triggers recommendations
+        // 10. Auto-generated device_code & sensor serial_number + GET /api/v1/device/config
+        $autoDev = $this->withToken($token)
+            ->postJson('/api/v1/devices', ['device_name' => 'Auto Board'])
+            ->assertCreated();
+        $autoDevId = (int) $autoDev->json('data.device_id');
+        $this->assertStringStartsWith('ESP32-', (string) $autoDev->json('data.device_code'));
+
+        $autoKey = (string) $this->withToken($token)
+            ->postJson("/api/v1/devices/{$autoDevId}/provision-key")
+            ->assertCreated()
+            ->json('data.plain_key');
+
+        $autoSensor = $this->withToken($token)
+            ->postJson("/api/v1/fields/{$field->field_id}/sensors", [
+                'device_id' => $autoDevId,
+                'sensor_type' => 'DHT22',
+                'unit_of_measure' => '°C / %',
+            ])
+            ->assertCreated();
+        $autoSerial = (string) $autoSensor->json('data.serial_number');
+        $this->assertNotEmpty($autoSerial);
+
+        $this->withHeader('X-Device-Key', $autoKey)
+            ->getJson('/api/v1/device/config')
+            ->assertOk()
+            ->assertJsonPath('data.sensors.0.serial_number', $autoSerial);
+
+        // 11. Uncalibrated raw ADC never triggers recommendations
         $this->assertSame(0, AgriculturalRule::query()->count());
         $this->assertDatabaseHas('esp32_devices', [
             'device_id' => $deviceId,

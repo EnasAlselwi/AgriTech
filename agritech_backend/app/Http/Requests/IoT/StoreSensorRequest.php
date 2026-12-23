@@ -15,8 +15,13 @@ class StoreSensorRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('serial_number'))) {
-            $normalized = strtoupper((string) preg_replace('/[\s_]+/', '-', trim($this->input('serial_number'))));
-            $this->merge(['serial_number' => $normalized]);
+            $trimmed = trim($this->input('serial_number'));
+            if ($trimmed === '') {
+                $this->merge(['serial_number' => null]);
+            } else {
+                $normalized = strtoupper((string) preg_replace('/[\s_]+/', '-', $trimmed));
+                $this->merge(['serial_number' => $normalized]);
+            }
         }
     }
 
@@ -25,7 +30,8 @@ class StoreSensorRequest extends FormRequest
         return [
             'device_id' => ['required', 'integer', 'exists:esp32_devices,device_id'],
             'serial_number' => [
-                'required',
+                'nullable',
+                'sometimes',
                 'string',
                 'max:100',
                 'regex:/^[A-Z0-9]+(-[A-Z0-9]+)*$/',

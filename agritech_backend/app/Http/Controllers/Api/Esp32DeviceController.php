@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class Esp32DeviceController extends Controller
@@ -54,11 +55,20 @@ class Esp32DeviceController extends Controller
         Gate::authorize('create', Esp32Device::class);
 
         $validated = $request->validate([
-            'device_code' => ['required', 'string', 'max:100', 'unique:esp32_devices,device_code'],
+            'device_code' => ['nullable', 'sometimes', 'string', 'max:100', 'unique:esp32_devices,device_code'],
             'device_name' => ['nullable', 'string', 'max:150'],
             'status' => ['sometimes', 'string', Rule::in(['active', 'inactive', 'maintenance', 'retired'])],
             'firmware_version' => ['nullable', 'string', 'max:64'],
         ]);
+
+        if (empty(trim((string) ($validated['device_code'] ?? '')))) {
+            do {
+                $code = 'ESP32-'.strtoupper(Str::random(6));
+            } while (Esp32Device::query()->where('device_code', $code)->exists());
+            $validated['device_code'] = $code;
+        } else {
+            $validated['device_code'] = strtoupper(trim((string) $validated['device_code']));
+        }
 
         $user = $request->user();
         $farmerId = $user->isFarmer() ? $user->farmer()->firstOrFail()->farmer_id : null;

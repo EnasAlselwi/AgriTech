@@ -16,6 +16,7 @@ import '../features/admin/presentation/pages/admin_rules_page.dart';
 import '../features/admin/presentation/pages/admin_system_settings_page.dart';
 import '../features/admin/presentation/pages/admin_treatments_page.dart';
 import '../features/auth/presentation/pages/buyer_home_page.dart';
+import '../features/auth/presentation/pages/email_verification_waiting_page.dart';
 import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
@@ -47,6 +48,7 @@ abstract final class AppPages {
     AppRoutes.login: (context) => const LoginPage(),
     AppRoutes.register: (context) => const RegisterPage(),
     AppRoutes.forgotPassword: (context) => const ForgotPasswordPage(),
+    AppRoutes.verifyEmail: (context) => const EmailVerificationWaitingPage(),
     AppRoutes.buyerHome: (context) =>
         const RoleGuard(requiredRole: UserRole.buyer, child: BuyerHomePage()),
 

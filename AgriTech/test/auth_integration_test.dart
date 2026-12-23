@@ -95,6 +95,7 @@ Map<String, dynamic> _buyerUserJson({String? phone}) => {
   'phone': phone,
   'role': 'buyer',
   'account_status': 'active',
+  'email_verified_at': '2026-12-05T20:31:00.000000Z',
   'registration_date': '2026-12-05T20:30:00.000000Z',
   'farmer': null,
   'buyer': {

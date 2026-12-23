@@ -7,6 +7,7 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
+  static const String verifyEmail = '/verify-email';
   static const String buyerHome = '/buyer/home';
 
   // Farmer Application Screens (With Farmer 5-Tab Bottom Navigation Bar)

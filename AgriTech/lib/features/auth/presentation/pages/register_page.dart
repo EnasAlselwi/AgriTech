@@ -112,6 +112,16 @@ class _RegisterPageState extends State<RegisterPage> {
         role: _selectedRole,
       );
       if (!mounted) return;
+      if (!user.isEmailVerified) {
+        _showInfoSnackBar(
+          'تم إنشاء حسابك! يرجى تأكيد بريدك الإلكتروني للمتابعة.',
+        );
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.verifyEmail,
+          (route) => false,
+        );
+        return;
+      }
       _showInfoSnackBar('تم إنشاء حسابك بنجاح! مرحباً بك في AgriTech');
       Navigator.of(context).pushNamedAndRemoveUntil(
         AppRoutes.homeRouteForRole(user.role),

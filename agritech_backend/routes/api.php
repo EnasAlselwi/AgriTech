@@ -41,6 +41,9 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/google', [AuthController::class, 'google']);
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+    Route::get('/auth/email/verify-link/{user}/{hash}', [AuthController::class, 'verifyEmailLink'])
+        ->middleware('signed')
+        ->name('auth.email.verify-link');
 
     // Public Catalog, Rules, Diseases & Exchange Rate Display
     Route::get('/sensor-types', [SensorController::class, 'sensorTypes']);
@@ -53,6 +56,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/products/{product}/reviews', [ProductReviewController::class, 'index']);
 
     // ESP32 Board-Authenticated IoT Ingestion (X-Device-Key)
+    Route::get('/device/config', [SensorReadingController::class, 'deviceConfig']);
     Route::post('/device/heartbeat', [SensorReadingController::class, 'heartbeat']);
     Route::post('/device/readings', [SensorReadingController::class, 'ingest']);
     Route::post('/sensor-readings/batch', [SensorReadingController::class, 'batch']);

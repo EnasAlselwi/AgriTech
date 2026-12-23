@@ -263,18 +263,24 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
     );
   }
 
-  Future<void> _handleStartDiagnosis(BuildContext context, AppState appState) async {
+  Future<void> _handleStartDiagnosis(
+    BuildContext context,
+    AppState appState,
+  ) async {
     if (appState.farms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى إضافة مزرعة أولاً قبل بدء الفحص.')),
       );
       return;
     }
-    if ((appState.preprocessedModelImagePath ?? appState.capturedOriginalImagePath) ==
+    if ((appState.preprocessedModelImagePath ??
+            appState.capturedOriginalImagePath) ==
         null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('يرجى التقاط صورة لورقة البن أو اختيارها من المعرض أولاً.'),
+          content: Text(
+            'يرجى التقاط صورة لورقة البن أو اختيارها من المعرض أولاً.',
+          ),
         ),
       );
       return;
@@ -355,9 +361,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
           textDirection: TextDirection.rtl,
           child: AlertDialog(
             title: const Text('تعذر إتمام الفحص'),
-            content: Text(
-              'حدث خطأ أثناء تحليل الصورة على الجهاز: $e',
-            ),
+            content: Text('حدث خطأ أثناء تحليل الصورة على الجهاز: $e'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogCtx).pop(),
@@ -496,6 +500,10 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
     final borderColor = isDark
         ? AppColors.onSurfaceVariant
         : AppColors.borderOutline;
+
+    final hasSelectedPhoto =
+        (appState.capturedOriginalImagePath ?? '').trim().isNotEmpty ||
+        (appState.preprocessedModelImagePath ?? '').trim().isNotEmpty;
 
     final activePreviewPath = _showOriginalAspectRatio
         ? (appState.capturedOriginalImagePath ??
@@ -724,389 +732,368 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                     const SizedBox(height: 12),
                   ],
 
-                  // --- Leaf Capture Card ---
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.badgeSoftGreen,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(
-                                    Icons.energy_savings_leaf_outlined,
-                                    size: 18,
-                                    color: AppColors.primaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'صورة ورقة البن',
-                                  style: AppTextStyles.headlineSm.copyWith(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.inverseSurface
-                                    : AppColors.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                'أبعاد 1:1 مربعة',
-                                style: AppTextStyles.labelSm.copyWith(
-                                  color: subColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Viewfinder Box
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: isDark
-                                ? AppColors.inverseSurface
-                                : AppColors.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: borderColor),
-                          ),
-                          child: Column(
+                  // --- Leaf Capture Card (shown only before a photo is selected) ---
+                  if (!hasSelectedPhoto)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.badgeSoftGreen,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.energy_savings_leaf_outlined,
+                                      size: 18,
+                                      color: AppColors.primaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'صورة ورقة البن',
+                                    style: AppTextStyles.headlineSm.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
+                                  horizontal: 10,
+                                  vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: cardBg,
+                                  color: isDark
+                                      ? AppColors.inverseSurface
+                                      : AppColors.surfaceContainerLow,
                                   borderRadius: BorderRadius.circular(99),
-                                  border: Border.all(color: borderColor),
                                 ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.aspect_ratio,
-                                      size: 16,
-                                      color: AppColors.primaryContainer,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        'مواصفات الفحص: 2400 × 2400 بكسل (1:1 مربعة)',
-                                        textAlign: TextAlign.center,
-                                        style: AppTextStyles.labelSm.copyWith(
-                                          color: subColor,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Square Target Frame (tappable to open live camera)
-                              InkWell(
-                                onTap: () =>
-                                    _openLiveCameraSheet(context, appState),
-                                borderRadius: BorderRadius.circular(18),
-                                child: Container(
-                                  width: 175,
-                                  height: 175,
-                                  decoration: BoxDecoration(
-                                    color: cardBg,
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: AppColors.primaryContainer,
-                                      width: 2,
-                                    ),
+                                child: Text(
+                                  'أبعاد 1:1 مربعة',
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: subColor,
                                   ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.photo_camera_outlined,
-                                        size: 40,
-                                        color: AppColors.primaryContainer,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'ضع الورقة داخل\nالإطار',
-                                        textAlign: TextAlign.center,
-                                        style: AppTextStyles.labelMd.copyWith(
-                                          color: subColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-
-                              // 2x2 Guidelines Grid
-                              Row(
-                                children: const [
-                                  Expanded(
-                                    child: _CaptureTipTile(
-                                      icon: Icons.crop_free,
-                                      text:
-                                          'تأكد من وضوح الورقة وظهور الأعراض.',
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: _CaptureTipTile(
-                                      icon: Icons.wb_sunny_outlined,
-                                      text:
-                                          'الإضاءة مناسبة وتجنب الظلال الحادة.',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: const [
-                                  Expanded(
-                                    child: _CaptureTipTile(
-                                      icon: Icons.vibration,
-                                      text:
-                                          'حافظ على ثبات الكاميرا أثناء التصوير.',
-                                    ),
-                                  ),
-                                  SizedBox(width: 8),
-                                  Expanded(
-                                    child: _CaptureTipTile(
-                                      icon: Icons.center_focus_strong_outlined,
-                                      text:
-                                          'التركيز التلقائي مفعّل على العينة.',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.badgeSoftGreen,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle_outline,
-                                      size: 16,
-                                      color: AppColors.primaryContainer,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Flexible(
-                                      child: Text(
-                                        appState.isDiagnosisImageConfirmed
-                                            ? 'تم تأكيد الصورة (${appState.diagnosisImageSource}) وربطها بـ ${selectedFarm.name}'
-                                            : 'الصورة جاهزة، يمكنك التقاطها الآن.',
-                                        textAlign: TextAlign.center,
-                                        style: AppTextStyles.labelSm.copyWith(
-                                          color: AppColors.primaryContainer,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
+                          const SizedBox(height: 12),
 
-                        const SizedBox(height: 14),
-
-                        // Capture / Pick Buttons
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                key: const Key('diagnosis_capture_button'),
-                                onPressed: () =>
-                                    _openLiveCameraSheet(context, appState),
-                                icon: const Icon(
-                                  Icons.photo_camera_outlined,
-                                  size: 18,
-                                ),
-                                label: const Text('التقاط صورة'),
-                              ),
+                          // Viewfinder Box
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.inverseSurface
+                                  : AppColors.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: borderColor),
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                key: const Key('diagnosis_pick_button'),
-                                onPressed: () =>
-                                    _pickFromGallery(context, appState),
-                                icon: const Icon(
-                                  Icons.image_outlined,
-                                  size: 18,
-                                ),
-                                label: const Text('اختيار صورة'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // --- Captured Sample Preview Card ---
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardBg,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
+                            child: Column(
                               children: [
                                 Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primaryContainer,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'معاينة العينة الملتقطة',
-                                  style: AppTextStyles.labelLg.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            OutlinedButton.icon(
-                              key: const Key('retake_or_replace_image_button'),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 36),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                              ),
-                              onPressed: () {
-                                if (appState.diagnosisImageSource ==
-                                    'معرض الصور') {
-                                  _pickFromGallery(context, appState);
-                                } else {
-                                  _openLiveCameraSheet(context, appState);
-                                }
-                              },
-                              icon: const Icon(Icons.cached, size: 16),
-                              label: Text(
-                                appState.diagnosisImageSource == 'معرض الصور'
-                                    ? 'استبدال الصورة'
-                                    : 'إعادة التقاط الصورة',
-                                style: AppTextStyles.labelSm.copyWith(
-                                  color: AppColors.primaryContainer,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Stack(
-                            children: [
-                              AspectRatio(
-                                aspectRatio: 1,
-                                child: _buildDiagnosisImageWidget(
-                                  activePreviewPath,
-                                  fit: _showOriginalAspectRatio
-                                      ? BoxFit.contain
-                                      : BoxFit.cover,
-                                ),
-                              ),
-                              Positioned(
-                                top: 10,
-                                right: 10,
-                                child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
+                                    horizontal: 12,
+                                    vertical: 8,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.92),
+                                    color: cardBg,
                                     borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(color: borderColor),
                                   ),
                                   child: Row(
-                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       const Icon(
-                                        Icons.auto_awesome,
-                                        size: 14,
+                                        Icons.aspect_ratio,
+                                        size: 16,
                                         color: AppColors.primaryContainer,
                                       ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        appState.isDiagnosisImageConfirmed
-                                            ? 'مؤكدة (${selectedFarm.name})'
-                                            : 'تم التحقق من الوضوح',
-                                        style: AppTextStyles.labelSm.copyWith(
-                                          color: AppColors.onSurface,
-                                          fontWeight: FontWeight.w700,
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'مواصفات الفحص: 2400 × 2400 بكسل (1:1 مربعة)',
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: subColor,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
+                                const SizedBox(height: 16),
+
+                                // Square Target Frame (tappable to open live camera)
+                                InkWell(
+                                  onTap: () =>
+                                      _openLiveCameraSheet(context, appState),
+                                  borderRadius: BorderRadius.circular(18),
+                                  child: Container(
+                                    width: 175,
+                                    height: 175,
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: AppColors.primaryContainer,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.photo_camera_outlined,
+                                          size: 40,
+                                          color: AppColors.primaryContainer,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'ضع الورقة داخل\nالإطار',
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.labelMd.copyWith(
+                                            color: subColor,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+
+                                // 2x2 Guidelines Grid
+                                Row(
+                                  children: const [
+                                    Expanded(
+                                      child: _CaptureTipTile(
+                                        icon: Icons.crop_free,
+                                        text:
+                                            'تأكد من وضوح الورقة وظهور الأعراض.',
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: _CaptureTipTile(
+                                        icon: Icons.wb_sunny_outlined,
+                                        text:
+                                            'الإضاءة مناسبة وتجنب الظلال الحادة.',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: const [
+                                    Expanded(
+                                      child: _CaptureTipTile(
+                                        icon: Icons.vibration,
+                                        text:
+                                            'حافظ على ثبات الكاميرا أثناء التصوير.',
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: _CaptureTipTile(
+                                        icon:
+                                            Icons.center_focus_strong_outlined,
+                                        text:
+                                            'التركيز التلقائي مفعّل على العينة.',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.badgeSoftGreen,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.check_circle_outline,
+                                        size: 16,
+                                        color: AppColors.primaryContainer,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          appState.isDiagnosisImageConfirmed
+                                              ? 'تم تأكيد الصورة (${appState.diagnosisImageSource}) وربطها بـ ${selectedFarm.name}'
+                                              : 'الصورة جاهزة، يمكنك التقاطها الآن.',
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.primaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Capture / Pick Buttons
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  key: const Key('diagnosis_capture_button'),
+                                  onPressed: () =>
+                                      _openLiveCameraSheet(context, appState),
+                                  icon: const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('التقاط صورة'),
+                                ),
                               ),
-                              Positioned(
-                                top: 10,
-                                left: 10,
-                                child: InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _showOriginalAspectRatio =
-                                          !_showOriginalAspectRatio;
-                                    });
-                                  },
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  key: const Key('diagnosis_pick_button'),
+                                  onPressed: () =>
+                                      _pickFromGallery(context, appState),
+                                  icon: const Icon(
+                                    Icons.image_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('اختيار صورة'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  // --- Captured Sample Preview Card (replaces capture card when photo is selected) ---
+                  if (hasSelectedPhoto)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primaryContainer,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'معاينة',
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  OutlinedButton.icon(
+                                    key: const Key(
+                                      'retake_or_replace_image_button',
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 36),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      if (appState.diagnosisImageSource ==
+                                          'معرض الصور') {
+                                        _pickFromGallery(context, appState);
+                                      } else {
+                                        _openLiveCameraSheet(context, appState);
+                                      }
+                                    },
+                                    icon: const Icon(Icons.cached, size: 16),
+                                    label: Text(
+                                      appState.diagnosisImageSource ==
+                                              'معرض الصور'
+                                          ? 'استبدال الصورة'
+                                          : 'إعادة التقاط الصورة',
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: AppColors.primaryContainer,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  IconButton(
+                                    tooltip: 'إزالة الصورة',
+                                    onPressed: appState.clearDiagnosisImage,
+                                    icon: Icon(
+                                      Icons.close,
+                                      size: 18,
+                                      color: subColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Stack(
+                              children: [
+                                AspectRatio(
+                                  aspectRatio: 1,
+                                  child: _buildDiagnosisImageWidget(
+                                    activePreviewPath,
+                                    fit: _showOriginalAspectRatio
+                                        ? BoxFit.contain
+                                        : BoxFit.cover,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 10,
+                                  right: 10,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 10,
@@ -1118,106 +1105,149 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                       ),
                                       borderRadius: BorderRadius.circular(99),
                                     ),
-                                    child: Text(
-                                      _showOriginalAspectRatio
-                                          ? 'الأصلية الكاملة'
-                                          : '1:1 مربع (نموذج)',
-                                      style: AppTextStyles.labelSm.copyWith(
-                                        color: AppColors.primaryContainer,
-                                        fontWeight: FontWeight.w700,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.auto_awesome,
+                                          size: 14,
+                                          color: AppColors.primaryContainer,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          appState.isDiagnosisImageConfirmed
+                                              ? 'مؤكدة (${selectedFarm.name})'
+                                              : 'تم التحقق من الوضوح',
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.onSurface,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 10,
+                                  left: 10,
+                                  child: InkWell(
+                                    onTap: () {
+                                      setState(() {
+                                        _showOriginalAspectRatio =
+                                            !_showOriginalAspectRatio;
+                                      });
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.92,
+                                        ),
+                                        borderRadius: BorderRadius.circular(99),
+                                      ),
+                                      child: Text(
+                                        _showOriginalAspectRatio
+                                            ? 'الأصلية الكاملة'
+                                            : '1:1 مربع (نموذج)',
+                                        style: AppTextStyles.labelSm.copyWith(
+                                          color: AppColors.primaryContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'أبعاد العينة: 2400 × 2400 بكسل (1:1 مربعة)',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: subColor,
+                                ),
+                              ),
+                              Text(
+                                'تركيز البؤرة: 98%',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: AppColors.primaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'أبعاد العينة: 2400 × 2400 بكسل (1:1 مربعة)',
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: subColor,
-                              ),
-                            ),
-                            Text(
-                              'تركيز البؤرة: 98%',
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: AppColors.primaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 22),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'الأمراض والآفات التي يدعم النموذج تشخيصها:',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
+                          const Divider(height: 22),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'الأمراض والآفات التي يدعم النموذج تشخيصها:',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Text(
-                              '4 فئات مدعومة',
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: AppColors.primaryContainer,
-                                fontWeight: FontWeight.w700,
+                              Text(
+                                '4 فئات مدعومة',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: AppColors.primaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children:
-                              const [
-                                'أمراض فطرية (الصدأ والتبقع)',
-                                'حفار أوراق البن',
-                                'تبقع الفوما',
-                                'أوراق سليمة',
-                              ].map((item) {
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.inverseSurface
-                                        : AppColors.surfaceContainerLow,
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(
-                                    item,
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      color: textColor,
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children:
+                                const [
+                                  'أمراض فطرية (الصدأ والتبقع)',
+                                  'حفار أوراق البن',
+                                  'تبقع الفوما',
+                                  'أوراق سليمة',
+                                ].map((item) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
-                                  ),
-                                );
-                              }).toList(),
-                        ),
-                        const SizedBox(height: 16),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.inverseSurface
+                                          : AppColors.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      item,
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: textColor,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                          ),
+                          const SizedBox(height: 16),
 
-                        // Start Diagnosis CTA Button
-                        ElevatedButton.icon(
-                          key: const Key('start_diagnosis_button'),
-                          onPressed: () =>
-                              _handleStartDiagnosis(context, appState),
-                          icon: const Icon(Icons.troubleshoot, size: 20),
-                          label: const Text('بدء التشخيص'),
-                        ),
-                      ],
+                          // Start Diagnosis CTA Button
+                          ElevatedButton.icon(
+                            key: const Key('start_diagnosis_button'),
+                            onPressed: () =>
+                                _handleStartDiagnosis(context, appState),
+                            icon: const Icon(Icons.troubleshoot, size: 20),
+                            label: const Text('بدء التشخيص'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
 
                   const SizedBox(height: 14),
 

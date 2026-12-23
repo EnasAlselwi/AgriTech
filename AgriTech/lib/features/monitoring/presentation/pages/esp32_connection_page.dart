@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/config/api_config.dart';
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -38,7 +39,6 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage> {
   bool _obscureWifiPassword = true;
   final TextEditingController _wifiSsidCtrl = TextEditingController();
   final TextEditingController _wifiPassCtrl = TextEditingController();
-  final TextEditingController _apiBaseCtrl = TextEditingController();
 
   // --- Wi-Fi state ---
   NetworkConnectivityState? _netState;
@@ -62,7 +62,6 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage> {
   void dispose() {
     _wifiSsidCtrl.dispose();
     _wifiPassCtrl.dispose();
-    _apiBaseCtrl.dispose();
     _localHostCtrl.dispose();
     _localPortCtrl.dispose();
     super.dispose();
@@ -265,7 +264,7 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage> {
     final result = await appState.esp32Connectivity.provisionWifiOverBle(
       ssid: ssid,
       password: pass,
-      apiBaseUrl: _apiBaseCtrl.text.trim(),
+      apiBaseUrl: ApiConfig.baseUrl,
       deviceKey: deviceKey,
     );
 
@@ -772,16 +771,6 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage> {
                           () => _obscureWifiPassword = !_obscureWifiPassword,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _apiBaseCtrl,
-                    decoration: InputDecoration(
-                      labelText: isAr
-                          ? 'رابط الخادم (اختياري)'
-                          : 'Backend API URL (Optional)',
-                      hintText: 'https://api.example.com/api/v1',
                     ),
                   ),
                   const SizedBox(height: 8),

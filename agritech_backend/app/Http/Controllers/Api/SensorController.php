@@ -12,6 +12,7 @@ use App\Models\SensorType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class SensorController extends Controller
 {
@@ -82,6 +83,10 @@ class SensorController extends Controller
         $device = Esp32Device::query()->findOrFail((int) $data['device_id']);
         Gate::authorize('assignSensor', $device);
 
+        if (empty($data['serial_number'])) {
+            $data['serial_number'] = $this->generateUniqueSerial((string) $data['sensor_type'], $field->field_id);
+        }
+
         $sensor = $field->sensors()->create([
             ...$data,
             'connection_state' => 'not_connected',
@@ -91,6 +96,19 @@ class SensorController extends Controller
             'success' => true,
             'data' => $sensor->load(self::SENSOR_RELATIONS),
         ], 201);
+    }
+
+    private function generateUniqueSerial(string $sensorType, int $fieldId): string
+    {
+        $prefix = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $sensorType));
+        if ($prefix === '') {
+            $prefix = 'SNS';
+        }
+        do {
+            $candidate = sprintf('%s-F%d-%s', $prefix, $fieldId, strtoupper(Str::random(5)));
+        } while (Sensor::query()->where('serial_number', $candidate)->exists());
+
+        return $candidate;
     }
 
     public function show(Sensor $sensor): JsonResponse

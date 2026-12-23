@@ -163,4 +163,36 @@ class Phase1dAuthLifecycleTest extends TestCase
         $this->assertSoftDeleted('users', ['user_id' => $user->user_id]);
         $this->assertSame(0, $user->tokens()->count());
     }
+
+    public function test_register_sends_verification_email_with_signed_link_and_link_verifies_user(): void
+    {
+        Mail::fake();
+
+        $res = $this->postJson('/api/v1/auth/register', [
+            'username' => 'new_signup_farmer',
+            'first_name' => 'Salem',
+            'last_name' => 'Haraz',
+            'email' => 'salem.haraz@example.com',
+            'password' => 'StrongPass123!',
+            'role' => 'farmer',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.verification_email_sent', true);
+
+        $verificationUrl = null;
+        Mail::assertSent(EmailVerificationCodeMail::class, function (EmailVerificationCodeMail $mail) use (&$verificationUrl): bool {
+            $verificationUrl = $mail->verificationUrl;
+
+            return $mail->hasTo('salem.haraz@example.com')
+                && strlen($mail->code) === 6
+                && is_string($mail->verificationUrl)
+                && str_contains($mail->verificationUrl, 'verify-link');
+        });
+
+        $this->assertNotNull($verificationUrl);
+        $this->get($verificationUrl)->assertOk();
+
+        $user = User::query()->where('email', 'salem.haraz@example.com')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
+    }
 }

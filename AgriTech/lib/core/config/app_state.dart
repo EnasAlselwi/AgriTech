@@ -1104,7 +1104,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<Esp32DeviceModel> registerEsp32Device({
-    required String deviceCode,
+    String? deviceCode,
     String? deviceName,
     String? firmwareVersion,
   }) async {
@@ -1121,7 +1121,7 @@ class AppState extends ChangeNotifier {
   Future<IoTSensorModel> registerFieldSensor({
     required int fieldId,
     required int deviceId,
-    required String serialNumber,
+    String? serialNumber,
     required String sensorType,
     required String unitOfMeasure,
     String? description,

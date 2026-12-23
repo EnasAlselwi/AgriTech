@@ -22,10 +22,6 @@
 #define DHTTYPE DHT22
 #define SOIL_PIN 34
 
-// Sensor Serial Numbers (MUST match the serial numbers registered in the app)
-#define DHT22_SERIAL "DHT22-001"
-#define SOIL_SERIAL  "YL69-001"
-
 // BLE Name & UUIDs (match Esp32ConnectivityChannelHandler.kt)
 #define BLE_DEVICE_NAME          "AgriTech-ESP32-01"
 #define PROVISIONING_SERVICE_UUID "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
@@ -39,7 +35,6 @@ static const char* OFFLINE_QUEUE_PATH            = "/offline_queue.jsonl";
 static const char* OFFLINE_QUEUE_TMP_PATH        = "/offline_queue.tmp";
 static const int MAX_BUFFERED_READINGS           = 200;
 static const int BATCH_FLUSH_CHUNK_SIZE          = 25;
-
 // Optional SoftAP fallback so the app Wi-Fi tab can probe 192.168.4.1:80
 static const char* SOFTAP_SSID = "AgriTech-ESP32-Setup";
 WiFiServer localProbeServer(80);
@@ -52,6 +47,8 @@ String wifiSsid   = "";
 String wifiPass   = "";
 String apiBaseUrl = "http://192.168.43.148:8000/api/v1";
 String deviceKey  = "";
+String dhtSerial  = "";
+String soilSerial = "";
 
 bool configUpdated = false;
 bool bleConnected  = false;
@@ -134,12 +131,16 @@ void loadConfig() {
     wifiPass   = prefs.getString("pass", "");
     apiBaseUrl = prefs.getString("api_url", apiBaseUrl);
     deviceKey  = prefs.getString("dev_key", "");
+    dhtSerial  = prefs.getString("dht_sn", "");
+    soilSerial = prefs.getString("soil_sn", "");
     prefs.end();
 
     Serial.println("[NVS] Loaded config:");
-    Serial.printf("  SSID: %s\n", wifiSsid.isEmpty() ? "(not set)" : wifiSsid.c_str());
-    Serial.printf("  API : %s\n", apiBaseUrl.c_str());
-    Serial.printf("  Key : %s\n", deviceKey.isEmpty() ? "(not set)" : "(configured)");
+    Serial.printf("  SSID       : %s\n", wifiSsid.isEmpty() ? "(not set)" : wifiSsid.c_str());
+    Serial.printf("  API        : %s\n", apiBaseUrl.c_str());
+    Serial.printf("  Key        : %s\n", deviceKey.isEmpty() ? "(not set)" : "(configured)");
+    Serial.printf("  DHT22 SN   : %s\n", dhtSerial.isEmpty() ? "(pending server sync)" : dhtSerial.c_str());
+    Serial.printf("  YL-69 SN   : %s\n", soilSerial.isEmpty() ? "(pending server sync)" : soilSerial.c_str());
 }
 
 void saveConfig() {
@@ -148,6 +149,8 @@ void saveConfig() {
     prefs.putString("pass", wifiPass);
     prefs.putString("api_url", apiBaseUrl);
     prefs.putString("dev_key", deviceKey);
+    prefs.putString("dht_sn", dhtSerial);
+    prefs.putString("soil_sn", soilSerial);
     prefs.end();
     Serial.println("[NVS] Configuration saved.");
 }
@@ -183,7 +186,11 @@ class ProvisionCallbacks : public BLECharacteristicCallbacks {
         if (doc["device_key"].is<const char*>()) {
             String key = String(doc["device_key"].as<const char*>());
             key.trim();
-            if (!key.isEmpty()) deviceKey = key;
+            if (!key.isEmpty() && key != deviceKey) {
+                deviceKey = key;
+                dhtSerial = "";
+                soilSerial = "";
+            }
         }
 
         saveConfig();
@@ -250,6 +257,7 @@ void ensureWifiConnected() {
     if (WiFi.status() == WL_CONNECTED) {
         Serial.printf("[WiFi] Connected! IP: %s\n", WiFi.localIP().toString().c_str());
         sendHeartbeat();
+        syncDeviceConfig();
         flushBuffer();
     } else {
         Serial.println("[WiFi] Connection failed; will retry later.");
@@ -362,10 +370,63 @@ void flushBuffer() {
     }
 }
 
+void syncDeviceConfig() {
+    if (WiFi.status() != WL_CONNECTED || deviceKey.isEmpty()) return;
+
+    HTTPClient http;
+    http.begin(apiBaseUrl + "/device/config");
+    http.addHeader("Accept", "application/json");
+    http.addHeader("X-Device-Key", deviceKey);
+
+    int code = http.GET();
+    if (code != 200) {
+        Serial.printf("[CFG] GET /device/config -> %d\n", code);
+        http.end();
+        return;
+    }
+
+    String payload = http.getString();
+    http.end();
+
+    JsonDocument doc;
+    if (deserializeJson(doc, payload)) {
+        Serial.println("[CFG] Invalid JSON from /device/config");
+        return;
+    }
+
+    String nextDht = "";
+    String nextSoil = "";
+    JsonArray sensors = doc["data"]["sensors"].as<JsonArray>();
+    for (JsonObject s : sensors) {
+        String stype = String(s["sensor_type"] | "");
+        String sn = String(s["serial_number"] | "");
+        stype.toUpperCase();
+        if (stype == "DHT22" && nextDht.isEmpty()) {
+            nextDht = sn;
+        } else if ((stype == "YL-69" || stype == "YL69" || stype == "SOIL") && nextSoil.isEmpty()) {
+            nextSoil = sn;
+        }
+    }
+
+    if (nextDht != dhtSerial || nextSoil != soilSerial) {
+        dhtSerial = nextDht;
+        soilSerial = nextSoil;
+        saveConfig();
+        Serial.printf("[CFG] Synced sensors -> DHT22: '%s' | YL-69: '%s'\n",
+            dhtSerial.isEmpty() ? "(none)" : dhtSerial.c_str(),
+            soilSerial.isEmpty() ? "(none)" : soilSerial.c_str());
+    }
+}
+
 void sampleAndUpload() {
-    // 1. Read DHT22 (GPIO 21)
+    // 1. Read DHT22 (GPIO 21) — retry once if Wi-Fi/BLE interrupts caused NaN
     float humidity = dht.readHumidity();
     float temperature = dht.readTemperature();
+    if (isnan(humidity) || isnan(temperature)) {
+        delay(2100);
+        humidity = dht.readHumidity(true);
+        temperature = dht.readTemperature(false, true);
+    }
 
     // 2. Read analog soil moisture raw 12-bit ADC (GPIO 34: 0..4095)
     int soilValue = analogRead(SOIL_PIN);
@@ -373,11 +434,13 @@ void sampleAndUpload() {
     Serial.println("\n--- Sensor Readings ---");
     if (isnan(humidity) || isnan(temperature)) {
         Serial.println("DHT22: Reading failed!");
+    } else if (dhtSerial.isEmpty()) {
+        Serial.printf("Air Temperature: %.2f C | Air Humidity: %.2f %% [Waiting for DHT22 assignment in app]\n", temperature, humidity);
     } else {
         Serial.printf("Air Temperature: %.2f C | Air Humidity: %.2f %%\n", temperature, humidity);
         String evtId = makeClientEventId("dht");
         JsonDocument doc;
-        doc["serial_number"] = DHT22_SERIAL;
+        doc["serial_number"] = dhtSerial;
         doc["client_event_id"] = evtId;
         doc["temperature_c"] = temperature;
         doc["air_humidity_percent"] = humidity;
@@ -388,16 +451,20 @@ void sampleAndUpload() {
         }
     }
 
-    Serial.printf("Soil Moisture Raw ADC: %d (0-4095)\n", soilValue);
-    String soilEvtId = makeClientEventId("soil");
-    JsonDocument soilDoc;
-    soilDoc["serial_number"] = SOIL_SERIAL;
-    soilDoc["client_event_id"] = soilEvtId;
-    soilDoc["soil_moisture_raw_adc"] = soilValue;
-    String soilBody;
-    serializeJson(soilDoc, soilBody);
-    if (!postReadingJson(soilBody)) {
-        pushBufferJson(soilBody);
+    if (soilSerial.isEmpty()) {
+        Serial.printf("Soil Moisture Raw ADC: %d (0-4095) [Waiting for YL-69 assignment in app]\n", soilValue);
+    } else {
+        Serial.printf("Soil Moisture Raw ADC: %d (0-4095)\n", soilValue);
+        String soilEvtId = makeClientEventId("soil");
+        JsonDocument soilDoc;
+        soilDoc["serial_number"] = soilSerial;
+        soilDoc["client_event_id"] = soilEvtId;
+        soilDoc["soil_moisture_raw_adc"] = soilValue;
+        String soilBody;
+        serializeJson(soilDoc, soilBody);
+        if (!postReadingJson(soilBody)) {
+            pushBufferJson(soilBody);
+        }
     }
     Serial.println("--------------------------------");
 }
@@ -437,6 +504,7 @@ void loop() {
     unsigned long now = millis();
     if (WiFi.status() == WL_CONNECTED && (now - lastHeartbeatMs >= HEARTBEAT_INTERVAL_MS)) {
         sendHeartbeat();
+        syncDeviceConfig();
         flushBuffer();
     }
 

@@ -23,10 +23,13 @@ use App\Services\Firebase\InvalidFirebaseIdTokenException;
 use App\Services\SocialAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 class AuthController extends Controller
 {
@@ -70,6 +73,7 @@ class AuthController extends Controller
             return $user;
         });
 
+        $emailSent = $this->dispatchEmailVerification($user);
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
@@ -78,6 +82,7 @@ class AuthController extends Controller
             'data' => [
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'verification_email_sent' => $emailSent,
                 'user' => $user->load(['farmer', 'buyer']),
             ],
         ], 201);
@@ -268,6 +273,51 @@ class AuthController extends Controller
             ]);
         }
 
+        $sent = $this->dispatchEmailVerification($user);
+
+        if (! $sent) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not send verification email right now. Please check mail settings or try again.',
+            ], 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Verification code sent to your email.',
+        ]);
+    }
+
+    public function verifyEmailLink(Request $request, int $user, string $hash): Response
+    {
+        $found = User::query()->find($user);
+        if (! $found || ! hash_equals(sha1(strtolower($found->email)), $hash)) {
+            return response(
+                '<div dir="rtl" style="font-family:Arial,sans-serif;text-align:center;padding:48px;"><h2 style="color:#b91c1c;">رابط التأكيد غير صالح أو منتهي الصلاحية</h2><p>يرجى طلب رابط جديد من تطبيق AgriTech.</p></div>',
+                403,
+                ['Content-Type' => 'text/html; charset=UTF-8'],
+            );
+        }
+
+        if ($found->email_verified_at === null) {
+            DB::transaction(function () use ($found): void {
+                $found->email_verified_at = now();
+                $found->save();
+                DB::table('email_verification_codes')
+                    ->whereRaw('LOWER(email) = LOWER(?)', [strtolower($found->email)])
+                    ->delete();
+            });
+        }
+
+        return response(
+            '<div dir="rtl" style="font-family:Arial,sans-serif;text-align:center;padding:48px;max-width:480px;margin:auto;"><h2 style="color:#1b5e20;">✅ تم تأكيد بريدك الإلكتروني بنجاح!</h2><p style="font-size:16px;color:#374151;">يمكنك الآن العودة إلى تطبيق <strong>AgriTech</strong> — سيتم توجيهك تلقائياً إلى الصفحة الرئيسية.</p></div>',
+            200,
+            ['Content-Type' => 'text/html; charset=UTF-8'],
+        );
+    }
+
+    private function dispatchEmailVerification(User $user): bool
+    {
         $code = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
         $now = now();
 
@@ -280,12 +330,34 @@ class AuthController extends Controller
             ],
         );
 
-        Mail::to($user->email)->send(new EmailVerificationCodeMail($user, $code));
+        $verificationUrl = URL::temporarySignedRoute(
+            'auth.email.verify-link',
+            $now->copy()->addMinutes(15),
+            [
+                'user' => $user->user_id,
+                'hash' => sha1(strtolower($user->email)),
+            ],
+        );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Verification code sent to your email.',
-        ]);
+        try {
+            Mail::to($user->email)->send(new EmailVerificationCodeMail($user, $code, $verificationUrl));
+            Log::info('Email verification mail dispatched via mailer', [
+                'mailer' => config('mail.default'),
+                'user_id' => $user->user_id,
+                'email' => $user->email,
+            ]);
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Failed to send email verification mail', [
+                'mailer' => config('mail.default'),
+                'user_id' => $user->user_id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
     }
 
     public function verifyEmailCode(Request $request): JsonResponse

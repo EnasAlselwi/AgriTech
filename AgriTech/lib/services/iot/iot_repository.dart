@@ -107,14 +107,15 @@ class IoTRepository {
   }
 
   Future<Esp32DeviceModel> registerDevice({
-    required String deviceCode,
+    String? deviceCode,
     String? deviceName,
     String? firmwareVersion,
   }) async {
+    final trimmedCode = deviceCode?.trim() ?? '';
     final res = await _apiClient.post(
       '/devices',
       data: {
-        'device_code': deviceCode.trim(),
+        if (trimmedCode.isNotEmpty) 'device_code': trimmedCode,
         if (deviceName != null && deviceName.trim().isNotEmpty)
           'device_name': deviceName.trim(),
         if (firmwareVersion != null && firmwareVersion.trim().isNotEmpty)
@@ -198,17 +199,18 @@ class IoTRepository {
   Future<IoTSensorModel> registerSensor({
     required int fieldId,
     required int deviceId,
-    required String serialNumber,
+    String? serialNumber,
     required String sensorType,
     required String unitOfMeasure,
     String? description,
     String status = 'active',
   }) async {
+    final trimmedSerial = serialNumber?.trim() ?? '';
     final res = await _apiClient.post(
       '/fields/$fieldId/sensors',
       data: {
         'device_id': deviceId,
-        'serial_number': serialNumber.trim(),
+        if (trimmedSerial.isNotEmpty) 'serial_number': trimmedSerial,
         'sensor_type': sensorType.trim(),
         'unit_of_measure': unitOfMeasure.trim(),
         'status': status,
