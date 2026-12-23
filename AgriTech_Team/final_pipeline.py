@@ -101,12 +101,11 @@ def preprocess_image_1to1(image_path, target_size=IMAGE_SIZE):
 
 def generate_tta_tensors(image_path, target_size=IMAGE_SIZE):
     """
-    توليد 5 نسخ تعزيز أثناء الاختبار (TTA) لكل صورة مدخلة:
+    توليد 4 نسخ تعزيز أثناء الاختبار (4x TTA) متوافقة مع تعزيزات التدريب (بدون V-Flip أو تدوير أو حواف سوداء):
     1. الصورة الأصلية (1:1)
     2. الانعكاس الأفقي (H-Flip)
-    3. الانعكاس العمودي (V-Flip)
-    4. التدوير بمقدار +10 درجات (Rotate +10°)
-    5. القص المركزي بنسبة 90% (Center Crop 90%)
+    3. القص المركزي بنسبة 90% (Center Crop 90% ≈ 111% zoom)
+    4. القص المركزي بنسبة 90% + الانعكاس الأفقي (Center Crop 90% + H-Flip)
     """
     with Image.open(image_path) as raw_img:
         rgb = raw_img.convert("RGB")
@@ -118,12 +117,12 @@ def generate_tta_tensors(image_path, target_size=IMAGE_SIZE):
 
         crop90_dim = max(1, int(round(min_dim * 0.90)))
         c_off = (min_dim - crop90_dim) // 2
+        crop90 = cropped.crop((c_off, c_off, c_off + crop90_dim, c_off + crop90_dim))
         variants = [
             cropped,
             cropped.transpose(Image.FLIP_LEFT_RIGHT),
-            cropped.transpose(Image.FLIP_TOP_BOTTOM),
-            cropped.rotate(10, resample=Image.BILINEAR),
-            cropped.crop((c_off, c_off, c_off + crop90_dim, c_off + crop90_dim)),
+            crop90,
+            crop90.transpose(Image.FLIP_LEFT_RIGHT),
         ]
         batch = np.stack(
             [_normalize_pil_crop(v, target_size=target_size) for v in variants],
@@ -144,14 +143,14 @@ def predict_with_gatekeeper(image_path,
     المرحلة الأولى: فلتر الحارس الأمني
       - إذا كان احتمال كون الصورة ورقة P(Leaf) أقل من gatekeeper_threshold يتم رفض الصورة فوراً.
       
-    المرحلة الثانية: نموذج تشخيص أمراض البن الرباعي (مع دعم TTA بـ 5 نسخ)
-      - يتم تمرير النسخ الخمس وحساب متوسط احتمالات Softmax قبل تطبيق عتبة 0.85.
+    المرحلة الثانية: نموذج تشخيص أمراض البن الرباعي (مع دعم 4x TTA متوافق مع التدريب)
+      - يتم تمرير النسخ الأربع وحساب متوسط احتمالات Softmax الخام قبل تطبيق عتبة 0.85.
       - إذا كانت نسبة ثقة الفئة المتوقعة أقل من confidence_threshold يتم تفعيل الرفض الذكي.
     """
     if not os.path.exists(image_path):
         return {"status": "Error", "message": f"Image file not found: {image_path}"}
 
-    # تجهيز النسخ الخمس عند تفعيل TTA (النسخة الأولى هي الأصلية للحارس)
+    # تجهيز النسخ الأربع عند تفعيل TTA (النسخة الأولى هي الأصلية للحارس)
     if use_tta:
         tta_batch = generate_tta_tensors(image_path)
         gk_tensor = tta_batch[0:1]

@@ -58,7 +58,7 @@ class CoffeePredictionResult {
 }
 
 /// Output of the single background isolate pass: deterministic HSV foliage-range
-/// sanity check + (only if leaf sanity passes) the 5x TTA MobileNetV2 tensors.
+/// sanity check + (only if leaf sanity passes) the 4x TTA MobileNetV2 tensors.
 class _PreprocessResult {
   const _PreprocessResult({
     required this.sanity,
@@ -177,7 +177,13 @@ LeafSanityMetrics computeLeafSanityMetrics(img.Image squareCrop) {
 }
 
 /// Top-level function for background isolate Stage 0 (HSV foliage-range check)
-/// followed by 5x TTA tensor encoding only when leaf sanity passes.
+/// followed by trained-consistent 4x TTA tensor encoding only when leaf sanity passes.
+///
+/// 4x TTA variants (no V-Flip, no Rotate, no black corner padding):
+/// 1) Original 1:1 center crop
+/// 2) H-Flip (horizontal_flip=True in training)
+/// 3) Center Crop 90% (~111% zoom, zoom_range=0.2 in training)
+/// 4) Center Crop 90% + H-Flip
 _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
   final bytes = File(imagePath).readAsBytesSync();
   final rawDecoded = img.decodeImage(bytes);
@@ -197,7 +203,7 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
     height: minDim,
   );
 
-  // Stage 0: Deterministic HSV Foliage-Range Sanity Check (before Gatekeeper & 5x TTA)
+  // Stage 0: Deterministic HSV Foliage-Range Sanity Check (before Gatekeeper & 4x TTA)
   final resizedBase = img.copyResize(
     cropped,
     width: 224,
@@ -211,19 +217,6 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
       ttaTensors: const [],
     );
   }
-
-  final rotatedExpanded = img.copyRotate(
-    cropped,
-    angle: 10,
-    interpolation: img.Interpolation.linear,
-  );
-  final rotated = img.copyCrop(
-    rotatedExpanded,
-    x: (rotatedExpanded.width - minDim) ~/ 2,
-    y: (rotatedExpanded.height - minDim) ~/ 2,
-    width: minDim,
-    height: minDim,
-  );
 
   final int crop90Dim = (minDim * 0.90).round().clamp(1, minDim).toInt();
   final int crop90Offset = (minDim - crop90Dim) ~/ 2;
@@ -264,9 +257,8 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
     ttaTensors: [
       encode(resizedBase),
       resizeAndEncode(img.flipHorizontal(cropped.clone())),
-      resizeAndEncode(img.flipVertical(cropped.clone())),
-      resizeAndEncode(rotated),
       resizeAndEncode(centerCrop90),
+      resizeAndEncode(img.flipHorizontal(centerCrop90.clone())),
     ],
   );
 }
@@ -274,8 +266,8 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
 /// On-device three-stage coffee leaf disease classifier:
 /// - Stage 0: Deterministic HSV Foliage-Range Pre-Filter
 ///   (`plantRatio >= 0.10` and not `(plantRatio < 0.20 && neutralRatio > 0.60)`)
-/// - Stage 1: Gatekeeper OOD Leaf Filter (`gatekeeperScore >= 0.48`)
-/// - Stage 2: 4-Class Disease Classifier v5 with 5x TTA (`confidence >= 0.85`)
+/// - Stage 1: Gatekeeper OOD Leaf Filter (`gatekeeperScore >= 0.25`)
+/// - Stage 2: 4-Class Disease Classifier v5 with trained-consistent 4x TTA (`confidence >= 0.85`)
 class CoffeeClassifierService {
   Interpreter? _gatekeeperInterpreter;
   Interpreter? _diseaseInterpreter;
@@ -283,7 +275,8 @@ class CoffeeClassifierService {
   IsolateInterpreter? _diseaseIsolate;
   List<String> _loadedLabels = classNames;
 
-  static const String modelVersion = 'coffee_model_adapted_v5+gk_v1_hsv2_tta5';
+  static const String modelVersion = 'coffee_model_adapted_v5+gk_v1_hsv2_tta4';
+  static const int ttaVariantCount = 4;
   static const String gatekeeperAsset =
       'assets/models/gatekeeper_leaf_filter.tflite';
   static const String diseaseAsset =
@@ -299,10 +292,10 @@ class CoffeeClassifierService {
   static const double neutralComboMaxPlantRatio = 0.20; // Reject if < 20%...
   static const double neutralComboMinNeutralRatio = 0.60; // ...AND neutral > 60%
 
-  // Stage 1: Gatekeeper OOD threshold held at 0.48 (logged for retraining calibration)
-  static const double gatekeeperThreshold = 0.48;
+  // Stage 1: Gatekeeper OOD threshold restored to 0.25 (Stage 0 HSV blocks keyboard/neutral OOD)
+  static const double gatekeeperThreshold = 0.25;
 
-  // Stage 2: Safety-First disease classification threshold (5x TTA average)
+  // Stage 2: Safety-First disease classification threshold (4x TTA raw softmax average)
   static const double diseaseThreshold = 0.85;
 
   static const List<String> classNames = [
@@ -426,7 +419,7 @@ class CoffeeClassifierService {
     final ttaTensors = prep.ttaTensors;
     final activeLabels = _loadedLabels;
 
-    // Stage 1: Gatekeeper OOD Leaf Filter (threshold 0.48)
+    // Stage 1: Gatekeeper OOD Leaf Filter (threshold 0.25)
     final gatekeeperOutput = <List<double>>[
       <double>[0.0],
     ];
@@ -462,7 +455,7 @@ class CoffeeClassifierService {
       );
     }
 
-    // Stage 2: 4-Class Disease Classifier with 5x TTA
+    // Stage 2: 4-Class Disease Classifier with trained-consistent 4x TTA (raw softmax average)
     final probabilities = List<double>.filled(activeLabels.length, 0.0);
     for (final tensorBuffer in ttaTensors) {
       final diseaseOutput = <List<double>>[
