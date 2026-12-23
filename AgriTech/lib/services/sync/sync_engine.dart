@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 
 import '../../core/errors/api_exception.dart';
 import '../database/app_database.dart';
@@ -424,11 +427,27 @@ class SyncEngine {
         }
       case 'diagnosis:create':
         payload['client_event_id'] = item.clientEventId;
-        await _apiClient.post(
-          '/diagnoses',
-          data: payload,
-          skipUnauthorizedCallback: true,
-        );
+        final localImagePath = payload.remove('local_image_path')?.toString();
+        final hasLocalImage =
+            localImagePath != null &&
+            localImagePath.trim().isNotEmpty &&
+            File(localImagePath.trim()).existsSync();
+        if (hasLocalImage) {
+          await _apiClient.postMultipart(
+            '/diagnoses',
+            buildFormData: () => FormData.fromMap({
+              ...payload,
+              'image': MultipartFile.fromFileSync(localImagePath.trim()),
+            }),
+            skipUnauthorizedCallback: true,
+          );
+        } else {
+          await _apiClient.post(
+            '/diagnoses',
+            data: payload,
+            skipUnauthorizedCallback: true,
+          );
+        }
       case 'sensor:create':
         final fieldId = payload.remove('field_id');
         await _apiClient.post(

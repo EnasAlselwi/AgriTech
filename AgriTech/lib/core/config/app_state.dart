@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,7 @@ import '../../features/auth/data/social_auth_provider_client.dart';
 import '../../models/admin_models.dart';
 import '../../models/agritech_models.dart';
 import '../../models/iot_models.dart';
-import '../../services/ai/coffee_classifier_service.dart';
+import '../../services/coffee_classifier_service.dart';
 import '../../services/api/agritech_api_service.dart';
 import '../../services/database/app_database.dart';
 import '../../services/iot/esp32_connectivity_service.dart';
@@ -38,8 +39,10 @@ class AppState extends ChangeNotifier {
     SocialIdentityClient? socialIdentityClient,
     AppDatabase? appDatabase,
     Esp32ConnectivityDriver? esp32ConnectivityDriver,
+    CoffeeClassifierService? classifierService,
   }) : _activeRole = initialRole,
-       _useSecurePrefs = tokenStorage == null {
+       _useSecurePrefs = tokenStorage == null,
+       _classifier = classifierService ?? CoffeeClassifierService() {
     final resolvedStorage = tokenStorage ?? FlutterSecureTokenStorage();
     _apiClient = apiClient ?? ApiClient(tokenStorage: resolvedStorage);
     _apiClient.setUnauthorizedHandler(handleSessionExpired);
@@ -125,7 +128,7 @@ class AppState extends ChangeNotifier {
   bool isDiagnosisImageConfirmed = false;
   bool isRunningDiagnosis = false;
   DiagnosisRecordModel? activeDiagnosisResult;
-  final CoffeeClassifierService _classifier = CoffeeClassifierService();
+  final CoffeeClassifierService _classifier;
 
   // Temporary local mock support requests (Screen 14/15 Support Modal)
   final List<Map<String, String>> localSupportRequests = [];
@@ -869,8 +872,22 @@ class AppState extends ChangeNotifier {
       final nowIso = DateTime.now().toIso8601String();
 
       DiagnosisRecordModel record;
+      final uploadImagePath = capturedOriginalImagePath ?? imagePath;
+      final localFallback = _buildLocalDiagnosisRecord(
+        prediction: prediction,
+        farm: farm,
+        imagePath: uploadImagePath,
+        isHealthy: isHealthy,
+        confPercent: confPercent,
+        isSynced: false,
+      );
+
       if (_currentUser != null) {
         try {
+          final hasDiskImage =
+              uploadImagePath.isNotEmpty &&
+              !uploadImagePath.startsWith('asset:') &&
+              File(uploadImagePath).existsSync();
           final uploaded = await _domainApi.createDiagnosis(
             farmId: farm.id,
             predictedLabel: prediction.decision,
@@ -879,9 +896,17 @@ class AppState extends ChangeNotifier {
             clientEventId: clientEventId,
             gatekeeperScore: prediction.gatekeeperScore,
             probabilities: prediction.probabilities,
-            imagePath: capturedOriginalImagePath ?? imagePath,
+            imagePath: hasDiskImage ? uploadImagePath : null,
             detectedAt: nowIso,
           );
+          final resolvedTreatments =
+              uploaded.treatments.isNotEmpty || isHealthy
+              ? uploaded.treatments
+              : localFallback.treatments;
+          final resolvedActionSummary =
+              uploaded.treatments.isNotEmpty || isHealthy
+              ? uploaded.actionSummary
+              : localFallback.actionSummary;
           record = DiagnosisRecordModel(
             id: uploaded.id,
             diseaseName: uploaded.diseaseName,
@@ -891,40 +916,50 @@ class AppState extends ChangeNotifier {
             farmName: uploaded.farmName,
             timestamp: uploaded.timestamp,
             confidencePercent: uploaded.confidencePercent,
-            actionSummary: uploaded.actionSummary,
+            actionSummary: resolvedActionSummary,
             badgeLabel: uploaded.badgeLabel,
             thumbnailAsset: uploaded.thumbnailAsset,
             imageUrl: uploaded.imageUrl,
-            localImagePath: capturedOriginalImagePath ?? imagePath,
+            localImagePath: uploadImagePath,
             predictedLabel: uploaded.predictedLabel ?? prediction.decision,
             modelVersion: uploaded.modelVersion ?? prediction.modelVersion,
             gatekeeperScore: prediction.gatekeeperScore,
-            treatments: uploaded.treatments,
-            description: uploaded.description,
+            treatments: resolvedTreatments,
+            description: uploaded.description.isNotEmpty
+                ? uploaded.description
+                : localFallback.description,
             severityLabel: uploaded.severityLabel,
             incubationLabel: uploaded.incubationLabel,
             isSynced: true,
           );
         } catch (_) {
-          // Offline or transient upload failure: still present the on-device result immediately.
-          record = _buildLocalDiagnosisRecord(
-            prediction: prediction,
-            farm: farm,
-            imagePath: capturedOriginalImagePath ?? imagePath,
-            isHealthy: isHealthy,
-            confPercent: confPercent,
-            isSynced: false,
-          );
+          // Offline or transient upload failure: present on-device result immediately
+          // and enqueue the diagnosis in SQLite sync_queue for automatic Laravel sync.
+          record = localFallback;
+          try {
+            await syncEngine.enqueueOfflineOperation(
+              entityType: 'diagnosis',
+              operation: 'create',
+              clientEventId: clientEventId,
+              payload: {
+                'farm_id': int.tryParse(farm.id) ?? 1,
+                'predicted_label': prediction.decision,
+                'confidence_score': prediction.confidence,
+                'gatekeeper_score': prediction.gatekeeperScore,
+                'model_version': prediction.modelVersion,
+                'probabilities_json': jsonEncode(prediction.probabilities),
+                'detected_at': nowIso,
+                if (!uploadImagePath.startsWith('asset:') &&
+                    File(uploadImagePath).existsSync())
+                  'local_image_path': uploadImagePath,
+              },
+            );
+          } catch (_) {
+            // Best-effort offline queueing (e.g. skipped in pure VM tests without SQLite).
+          }
         }
       } else {
-        record = _buildLocalDiagnosisRecord(
-          prediction: prediction,
-          farm: farm,
-          imagePath: capturedOriginalImagePath ?? imagePath,
-          isHealthy: isHealthy,
-          confPercent: confPercent,
-          isSynced: false,
-        );
+        record = localFallback;
       }
 
       activeDiagnosisResult = record;
@@ -2612,6 +2647,13 @@ class AppState extends ChangeNotifier {
           notifyFarmerOnProductReview;
     }
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_classifier.dispose());
+    syncEngine.stopAutoSyncMonitor();
+    super.dispose();
   }
 }
 
