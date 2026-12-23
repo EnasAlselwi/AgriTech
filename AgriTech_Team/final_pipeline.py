@@ -2,10 +2,10 @@
 """
 خط الاستدلال والتشخيص الميداني المتسلسل ثنائي المراحل
 الهيكل المعماري:
-المرحلة الأولى: فلتر الحارس الأمني الثنائي (gatekeeper_leaf_filter.tflite)
+المرحلة الأولى: فلتر الحارس الأمني الثنائي الإصدار الثالث (gatekeeper_leaf_filter_v3.tflite)
 المهمة: تقييم احتمالية كون الصورة المدخلة ورقة نبات P(Leaf)
-عتبة القبول: 0.25 (أو 0.18 للقبول التام لكافة ظروف الإضاءة الميدانية)
-الوظيفة: عزل الصور الخارجة عن النطاق (OOD) مثل الوجوه، الحيوانات، والشعارات.
+عتبة القبول: 0.35 (منتصف نطاق الصفر-إيجابيات-كاذبة 0.25–0.50 بعد التدريب على السلبيات الصعبة)
+الوظيفة: عزل الصور الخارجة عن النطاق (OOD) مثل اليد، الخشب، التربة، الجدار، لوحة المفاتيح، والشاشات.
 
 المرحلة الثانية: نموذج تشخيص الأمراض الرباعي المكيف حقلياً (coffee_model_adapted_v5.tflite)
 الفئات: ["Fungal_Disease", "Healthy", "Miner", "Phoma"]
@@ -27,14 +27,14 @@ import tensorflow as tf
 WORKSPACE = r"c:\Users\Hawaa\.gemini\antigravity-ide\scratch\coffee_leaf_classifier"
 
 # المسارات الافتراضية للنموذجين المكممين بصيغة TFLite
-DEFAULT_GATEKEEPER_TFLITE = os.path.join(WORKSPACE, "gatekeeper_leaf_filter.tflite")
+DEFAULT_GATEKEEPER_TFLITE = os.path.join(WORKSPACE, "gatekeeper_leaf_filter_v3.tflite")
 DEFAULT_DISEASE_TFLITE = os.path.join(WORKSPACE, "coffee_model_adapted_v5.tflite")
 
 # أبعاد الصورة المعيارية لشبكات MobileNetV2
 IMAGE_SIZE = (224, 224)
 
-# عتبة الحارس الأمني الافتراضية (0.25) وعتبة الثقة التشخيصية لنموذج المرض (0.85)
-DEFAULT_GATEKEEPER_THRESHOLD = 0.25
+# عتبة الحارس الأمني v3 الافتراضية (0.35) وعتبة الثقة التشخيصية لنموذج المرض (0.85)
+DEFAULT_GATEKEEPER_THRESHOLD = 0.35
 DEFAULT_CONFIDENCE_THRESHOLD = 0.85
 
 # الأسماء الرسمية لفئات الأمراض الأربع المعتمدة
@@ -240,7 +240,7 @@ def run_comprehensive_verification():
         [("OOD/" + os.path.basename(p), p) for p in ood_imgs]
     )
 
-    for threshold in [0.25, 0.18]:
+    for threshold in [DEFAULT_GATEKEEPER_THRESHOLD]:
         print(f"\nRunning Evaluation with Gatekeeper Threshold = {threshold:.2f} (Confidence Threshold = 0.85):")
         print(f"{'Image':<35} | {'GK Score':>9} | {'Stage 1':<12} | {'Decision / Pred':<18} | {'Conf':>8} | Status")
 
