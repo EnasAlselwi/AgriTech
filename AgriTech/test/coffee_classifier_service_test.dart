@@ -124,14 +124,14 @@ img.Image _buildMostlyNeutralWithSmallPlantPatch() {
 
 void main() {
   group('CoffeeClassifierService — Foliage-Range HSV Pre-Filter & Gatekeeper Guards', () {
-    test('Asset paths, HSV foliage constants, and Gatekeeper v3 (0.35) threshold match spec', () {
+    test('Asset paths, HSV v2 foliage constants, and Gatekeeper v3.1 (0.35) threshold match spec', () {
       expect(
         CoffeeClassifierService.diseaseAsset,
-        'assets/models/coffee_model_adapted_v5.tflite',
+        'assets/models/coffee_model_adapted_v6_2.tflite',
       );
       expect(
         CoffeeClassifierService.gatekeeperAsset,
-        'assets/models/gatekeeper_leaf_filter_v3.tflite',
+        'assets/models/gatekeeper_leaf_filter_v3_1.tflite',
       );
       expect(
         CoffeeClassifierService.labelsAsset,
@@ -139,8 +139,8 @@ void main() {
       );
       expect(CoffeeClassifierService.leafSanityMinHueCv, 0.0);
       expect(CoffeeClassifierService.leafSanityMaxHueCv, 100.0);
-      expect(CoffeeClassifierService.leafSanityMinSaturation, 0.15);
-      expect(CoffeeClassifierService.leafSanityMinValue, 0.10);
+      expect(CoffeeClassifierService.leafSanityMinSaturation, 0.06);
+      expect(CoffeeClassifierService.leafSanityMinValue, 0.05);
       expect(CoffeeClassifierService.minPlantRatio, 0.10);
       expect(CoffeeClassifierService.neutralComboMaxPlantRatio, 0.20);
       expect(CoffeeClassifierService.neutralComboMinNeutralRatio, 0.60);
@@ -210,7 +210,7 @@ void main() {
       expect(comboMetrics.passedLeafSanity, isFalse);
     });
 
-    test('Case 6: Hand, wood, and soil pass HSV (delegated to Gatekeeper v3 @ 0.35)', () {
+    test('Case 6: Hand, wood, and soil pass HSV v2 (delegated to Gatekeeper v3.1 @ 0.35)', () {
       final hand = _solidImage(212, 162, 130); // warm skin tone
       final wood = _solidImage(165, 108, 62); // warm wood grain
       final soil = _solidImage(118, 82, 54); // brown soil

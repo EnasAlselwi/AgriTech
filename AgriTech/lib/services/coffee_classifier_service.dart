@@ -93,8 +93,8 @@ bool evaluateLeafSanityRule({
 ///
 /// Uses OpenCV-scale HSV (`H_cv = H_deg / 2` in `[0, 180)`, `S, V` in `[0, 1]`):
 /// - Plant-like pixel: `H_cv` in `[0, 100]` (red-brown-orange-yellow-green),
-///   `S > 0.15`, `V > 0.10`.
-/// - Neutral pixel: `S < 0.15` (white / gray / black).
+///   `S > 0.06`, `V > 0.05` (HSV v2: covers sunlit glare & low-light leaves).
+/// - Neutral pixel: `S < 0.06` (white / gray / black).
 ///
 /// Yellowing rust and brown Phoma leaves fall inside `H_cv in [0, 100]` and pass;
 /// gray/white/black/blue/violet/magenta non-plant images are rejected early.
@@ -126,13 +126,13 @@ LeafSanityMetrics computeLeafSanityMetrics(img.Image squareCrop) {
       final double v = maxVal;
       final double s = maxVal == 0.0 ? 0.0 : delta / maxVal;
 
-      // Neutral pixels (white / gray / black): S < 0.15
+      // Neutral pixels (white / gray / black): S < 0.06 (HSV v2)
       if (s < CoffeeClassifierService.leafSanityMinSaturation) {
         neutralPixels++;
         continue;
       }
 
-      // Plant-like pixels require S > 0.15 and V > 0.10
+      // Plant-like pixels require S > 0.06 and V > 0.05 (HSV v2)
       if (s <= CoffeeClassifierService.leafSanityMinSaturation ||
           v <= CoffeeClassifierService.leafSanityMinValue) {
         continue;
@@ -264,10 +264,10 @@ _PreprocessResult _preprocessAndCheckLeafIsolate(String imagePath) {
 }
 
 /// On-device three-stage coffee leaf disease classifier:
-/// - Stage 0: Deterministic HSV Foliage-Range Pre-Filter
+/// - Stage 0: Deterministic HSV v2 Foliage-Range Pre-Filter
 ///   (`plantRatio >= 0.10` and not `(plantRatio < 0.20 && neutralRatio > 0.60)`)
-/// - Stage 1: Gatekeeper v3 OOD Leaf Filter (`gatekeeperScore >= 0.35`)
-/// - Stage 2: 4-Class Disease Classifier v5 with trained-consistent 4x TTA (`confidence >= 0.85`)
+/// - Stage 1: Gatekeeper v3.1 OOD Leaf Filter (`gatekeeperScore >= 0.35`)
+/// - Stage 2: 4-Class Disease Classifier v6.2 with trained-consistent 4x TTA (`confidence >= 0.85`)
 class CoffeeClassifierService {
   Interpreter? _gatekeeperInterpreter;
   Interpreter? _diseaseInterpreter;
@@ -275,24 +275,24 @@ class CoffeeClassifierService {
   IsolateInterpreter? _diseaseIsolate;
   List<String> _loadedLabels = classNames;
 
-  static const String modelVersion = 'coffee_model_adapted_v5+gk_v3_hsv2_tta4';
+  static const String modelVersion = 'coffee_model_adapted_v6_2+gk_v3_1_hsv2_tta4';
   static const int ttaVariantCount = 4;
   static const String gatekeeperAsset =
-      'assets/models/gatekeeper_leaf_filter_v3.tflite';
+      'assets/models/gatekeeper_leaf_filter_v3_1.tflite';
   static const String diseaseAsset =
-      'assets/models/coffee_model_adapted_v5.tflite';
+      'assets/models/coffee_model_adapted_v6_2.tflite';
   static const String labelsAsset = 'assets/models/labels.txt';
 
-  // Stage 0: Deterministic HSV Foliage-Range Pre-Filter thresholds
+  // Stage 0: Deterministic HSV v2 Foliage-Range Pre-Filter thresholds
   static const double leafSanityMinHueCv = 0.0; // OpenCV H [0..180) == 0°
   static const double leafSanityMaxHueCv = 100.0; // OpenCV H [0..180) == 200°
-  static const double leafSanityMinSaturation = 0.15; // S > 15% (S < 15% = neutral)
-  static const double leafSanityMinValue = 0.10; // V > 10%
+  static const double leafSanityMinSaturation = 0.06; // HSV v2: S > 6% (S < 6% = neutral)
+  static const double leafSanityMinValue = 0.05; // HSV v2: V > 5% (covers low-light Uganda leaves)
   static const double minPlantRatio = 0.10; // Reject if plantRatio < 10%
   static const double neutralComboMaxPlantRatio = 0.20; // Reject if < 20%...
   static const double neutralComboMinNeutralRatio = 0.60; // ...AND neutral > 60%
 
-  // Stage 1: Gatekeeper v3 OOD threshold calibrated at 0.35 (zero-FPR plateau 0.25-0.50)
+  // Stage 1: Gatekeeper v3.1 OOD threshold calibrated at 0.35
   static const double gatekeeperThreshold = 0.35;
 
   // Stage 2: Safety-First disease classification threshold (4x TTA raw softmax average)
