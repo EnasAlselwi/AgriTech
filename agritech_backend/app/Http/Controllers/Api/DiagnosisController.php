@@ -8,6 +8,7 @@ use App\Models\DiseaseCaseLog;
 use App\Models\Farm;
 use App\Services\DiagnosisImageService;
 use App\Services\DiseaseLabelResolver;
+use App\Services\NotificationDispatchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,6 +16,9 @@ use Illuminate\Validation\Rule;
 
 class DiagnosisController extends Controller
 {
+    public function __construct(
+        private readonly NotificationDispatchService $notifications,
+    ) {}
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -75,6 +79,9 @@ class DiagnosisController extends Controller
             ...$data,
             'detected_at' => $data['detected_at'] ?? now()->toDateTimeString(),
         ]);
+
+        // Safely persist & queue diagnosis completion notification without failing the response.
+        $this->notifications->notifyDiagnosisCompleted($caseLog, $farm);
 
         return response()->json([
             'success' => true,

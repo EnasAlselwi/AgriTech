@@ -9,6 +9,7 @@ import '../../../../models/iot_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 1 — Field Sensor Management (`إدارة حساسات الحقول`).
 ///
@@ -42,7 +43,7 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
           duration: const Duration(seconds: 5),
           content: Text(
             isAr
-                ? 'تم حفظ جميع القراءات في مجلد التنزيلات:\n$savedPath'
+                ? AppStrings.tr('تم حفظ جميع القراءات في مجلد التنزيلات:\n$savedPath')
                 : 'Saved all readings to Downloads:\n$savedPath',
           ),
         ),
@@ -224,6 +225,8 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                           icon: const Icon(Icons.add_circle_outline, size: 18),
                           label: Text(
                             isAr ? 'تسجيل حساس' : 'Register Sensor',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
@@ -237,14 +240,21 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                             ).pushNamed(AppRoutes.esp32Connect);
                           },
                           icon: const Icon(Icons.bluetooth_searching, size: 18),
-                          label: Text(isAr ? 'ربط ESP32' : 'Connect ESP32'),
+                          label: Text(
+                            isAr ? 'ربط ESP32' : 'Connect ESP32',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       TextButton.icon(
                         key: const Key('export_all_readings_csv_button'),
@@ -271,7 +281,11 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                             ? null
                             : appState.refreshIoTData,
                         icon: const Icon(Icons.refresh, size: 18),
-                        label: Text(isAr ? 'تحديث البيانات' : 'Refresh'),
+                        label: Text(
+                          isAr ? 'تحديث البيانات' : 'Refresh',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -280,7 +294,7 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                     _EmptyBox(
                       icon: Icons.yard_outlined,
                       message: isAr
-                          ? 'لا توجد مزارع مسجلة بعد. أضف مزرعة وحقولاً أولاً لربط الحساسات.'
+                          ? AppStrings.tr('لا توجد مزارع مسجلة بعد. أضف مزرعة وحقولاً أولاً لربط الحساسات.')
                           : 'No farms registered yet. Add a farm and fields first to assign sensors.',
                       cardBg: cardBg,
                       borderColor: borderColor,
@@ -333,7 +347,7 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                             if (farm.fields.isEmpty)
                               Text(
                                 isAr
-                                    ? 'لا توجد حقول في هذه المزرعة بعد.'
+                                    ? AppStrings.tr('لا توجد حقول في هذه المزرعة بعد.')
                                     : 'No fields added to this farm yet.',
                                 style: AppTextStyles.bodySm.copyWith(
                                   color: subColor,
@@ -381,7 +395,7 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                                               ),
                                               Text(
                                                 isAr
-                                                    ? '${fieldSensors.length} حساس'
+                                                    ? AppStrings.tr('${fieldSensors.length} حساس')
                                                     : '${fieldSensors.length} sensors',
                                                 style: AppTextStyles.labelSm
                                                     .copyWith(
@@ -395,7 +409,7 @@ class _FieldSensorManagementPageState extends State<FieldSensorManagementPage> {
                                           const SizedBox(height: 4),
                                           Text(
                                             isAr
-                                                ? 'متصل: $fieldConnected • غير متصل: $fieldDisconnected'
+                                                ? AppStrings.tr('متصل: $fieldConnected • غير متصل: $fieldDisconnected')
                                                 : 'Connected: $fieldConnected • Disconnected: $fieldDisconnected',
                                             style: AppTextStyles.labelSm
                                                 .copyWith(color: subColor),
@@ -535,7 +549,7 @@ class _OfflineCacheBanner extends StatelessWidget {
           Expanded(
             child: Text(
               isAr
-                  ? 'وضع عدم الاتصال — عرض آخر بيانات محفوظة ($ts)'
+                  ? AppStrings.tr('وضع عدم الاتصال — عرض آخر بيانات محفوظة ($ts)')
                   : 'Offline / Cached data — last synced $ts',
               style: AppTextStyles.labelSm.copyWith(
                 color: const Color(0xFFB45309),

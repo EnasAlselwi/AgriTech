@@ -4,6 +4,9 @@ import '../../../../core/config/app_state.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../features/support/presentation/pages/support_ticket_details_page.dart';
+import '../../../../routes/app_routes.dart';
+import '../../../../services/database/app_database.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 
@@ -58,11 +61,14 @@ class SettingsPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        strings.appPreferencesSection,
-                        style: AppTextStyles.labelLg.copyWith(
-                          color: headingColor,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          strings.appPreferencesSection,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.labelLg.copyWith(
+                            color: headingColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -224,6 +230,64 @@ class SettingsPage extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    key: const Key('settings_notification_history_tile'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _showNotificationsSheet(context, appState),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.history_rounded,
+                            color: headingColor,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              strings.isAr
+                                  ? 'سجل الإشعارات'
+                                  : 'Notification History',
+                              style: AppTextStyles.labelLg.copyWith(
+                                color: textColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (appState.unreadNotificationCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                '${appState.unreadNotificationCount}',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: subColor,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
                     child: Divider(height: 1),
@@ -233,20 +297,44 @@ class SettingsPage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _SubSectionTitle(
-                        icon: Icons.cloud_sync_outlined,
-                        title: strings.syncAndConnectionTitle,
-                        textColor: textColor,
-                        isDark: isDark,
+                      Expanded(
+                        child: _SubSectionTitle(
+                          icon: Icons.cloud_sync_outlined,
+                          title: strings.syncAndConnectionTitle,
+                          textColor: textColor,
+                          isDark: isDark,
+                        ),
                       ),
                       TextButton.icon(
                         key: const Key('settings_sync_button'),
-                        onPressed: () {
-                          appState.triggerManualSync();
-                          ScaffoldMessenger.of(context).showSnackBar(
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final result = await appState.triggerManualSyncAsync();
+                          if (!context.mounted) return;
+                          final String msg;
+                          if (!result.backendReachable &&
+                              appState.currentUser != null) {
+                            msg = strings.isAr
+                                ? 'الخادم غير متصل حالياً. بقيت العمليات المعلقة محفوظة.'
+                                : 'Server unreachable. Pending operations remain safely queued.';
+                          } else if (result.authPaused) {
+                            msg = strings.isAr
+                                ? 'تم إيقاف المزامنة مؤقتاً لانتهاء الجلسة. يرجى تسجيل الدخول مجدداً.'
+                                : 'Sync paused due to expired session. Please sign in again.';
+                          } else if (result.failedCount > 0 ||
+                              result.conflictCount > 0) {
+                            msg = strings.isAr
+                                ? 'اكتملت المزامنة الجزئية: تمت مزامنة ${result.syncedCount}، وفشل ${result.failedCount}، وتعارض ${result.conflictCount}.'
+                                : 'Partial sync: ${result.syncedCount} synced, ${result.failedCount} failed, ${result.conflictCount} conflicts.';
+                          } else {
+                            msg = strings.isAr
+                                ? 'تمت المزامنة بنجاح (${result.syncedCount} عملية مرسلة).'
+                                : 'Sync completed (${result.syncedCount} operations sent).';
+                          }
+                          messenger.showSnackBar(
                             SnackBar(
-                              content: Text(strings.syncSuccessToast),
-                              duration: const Duration(seconds: 2),
+                              content: Text(msg),
+                              duration: const Duration(seconds: 3),
                             ),
                           );
                         },
@@ -270,10 +358,14 @@ class SettingsPage extends StatelessWidget {
                     ),
                     child: InkWell(
                       onTap: () => appState.checkServerHealth(),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 6,
                         children: [
                           Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
                                 width: 10,
@@ -295,12 +387,13 @@ class SettingsPage extends StatelessWidget {
                             ],
                           ),
                           Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 appState.isServerReachable
                                     ? strings.connectedToServer
                                     : (appState.isArabic
-                                          ? 'غير متصل'
+                                          ? AppStrings.tr('غير متصل')
                                           : 'Offline'),
                                 style: AppTextStyles.labelMd.copyWith(
                                   color: appState.isServerReachable
@@ -327,15 +420,242 @@ class SettingsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Container(
+                    key: const Key('settings_sync_diagnostics_card'),
+                    width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: cardBg,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 6,
+                          children: [
+                            _SyncMetricChip(
+                              label: strings.isAr ? 'معلقة' : 'Pending',
+                              value: '${appState.syncStatus.pendingCount}',
+                              color: appState.syncStatus.pendingCount > 0
+                                  ? const Color(0xFFB45309)
+                                  : subColor,
+                            ),
+                            _SyncMetricChip(
+                              label: strings.isAr ? 'ناجحة' : 'Synced',
+                              value: '${appState.syncStatus.syncedCount}',
+                              color: AppColors.primaryContainer,
+                            ),
+                            _SyncMetricChip(
+                              label: strings.isAr ? 'فاشلة' : 'Failed',
+                              value: '${appState.syncStatus.failedCount}',
+                              color: appState.syncStatus.failedCount > 0
+                                  ? AppColors.error
+                                  : subColor,
+                            ),
+                          ],
+                        ),
+                        if (appState.syncStatus.lastSyncAtUtc != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            strings.isAr
+                                ? 'آخر مزامنة: ${appState.syncStatus.lastSyncAtUtc!.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ')}'
+                                : 'Last sync: ${appState.syncStatus.lastSyncAtUtc!.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ')}',
+                            style: AppTextStyles.labelSm.copyWith(color: subColor),
+                          ),
+                        ],
+                        if (appState.syncStatus.authPaused) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            strings.isAr
+                                ? 'المزامنة متوقفة مؤقتاً لحين تجديد الجلسة.'
+                                : 'Sync paused until session is refreshed.',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                        if ((appState.syncStatus.lastError ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            appState.syncStatus.lastError!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (appState.syncStatus.failedCount > 0)
+                    FutureBuilder<List<SyncQueueItem>>(
+                      future: appState.fetchPermanentFailedSyncItems(),
+                      builder: (context, snapshot) {
+                        final items = snapshot.data ?? const <SyncQueueItem>[];
+                        if (items.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            key: const Key('settings_permanent_sync_errors'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.errorSoftBackground,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  strings.isAr
+                                      ? AppStrings.tr('عمليات متوقفة بسبب خطأ دائم (${items.length})')
+                                      : 'Stopped operations with permanent errors (${items.length})',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                ...items.map((item) {
+                                  final err = (item.lastError ?? '').trim();
+                                  final summary = err.length > 90
+                                      ? '${err.substring(0, 90)}...'
+                                      : (err.isEmpty
+                                            ? (strings.isAr
+                                                  ? AppStrings.tr('خطأ غير محدد')
+                                                  : 'Unknown error')
+                                            : err);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                '${item.entityType}:${item.operation}',
+                                                style: AppTextStyles.labelSm
+                                                    .copyWith(
+                                                      color: AppColors.error,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                              ),
+                                              Text(
+                                                summary,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTextStyles.bodySm
+                                                    .copyWith(
+                                                      color: subColor,
+                                                      fontSize: 11,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (item.id != null)
+                                          TextButton(
+                                            key: Key(
+                                              'dismiss_sync_error_${item.id}',
+                                            ),
+                                            onPressed: () async {
+                                              final confirmed =
+                                                  await showDialog<bool>(
+                                                    context: context,
+                                                    builder: (dialogCtx) =>
+                                                        AlertDialog(
+                                                          title: Text(
+                                                            strings.isAr
+                                                                ? AppStrings.tr('تجاهل العملية الفاشلة؟')
+                                                                : 'Dismiss failed operation?',
+                                                          ),
+                                                          content: Text(
+                                                            strings.isAr
+                                                                ? AppStrings.tr('سيتم حذف هذه العملية المتوقفة فقط ولن تتأثر أي عمليات أخرى.')
+                                                                : 'Only this permanently failed operation will be removed; other queued operations remain intact.',
+                                                          ),
+                                                          actions: [
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.of(
+                                                                    dialogCtx,
+                                                                  ).pop(false),
+                                                              child: Text(
+                                                                strings.isAr
+                                                                    ? AppStrings.tr('إلغاء')
+                                                                    : 'Cancel',
+                                                              ),
+                                                            ),
+                                                            TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.of(
+                                                                    dialogCtx,
+                                                                  ).pop(true),
+                                                              child: Text(
+                                                                strings.isAr
+                                                                    ? AppStrings.tr('حذف')
+                                                                    : 'Remove',
+                                                                style: const TextStyle(
+                                                                  color: AppColors
+                                                                      .error,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                  );
+                                              if (confirmed == true) {
+                                                await appState
+                                                    .dismissPermanentFailedSyncItem(
+                                                      item.id!,
+                                                    );
+                                              }
+                                            },
+                                            child: Text(
+                                              strings.isAr
+                                                  ? AppStrings.tr('تجاهل')
+                                                  : 'Dismiss',
+                                              style: AppTextStyles.labelSm
+                                                  .copyWith(
+                                                    color: AppColors.error,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: cardBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.history, size: 18, color: subColor),
                             const SizedBox(width: 8),
@@ -405,6 +725,22 @@ class SettingsPage extends StatelessWidget {
                     isDark: isDark,
                     onTap: () => showAgriTechSupportSheet(context),
                   ),
+                  if (appState.isAuthenticated) ...[
+                    const SizedBox(height: 10),
+                    _InteractiveSupportTile(
+                      key: const Key('settings_my_support_tickets_button'),
+                      icon: Icons.confirmation_number_outlined,
+                      title: strings.supportMyTicketsTitle,
+                      subtitle: strings.supportMyTicketsSubtitle,
+                      cardBg: cardBg,
+                      textColor: textColor,
+                      subColor: subColor,
+                      isDark: isDark,
+                      onTap: () => Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.mySupportTickets),
+                    ),
+                  ],
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
                     child: Divider(height: 1),
@@ -430,45 +766,51 @@ class SettingsPage extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 38,
-                                  height: 38,
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: isDark
-                                        ? AppColors.inverseSurface
-                                        : AppColors.surfaceContainerLowest,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Image.asset(
-                                    'lib/assets/logos/agritech_logo.png',
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'AgriTech',
-                                      style: AppTextStyles.headlineSm.copyWith(
-                                        color: textColor,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.inverseSurface
+                                          : AppColors.surfaceContainerLowest,
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
-                                    Text(
-                                      strings.appTagline,
-                                      style: AppTextStyles.labelSm.copyWith(
-                                        color: headingColor,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    child: Image.asset(
+                                      'lib/assets/logos/agritech_logo.png',
+                                      fit: BoxFit.contain,
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'AgriTech',
+                                          style: AppTextStyles.headlineSm.copyWith(
+                                            color: textColor,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          strings.appTagline,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: headingColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -499,8 +841,10 @@ class SettingsPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          runSpacing: 6,
                           children: [
                             InkWell(
                               key: const Key('settings_privacy_policy_button'),
@@ -626,12 +970,15 @@ class _SubSectionTitle extends StatelessWidget {
           child: Icon(icon, size: 18, color: AppColors.primaryContainer),
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: AppTextStyles.headlineSm.copyWith(
-            color: textColor,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        Flexible(
+          child: Text(
+            title,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.headlineSm.copyWith(
+              color: textColor,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -703,22 +1050,26 @@ class _LanguageCard extends StatelessWidget {
                     ),
                   ),
                   if (selected) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryFixed,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        badgeText,
-                        style: AppTextStyles.labelSm.copyWith(
-                          fontSize: 10,
-                          color: AppColors.onPrimaryFixed,
-                          fontWeight: FontWeight.w700,
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryFixed,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          badgeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.labelSm.copyWith(
+                            fontSize: 10,
+                            color: AppColors.onPrimaryFixed,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -873,6 +1224,258 @@ class _InteractiveSupportTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+void _showNotificationsSheet(BuildContext context, AppState appState) {
+  appState.refreshNotifications();
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetCtx) {
+      return AnimatedBuilder(
+        animation: appState,
+        builder: (ctx, _) {
+          final isAr = appState.isArabic;
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final items = appState.notifications;
+          return Directionality(
+            textDirection: appState.textDirection,
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.onSurface : Colors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(22),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAr ? 'سجل الإشعارات' : 'Notification History',
+                          style: AppTextStyles.headlineSm.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? AppColors.inverseOnSurface
+                                : AppColors.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (appState.unreadNotificationCount > 0)
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              await appState.markAllNotificationsRead();
+                            } catch (_) {}
+                          },
+                          child: Text(
+                            isAr ? 'تحديد الكل كمقروء' : 'Mark all read',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Text(
+                        isAr
+                            ? 'لا توجد إشعارات حتى الآن.'
+                            : 'No notifications yet.',
+                        style: AppTextStyles.bodyMd.copyWith(
+                          color: isDark
+                              ? AppColors.outlineVariant
+                              : AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (itemCtx, idx) {
+                          final n = items[idx];
+                          final id = (n['notification_id'] as num?)?.toInt() ??
+                              int.tryParse('${n['notification_id'] ?? ''}');
+                          final isUnread = n['read_status'] == 'unread';
+                          final title = (n['title'] ?? 'AgriTech').toString();
+                          final message = (n['message'] ?? '').toString();
+                          final type = (n['notification_type'] ?? '').toString();
+                          final refId = (n['reference_id'] as num?)?.toInt() ??
+                              int.tryParse('${n['reference_id'] ?? ''}');
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            leading: Icon(
+                              isUnread
+                                  ? Icons.notifications_active_rounded
+                                  : Icons.notifications_none_rounded,
+                              color: isUnread
+                                  ? AppColors.primaryContainer
+                                  : AppColors.onSurfaceVariant,
+                            ),
+                            title: Text(
+                              title,
+                              style: AppTextStyles.labelLg.copyWith(
+                                fontWeight: isUnread
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isDark
+                                    ? AppColors.inverseOnSurface
+                                    : AppColors.onSurface,
+                              ),
+                            ),
+                            subtitle: message.isNotEmpty
+                                ? Text(
+                                    message,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.bodySm.copyWith(
+                                      color: isDark
+                                          ? AppColors.outlineVariant
+                                          : AppColors.onSurfaceVariant,
+                                    ),
+                                  )
+                                : null,
+                            onTap: () async {
+                              if (id != null && isUnread) {
+                                try {
+                                  await appState.markNotificationRead(id);
+                                } catch (_) {}
+                              }
+                              if (!sheetCtx.mounted) return;
+                              Navigator.of(sheetCtx).pop();
+                              _navigateFromInAppNotification(
+                                context,
+                                appState,
+                                type,
+                                refId,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
+void _navigateFromInAppNotification(
+  BuildContext context,
+  AppState appState,
+  String notificationType,
+  int? referenceId,
+) {
+  final nav = Navigator.of(context);
+  switch (notificationType) {
+    case 'inquiry':
+      if (referenceId != null && referenceId > 0) {
+        nav.pushNamed(
+          AppRoutes.supportTicketDetails,
+          arguments: SupportTicketDetailsArgs(
+            ticketId: referenceId,
+            isAdmin: appState.isAdmin,
+          ),
+        );
+        return;
+      }
+      nav.pushNamed(
+        appState.isAdmin
+            ? AppRoutes.adminSupportTickets
+            : AppRoutes.mySupportTickets,
+      );
+    case 'sensor_alert':
+      if (appState.isFarmer && referenceId != null && referenceId > 0) {
+        nav.pushNamed(AppRoutes.iotSensorDetails, arguments: referenceId);
+        return;
+      }
+      nav.pushNamed(
+        appState.isFarmer
+            ? AppRoutes.monitoring
+            : AppRoutes.homeRouteForRole(appState.activeRole),
+      );
+    case 'disease_alert':
+      nav.pushNamed(
+        appState.isFarmer
+            ? AppRoutes.diagnosisHistory
+            : AppRoutes.homeRouteForRole(appState.activeRole),
+      );
+    case 'reservation_order':
+      nav.pushNamed(
+        appState.isBuyer
+            ? AppRoutes.buyerHome
+            : (appState.isFarmer
+                  ? AppRoutes.myProducts
+                  : AppRoutes.adminDashboard),
+      );
+    case 'system':
+      if (referenceId != null && referenceId > 0) {
+        nav.pushNamed(
+          appState.isAdmin
+              ? AppRoutes.adminProducts
+              : (appState.isFarmer
+                    ? AppRoutes.myProducts
+                    : AppRoutes.homeRouteForRole(appState.activeRole)),
+        );
+      }
+    default:
+      break;
+  }
+}
+
+class _SyncMetricChip extends StatelessWidget {
+  const _SyncMetricChip({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          '$label: $value',
+          style: AppTextStyles.labelSm.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }

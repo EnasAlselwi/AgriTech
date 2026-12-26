@@ -7,6 +7,7 @@ import '../../../../models/admin_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 9: Platform and Product Management (`إدارة المنصة والمنتجات`).
 /// Faithful implementation of `design_reference/stitch_agritech_admin/.../agritech_3/code.html`.
@@ -23,6 +24,15 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   String _selectedFilter = 'all'; // 'all' | 'approved' | 'pending' | 'rejected'
   bool _sortNewestFirst = true;
   final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      AppStateScope.of(context).refreshAdminProducts();
+    });
+  }
 
   @override
   void dispose() {
@@ -82,7 +92,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
     final rejectedDisplay = rejectedDelta;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -91,17 +101,60 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة المنصة والمنتجات',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('إدارة المنصة والمنتجات'),
               subtitle:
-                  'مراجعة وإدارة المنتجات المنشورة من المزارعين في المنصة.',
-              replaceSettingsWithBackWhenCanPop: true,
+                  AppStrings.tr('مراجعة وإدارة المنتجات المنشورة من المزارعين في المنصة.'),
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 26),
+              onRefresh: () => appState.refreshAdminProducts(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (appState.isLoadingAdminProducts) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: const LinearProgressIndicator(minHeight: 3),
+                    ),
+                    SizedBox(height: 10),
+                  ],
+                  if (appState.adminProductsError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorSoftBackground,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 18,
+                            color: AppColors.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              appState.adminProductsError!,
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: AppColors.errorDarkText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => appState.refreshAdminProducts(),
+                            child: Text(AppStrings.tr('إعادة')),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                  ],
                   // 1. Summary Card (`ملخص المنتجات`)
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -112,10 +165,14 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     ),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 10,
@@ -127,7 +184,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'ملخص المنتجات',
+                                  AppStrings.tr('ملخص المنتجات'),
                                   style: AppTextStyles.headlineSm.copyWith(
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w700,
@@ -146,7 +203,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'محدث الآن',
+                                AppStrings.tr('محدث الآن'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   fontSize: 10.5,
                                   color: AppColors.primary,
@@ -165,7 +222,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.view_in_ar_outlined,
                                   color: AppColors.primary,
                                   value: '$totalDisplay',
-                                  label: 'إجمالي المنتجات',
+                                  label: AppStrings.tr('إجمالي المنتجات'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -175,7 +232,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.check_circle,
                                   color: const Color(0xFF22874E),
                                   value: '$approvedDisplay',
-                                  label: 'معتمدة',
+                                  label: AppStrings.tr('معتمدة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -185,7 +242,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.access_time_rounded,
                                   color: const Color(0xFFDF6800),
                                   value: '$pendingDisplay',
-                                  label: 'بانتظار المراجعة',
+                                  label: AppStrings.tr('بانتظار المراجعة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -195,7 +252,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                   icon: Icons.cancel,
                                   color: const Color(0xFFCB2020),
                                   value: '$rejectedDisplay',
-                                  label: 'مرفوضة',
+                                  label: AppStrings.tr('مرفوضة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -231,23 +288,30 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.view_in_ar_outlined,
-                                color: Colors.white,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'قائمة المنتجات المرسلة من المزارعين',
-                                style: AppTextStyles.labelLg.copyWith(
+                          Expanded(
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.view_in_ar_outlined,
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w700,
+                                  size: 20,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.tr('قائمة المنتجات المرسلة من المزارعين'),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           const Icon(
                             Icons.chevron_right,
                             color: Colors.white,
@@ -265,8 +329,8 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     key: const Key('admin_products_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث عن منتج أو اسم المزارع...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.tr('ابحث عن منتج أو اسم المزارع...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -275,7 +339,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   // 4. Filter Chips (`الكل`, `معتمد`, `بانتظار`, `مرفوض`, `الأحدث`)
                   SingleChildScrollView(
@@ -284,7 +348,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                       children: [
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_all'),
-                          label: 'الكل',
+                          label: AppStrings.tr('الكل'),
                           selected: _selectedFilter == 'all',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -292,10 +356,10 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                           inactiveFg: textColor,
                           onTap: () => setState(() => _selectedFilter = 'all'),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_approved'),
-                          label: 'معتمد',
+                          label: AppStrings.tr('معتمد'),
                           selected: _selectedFilter == 'approved',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -304,10 +368,10 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                           onTap: () =>
                               setState(() => _selectedFilter = 'approved'),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_pending'),
-                          label: 'بانتظار',
+                          label: AppStrings.tr('بانتظار'),
                           selected: _selectedFilter == 'pending',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -316,10 +380,10 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                           onTap: () =>
                               setState(() => _selectedFilter = 'pending'),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_rejected'),
-                          label: 'مرفوض',
+                          label: AppStrings.tr('مرفوض'),
                           selected: _selectedFilter == 'rejected',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -328,10 +392,10 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                           onTap: () =>
                               setState(() => _selectedFilter = 'rejected'),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         _FilterChipBtn(
                           key: const Key('admin_products_filter_suspended'),
-                          label: 'موقوف',
+                          label: AppStrings.tr('موقوف'),
                           selected: _selectedFilter == 'suspended',
                           activeBg: AppColors.primaryContainer,
                           activeFg: Colors.white,
@@ -365,7 +429,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  _sortNewestFirst ? 'الأحدث' : 'الأقدم',
+                                  _sortNewestFirst ? AppStrings.tr('الأحدث') : AppStrings.tr('الأقدم'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -391,7 +455,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'قائمة المنتجات ($totalDisplay)',
+                        AppStrings.tr('قائمة المنتجات ($totalDisplay)'),
                         style: AppTextStyles.labelLg.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -412,7 +476,7 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                         border: Border.all(color: borderColor),
                       ),
                       child: Text(
-                        'لا توجد منتجات مطابقة للتصفية الحالية.',
+                        AppStrings.tr('لا توجد منتجات مطابقة للتصفية الحالية.'),
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodyMd.copyWith(color: subColor),
                       ),
@@ -586,15 +650,29 @@ class _AdminProductCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Col 1 (Right in RTL): Product Image
+          // Col 1 (Right in RTL): Product Image (network first with local fallback)
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              product.imageAsset,
-              width: 56,
-              height: 56,
-              fit: BoxFit.cover,
-            ),
+            child: (product.imageUrl != null &&
+                    product.imageUrl!.trim().isNotEmpty)
+                ? Image.network(
+                    product.imageUrl!,
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Image.asset(
+                      product.imageAsset,
+                      width: 56,
+                      height: 56,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Image.asset(
+                    product.imageAsset,
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                  ),
           ),
           const SizedBox(width: 10),
           // Col 2: Name & Short Description
@@ -719,7 +797,7 @@ class _AdminProductCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'عرض التفاصيل',
+                        AppStrings.tr('عرض التفاصيل'),
                         style: AppTextStyles.labelSm.copyWith(
                           fontSize: 10,
                           color: Colors.white,

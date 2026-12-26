@@ -290,11 +290,16 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'unverified@gmail.com']);
     }
 
-    public function test_09_google_login_is_rejected_for_farmer_and_admin_accounts(): void
+    public function test_09_google_login_allows_active_farmer_and_rejects_admin_and_suspended_farmer(): void
     {
         $admin = User::factory()->admin()->create(['email' => 'admin.user@gmail.com']);
         $farmer = User::factory()->farmer()->create(['email' => 'farmer.user@gmail.com']);
         Farmer::factory()->create(['user_id' => $farmer->user_id]);
+        $suspendedFarmer = User::factory()->farmer()->create([
+            'email' => 'suspended.farmer@gmail.com',
+            'account_status' => 'suspended',
+        ]);
+        Farmer::factory()->create(['user_id' => $suspendedFarmer->user_id]);
 
         $adminToken = str_repeat('e', 32).'.google_admin';
         $this->fakeVerifier->registerToken($adminToken, [
@@ -305,16 +310,42 @@ class AuthenticationAndCheckoutPhoneTest extends TestCase
 
         $farmerToken = str_repeat('f', 32).'.google_farmer';
         $this->fakeVerifier->registerToken($farmerToken, [
-            'uid' => 'firebase-uid-farmer-attempt',
+            'uid' => 'firebase-uid-farmer-link',
             'email' => 'farmer.user@gmail.com',
             'email_verified' => true,
         ]);
 
-        $this->postJson('/api/v1/auth/google', ['id_token' => $adminToken])->assertForbidden();
-        $this->postJson('/api/v1/auth/google', ['id_token' => $farmerToken])->assertForbidden();
+        $suspendedToken = str_repeat('s', 32).'.google_farmer_suspended';
+        $this->fakeVerifier->registerToken($suspendedToken, [
+            'uid' => 'firebase-uid-farmer-suspended',
+            'email' => 'suspended.farmer@gmail.com',
+            'email_verified' => true,
+        ]);
 
+        // Admin MUST stay rejected
+        $this->postJson('/api/v1/auth/google', ['id_token' => $adminToken])->assertForbidden();
         $this->assertNull($admin->refresh()->firebase_uid);
-        $this->assertNull($farmer->refresh()->firebase_uid);
+
+        // Suspended farmer MUST be rejected
+        $this->postJson('/api/v1/auth/google', ['id_token' => $suspendedToken])->assertForbidden();
+        $this->assertNull($suspendedFarmer->refresh()->firebase_uid);
+
+        // Active farmer IS allowed, linked safely without duplicate user or spurious Buyer row
+        $this->postJson('/api/v1/auth/google', ['id_token' => $farmerToken])
+            ->assertOk()
+            ->assertJsonPath('data.user.user_id', $farmer->user_id)
+            ->assertJsonPath('data.user.role', 'farmer');
+
+        $this->assertSame('firebase-uid-farmer-link', $farmer->refresh()->firebase_uid);
+        $this->assertDatabaseMissing('buyers', ['user_id' => $farmer->user_id]);
+
+        // Repeat login reuses linked farmer without duplication
+        $this->postJson('/api/v1/auth/google', ['id_token' => $farmerToken])
+            ->assertOk()
+            ->assertJsonPath('data.user.user_id', $farmer->user_id);
+
+        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('farmers', 2);
     }
 
     public function test_10_duplicate_and_conflicting_firebase_uid_protection(): void

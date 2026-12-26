@@ -11,6 +11,9 @@ enum AgriTechNavTab { home, monitoring, diagnosis, farms, account }
 /// The 5-tab bottom navigation bar matching the Stitch internal screen designs.
 /// Appears ONLY on authenticated internal screens (never on Login, Register,
 /// Forgot Password, Settings, or General Settings).
+///
+/// The green circular active indicator (`AppColors.tertiary`) slides smoothly
+/// to whichever tab is currently selected across all 5 tabs in both RTL and LTR.
 class AgriTechBottomNav extends StatelessWidget {
   const AgriTechBottomNav({super.key, required this.currentTab});
 
@@ -31,9 +34,12 @@ class AgriTechBottomNav extends StatelessWidget {
       case AgriTechNavTab.account:
         targetRoute = AppRoutes.myAccount;
     }
-    // Preserve navigation history stack so the Back button can return to the
-    // actual previous screen as required.
-    Navigator.of(context).pushNamed(targetRoute);
+    // Switching between top-level farmer sections keeps the navigation stack
+    // flat so main sections always display Settings instead of Back.
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      targetRoute,
+      (route) => false,
+    );
   }
 
   @override
@@ -43,6 +49,49 @@ class AgriTechBottomNav extends StatelessWidget {
     final bgColor = isDark
         ? AppColors.inverseSurface
         : AppColors.surfaceContainer;
+
+    const tabs = <AgriTechNavTab>[
+      AgriTechNavTab.home,
+      AgriTechNavTab.monitoring,
+      AgriTechNavTab.diagnosis,
+      AgriTechNavTab.farms,
+      AgriTechNavTab.account,
+    ];
+    final items = <(AgriTechNavTab, IconData, String, Key)>[
+      (
+        AgriTechNavTab.home,
+        Icons.yard_outlined,
+        strings.navHome,
+        const Key('nav_tab_home'),
+      ),
+      (
+        AgriTechNavTab.monitoring,
+        Icons.sensors,
+        strings.navMonitoring,
+        const Key('nav_tab_monitoring'),
+      ),
+      (
+        AgriTechNavTab.diagnosis,
+        Icons.photo_camera_outlined,
+        strings.navDiagnosis,
+        const Key('nav_tab_diagnosis'),
+      ),
+      (
+        AgriTechNavTab.farms,
+        Icons.terrain_outlined,
+        strings.navMyFarms,
+        const Key('nav_tab_farms'),
+      ),
+      (
+        AgriTechNavTab.account,
+        Icons.manage_accounts_outlined,
+        strings.navMyAccount,
+        const Key('nav_tab_account'),
+      ),
+    ];
+    final selectedIndex = tabs.indexOf(currentTab).clamp(0, tabs.length - 1);
+    const circleSize = 40.0;
+    const barHeight = 72.0;
 
     return Container(
       decoration: BoxDecoration(
@@ -67,40 +116,51 @@ class AgriTechBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 72,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavStandardItem(
-                icon: Icons.yard_outlined,
-                label: strings.navHome,
-                isSelected: currentTab == AgriTechNavTab.home,
-                onTap: () => _onTapTab(context, AgriTechNavTab.home),
-              ),
-              _NavStandardItem(
-                icon: Icons.sensors,
-                label: strings.navMonitoring,
-                isSelected: currentTab == AgriTechNavTab.monitoring,
-                onTap: () => _onTapTab(context, AgriTechNavTab.monitoring),
-              ),
-              _NavCenterCameraItem(
-                label: strings.navDiagnosis,
-                isSelected: currentTab == AgriTechNavTab.diagnosis,
-                onTap: () => _onTapTab(context, AgriTechNavTab.diagnosis),
-              ),
-              _NavStandardItem(
-                icon: Icons.terrain_outlined,
-                label: strings.navMyFarms,
-                isSelected: currentTab == AgriTechNavTab.farms,
-                onTap: () => _onTapTab(context, AgriTechNavTab.farms),
-              ),
-              _NavStandardItem(
-                icon: Icons.manage_accounts_outlined,
-                label: strings.navMyAccount,
-                isSelected: currentTab == AgriTechNavTab.account,
-                onTap: () => _onTapTab(context, AgriTechNavTab.account),
-              ),
-            ],
+          height: barHeight,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final slotWidth = constraints.maxWidth / tabs.length;
+              final indicatorStart =
+                  slotWidth * selectedIndex + (slotWidth - circleSize) / 2;
+              return Stack(
+                children: [
+                  AnimatedPositionedDirectional(
+                    key: const Key('bottom_nav_active_indicator'),
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    start: indicatorStart,
+                    top: 6,
+                    child: Container(
+                      width: circleSize,
+                      height: circleSize,
+                      decoration: const BoxDecoration(
+                        color: AppColors.tertiary,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x331E4E12),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (final item in items)
+                        _NavTabItem(
+                          key: item.$4,
+                          icon: item.$2,
+                          label: item.$3,
+                          isSelected: currentTab == item.$1,
+                          onTap: () => _onTapTab(context, item.$1),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -108,8 +168,9 @@ class AgriTechBottomNav extends StatelessWidget {
   }
 }
 
-class _NavStandardItem extends StatelessWidget {
-  const _NavStandardItem({
+class _NavTabItem extends StatelessWidget {
+  const _NavTabItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.isSelected,
@@ -124,84 +185,45 @@ class _NavStandardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeColor = isDark ? AppColors.inversePrimary : AppColors.primary;
-    final inactiveColor = isDark
-        ? AppColors.outlineVariant
-        : AppColors.onSurfaceVariant;
-    final color = isSelected ? activeColor : inactiveColor;
-
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 23, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: AppTextStyles.labelSm.copyWith(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _NavCenterCameraItem extends StatelessWidget {
-  const _NavCenterCameraItem({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeTextColor = isDark
         ? AppColors.inversePrimary
         : AppColors.primary;
-    final inactiveTextColor = isDark
+    final inactiveColor = isDark
         ? AppColors.outlineVariant
         : AppColors.onSurfaceVariant;
 
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            Container(
+            const SizedBox(height: 6),
+            SizedBox(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                color: AppColors.tertiary,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.photo_camera_outlined,
-                color: Colors.white,
-                size: 20,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    icon,
+                    key: ValueKey('${icon.codePoint}_$isSelected'),
+                    size: 21,
+                    color: isSelected ? Colors.white : inactiveColor,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 2),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.labelSm.copyWith(
-                fontSize: 11.5,
+                fontSize: 11.2,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? activeTextColor : inactiveTextColor,
+                color: isSelected ? activeTextColor : inactiveColor,
               ),
             ),
           ],

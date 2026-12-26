@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -29,7 +30,7 @@ class MonitoringPage extends StatelessWidget {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             child: Column(
@@ -37,7 +38,7 @@ class MonitoringPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'اختر المزرعة للمراقبة',
+                  AppStrings.tr('اختر المزرعة للمراقبة'),
                   style: AppTextStyles.headlineSm.copyWith(
                     color: textColor,
                     fontWeight: FontWeight.w700,
@@ -103,9 +104,10 @@ class MonitoringPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final strings = AppStrings.of(context);
     if (appState.farms.isEmpty) {
       return Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: strings.textDirection,
         child: Scaffold(
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? AppColors.onSurface
@@ -116,31 +118,34 @@ class MonitoringPage extends StatelessWidget {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AgriTechInternalHeader(
-                title: 'المراقبة الحية',
-                subtitle: 'لا توجد مزارع مسجلة بعد',
+              AgriTechInternalHeader(
+                title: strings.monitoringTitle,
+                subtitle: strings.isAr
+                    ? AppStrings.tr('لا توجد مزارع مسجلة بعد')
+                    : 'No farms registered yet',
+                showBackButton: false,
               ),
               AgriTechWhiteSheetContainer(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
                     const Icon(Icons.sensors_off_outlined, size: 54, color: AppColors.outlineVariant),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Text(
-                      'أضف مزرعة أولاً لبدء عرض الحساسات والقراءات الحية.',
+                      AppStrings.tr('أضف مزرعة أولاً لبدء عرض الحساسات والقراءات الحية.'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodyMd,
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () => Navigator.of(context).pushNamed(AppRoutes.myFarms),
-                      child: const Text('الانتقال إلى مزارعي'),
+                      child: Text(AppStrings.tr('الانتقال إلى مزارعي')),
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).pushNamed(AppRoutes.esp32Connect),
                       icon: const Icon(Icons.bluetooth_connected, size: 18),
-                      label: const Text('ربط وحدة ESP32'),
+                      label: Text(AppStrings.tr('ربط وحدة ESP32')),
                     ),
                   ],
                 ),
@@ -175,7 +180,7 @@ class MonitoringPage extends StatelessWidget {
         : AppColors.borderOutline;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -184,10 +189,10 @@ class MonitoringPage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'المراقبة الزراعية',
-              subtitle: 'تابع حالة الحساسات والقراءات الحالية',
-              replaceSettingsWithBackWhenCanPop: true,
+            AgriTechInternalHeader(
+              title: strings.monitoringTitle,
+              subtitle: strings.monitoringSubtitle,
+              showBackButton: false,
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
@@ -203,17 +208,23 @@ class MonitoringPage extends StatelessWidget {
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.fieldSensors),
                           icon: const Icon(Icons.sensors, size: 18),
-                          label: const Text('حساسات الحقول'),
+                          label: Text(
+                            strings.isAr ? 'حساسات الحقول' : 'Field Sensors',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
                           key: const Key('monitoring_esp32_connect_button'),
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.esp32Connect),
                           icon: const Icon(Icons.bluetooth_connected, size: 18),
-                          label: const Text('ربط ESP32'),
+                          label: Text(
+                            strings.isAr ? 'ربط ESP32' : 'Connect ESP32',
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
@@ -222,7 +233,7 @@ class MonitoringPage extends StatelessWidget {
 
                   // --- 1. المزرعة المحددة ---
                   Text(
-                    'المزرعة المحددة',
+                    AppStrings.tr('المزرعة المحددة'),
                     style: AppTextStyles.labelSm.copyWith(color: subColor),
                   ),
                   const SizedBox(height: 8),
@@ -280,7 +291,7 @@ class MonitoringPage extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(99),
                                       ),
                                       child: Text(
-                                        'نشطة',
+                                        AppStrings.tr('نشطة'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: AppColors.primaryContainer,
                                           fontWeight: FontWeight.w700,
@@ -323,19 +334,25 @@ class MonitoringPage extends StatelessWidget {
 
                   // --- 2. ملخص المراقبة ---
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'ملخص المراقبة',
-                        style: AppTextStyles.headlineSm.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: textColor,
+                      Expanded(
+                        child: Text(
+                          AppStrings.tr('ملخص المراقبة'),
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.headlineSm.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: textColor,
+                          ),
                         ),
                       ),
-                      Text(
-                        '$onlineSensors مستشعر نشط',
-                        style: AppTextStyles.bodySm.copyWith(color: subColor),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          AppStrings.tr('$onlineSensors مستشعر نشط'),
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySm.copyWith(color: subColor),
+                        ),
                       ),
                     ],
                   ),
@@ -361,7 +378,7 @@ class MonitoringPage extends StatelessWidget {
                               iconColor: AppColors.primaryContainer,
                               iconBg: AppColors.badgeSoftGreen,
                               value: '$totalSensors',
-                              label: 'إجمالي الحساسات',
+                              label: AppStrings.tr('إجمالي الحساسات'),
                               textColor: textColor,
                               subColor: subColor,
                             ),
@@ -373,7 +390,7 @@ class MonitoringPage extends StatelessWidget {
                               iconColor: const Color(0xFF15803D),
                               iconBg: AppColors.badgeSoftGreen,
                               value: '$onlineSensors',
-                              label: 'متصلة',
+                              label: AppStrings.tr('متصلة'),
                               textColor: const Color(0xFF15803D),
                               subColor: subColor,
                             ),
@@ -385,7 +402,7 @@ class MonitoringPage extends StatelessWidget {
                               iconColor: const Color(0xFFD97706),
                               iconBg: const Color(0xFFFEF3C7),
                               value: '$alertSensors',
-                              label: 'تنبيهات',
+                              label: AppStrings.tr('تنبيهات'),
                               textColor: const Color(0xFFB45309),
                               subColor: subColor,
                             ),
@@ -398,11 +415,14 @@ class MonitoringPage extends StatelessWidget {
                   const SizedBox(height: 22),
 
                   // --- 3. القراءات الحالية ---
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Text(
-                        'القراءات الحالية',
+                        AppStrings.tr('القراءات الحالية'),
                         style: AppTextStyles.headlineSm.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -410,6 +430,7 @@ class MonitoringPage extends StatelessWidget {
                         ),
                       ),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -433,7 +454,7 @@ class MonitoringPage extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
-                                  'محدث تلقائيًا',
+                                  AppStrings.tr('محدث تلقائيًا'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: AppColors.primaryContainer,
                                     fontWeight: FontWeight.w700,
@@ -444,7 +465,7 @@ class MonitoringPage extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'الآن',
+                            AppStrings.tr('الآن'),
                             style: AppTextStyles.bodySm.copyWith(
                               color: subColor,
                             ),
@@ -473,7 +494,7 @@ class MonitoringPage extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'لا توجد قراءات حساسات مسجلة لهذه المزرعة بعد.',
+                              AppStrings.tr('لا توجد قراءات حساسات مسجلة لهذه المزرعة بعد.'),
                               style: AppTextStyles.bodyMd.copyWith(
                                 color: subColor,
                               ),
@@ -511,16 +532,17 @@ class MonitoringPage extends StatelessWidget {
                           icon: icon,
                           iconColor: iconColor,
                           iconBg: iconBg,
-                          title: sensor.shortName,
-                          subtitle: sensor.name,
-                          connectionBadge:
-                              isWarning ? 'يحتاج انتباه' : 'متصل',
+                          title: AppStrings.tr(sensor.shortName),
+                          subtitle: AppStrings.tr(sensor.name),
+                          connectionBadge: AppStrings.tr(
+                            isWarning ? 'يحتاج انتباه' : 'متصل',
+                          ),
                           isWarning: isWarning,
                           value: sensor.currentValue,
                           unit: sensor.unit,
-                          timeAgo: sensor.lastUpdated,
-                          statusNote: eval.diagnosisText,
-                          statusPill: isWarning ? 'تنبيه' : 'طبيعي',
+                          timeAgo: AppStrings.tr(sensor.lastUpdated),
+                          statusNote: AppStrings.tr(eval.diagnosisText),
+                          statusPill: AppStrings.tr(isWarning ? 'تنبيه' : 'طبيعي'),
                           onTap: () {
                             if (globalIdx >= 0) {
                               appState.selectSensor(globalIdx);
@@ -574,7 +596,7 @@ class MonitoringPage extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'عرض سجل القراءات السابقة',
+                              AppStrings.tr('عرض سجل القراءات السابقة'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -626,7 +648,7 @@ class MonitoringPage extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'التوصيات الزراعية الذكية',
+                                    AppStrings.tr('التوصيات الزراعية الذكية'),
                                     style: AppTextStyles.headlineSm.copyWith(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
@@ -635,7 +657,7 @@ class MonitoringPage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'اطلع على الإجراءات المقترحة وجدولة الري بناءً على تحليلات الحساسات اللحظية.',
+                                    AppStrings.tr('اطلع على الإجراءات المقترحة وجدولة الري بناءً على تحليلات الحساسات اللحظية.'),
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: subColor,
                                     ),
@@ -654,11 +676,15 @@ class MonitoringPage extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'عرض التوصيات والمهام',
-                                style: AppTextStyles.labelLg.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  AppStrings.tr('عرض التوصيات والمهام'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelLg.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -729,6 +755,8 @@ class _MonitoringSummaryItem extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: AppTextStyles.labelSm.copyWith(color: subColor),
         ),
       ],
@@ -894,6 +922,7 @@ class _SensorReadingDetailCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,

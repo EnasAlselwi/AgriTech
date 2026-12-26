@@ -14,9 +14,12 @@ import HeroAmbientBackground from './HeroAmbientBackground';
 import HeroParticlesBackground from './HeroParticlesBackground';
 import { useSettings } from '../../context/SettingsContext';
 import { mockProducts } from '../../data/mockData';
+import { USE_MOCK_API, formatProductPrice } from '../../services/api';
 
 // مكوّن الواجهة الترحيبية العصري المفتوح بمجسم هاتف ثلاثي الأبعاد وكرات زجاجية وإحصائيات عائمة
 export default function Hero({
+  products = [],
+  isLoading = false,
   onSelectProduct = () => {},
   onBrowseStore,
 }) {
@@ -103,8 +106,8 @@ export default function Hero({
     }
   };
 
-  // اختيار أول 4 محاصيل حقيقية لعرضها في الشاشة المصغرة للهاتف
-  const miniCrops = mockProducts.slice(0, 4);
+  // اختيار أول 4 محاصيل معتمدة لعرضها في الشاشة المصغرة للهاتف (دون بيانات تجريبية في الوضع الحي)
+  const miniCrops = (USE_MOCK_API ? mockProducts : products).slice(0, 4);
 
   return (
     <section
@@ -363,9 +366,17 @@ export default function Hero({
                     <span className="text-[#7BC662] text-[9px]">• حي</span>
                   </div>
 
-                  {/* شبكة مصغّرة من 4 محاصيل حقيقية قابلة للنقر لفتح التفاصيل مع أسعار ونصوص مميزة #7BC662 */}
+                  {/* شبكة مصغّرة من 4 محاصيل معتمدة قابلة للنقر لفتح التفاصيل مع أسعار وعملة فعلية */}
                   <div className="grid grid-cols-2 gap-2 flex-1 overflow-hidden">
-                    {miniCrops.map((item) => {
+                    {miniCrops.length === 0 ? (
+                      <div className="col-span-2 rounded-xl bg-white/5 border border-white/10 p-3 flex items-center justify-center text-center">
+                        <span className="text-[10px] font-medium text-white/70 leading-relaxed">
+                          {isLoading
+                            ? (isEnglish ? 'Loading approved crops...' : 'جاري جلب المحاصيل...')
+                            : (isEnglish ? 'No approved crops published yet' : 'لا توجد محاصيل معتمدة حالياً')}
+                        </span>
+                      </div>
+                    ) : miniCrops.map((item) => {
                       const itemName = isEnglish ? (item.name_en || item.name) : item.name;
                       return (
                         <div
@@ -384,8 +395,8 @@ export default function Hero({
                             <span className="block text-[9px] font-bold text-white truncate leading-tight">
                               {itemName}
                             </span>
-                            <span className="block text-[9px] font-extrabold text-[#7BC662] mt-0.5">
-                              ${item.price.toFixed(2)}
+                            <span className="block text-[9px] font-extrabold text-[#7BC662] mt-0.5" dir="ltr">
+                              {formatProductPrice(item.price, item.currency, isEnglish)}
                             </span>
                           </div>
                         </div>

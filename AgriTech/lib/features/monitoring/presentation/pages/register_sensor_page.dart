@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
@@ -8,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 2 — Register & Assign Sensor (`تسجيل وربط حساس بحقل`).
 ///
@@ -21,7 +21,6 @@ class RegisterSensorPage extends StatefulWidget {
 }
 
 class _RegisterSensorPageState extends State<RegisterSensorPage> {
-  final _serialCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
 
   String? _selectedFarmId;
@@ -32,31 +31,6 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
   bool _isSaving = false;
   String? _errorMsg;
   bool _initialized = false;
-  bool _serialManuallyEdited = false;
-
-  String _suggestSerialNumber(AppState appState, String? typeCode) {
-    final prefix = switch ((typeCode ?? '').toUpperCase().trim()) {
-      'DHT22' => 'DHT22',
-      'YL-69' => 'YL69',
-      _ => (typeCode ?? 'SNS').toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), ''),
-    };
-    final existing = appState.iotSensors
-        .map((s) => s.serialNumber.toUpperCase().trim())
-        .toSet();
-    for (var i = 1; i <= 999; i++) {
-      final candidate = '$prefix-${i.toString().padLeft(3, '0')}';
-      if (!existing.contains(candidate)) return candidate;
-    }
-    return '$prefix-001';
-  }
-
-  void _applySuggestedSerial(AppState appState, String? typeCode, {bool force = false}) {
-    if (!force && _serialManuallyEdited && _serialCtrl.text.trim().isNotEmpty) {
-      return;
-    }
-    _serialCtrl.text = _suggestSerialNumber(appState, typeCode);
-    _serialManuallyEdited = false;
-  }
 
   @override
   void didChangeDependencies() {
@@ -69,7 +43,6 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
       }
       if (appState.iotSensorTypes.isNotEmpty) {
         _selectedSensorTypeCode = appState.iotSensorTypes.first.code;
-        _applySuggestedSerial(appState, _selectedSensorTypeCode, force: true);
       }
       if (appState.iotDevices.isNotEmpty) {
         _selectedDeviceId = appState.iotDevices.first.id;
@@ -86,9 +59,6 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
             _selectedDeviceId ??= appState.iotDevices.isNotEmpty
                 ? appState.iotDevices.first.id
                 : null;
-            if (_serialCtrl.text.trim().isEmpty && _selectedSensorTypeCode != null) {
-              _applySuggestedSerial(appState, _selectedSensorTypeCode, force: true);
-            }
           });
         });
       }
@@ -97,14 +67,12 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
 
   @override
   void dispose() {
-    _serialCtrl.dispose();
     _descCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _showQuickRegisterDeviceDialog(AppState appState) async {
     final isAr = appState.isArabic;
-    final codeCtrl = TextEditingController();
     final nameCtrl = TextEditingController();
     String? dialogErr;
     bool saving = false;
@@ -122,20 +90,19 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
-                  key: const Key('esp32_code_input'),
-                  controller: codeCtrl,
-                  decoration: InputDecoration(
-                    labelText: isAr ? 'رمز الوحدة (Device Code) *' : 'Device Code *',
-                    hintText: 'ESP32-FARM-01',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
                   key: const Key('esp32_name_input'),
                   controller: nameCtrl,
                   decoration: InputDecoration(
                     labelText: isAr ? 'اسم الوحدة (اختياري)' : 'Board Name (optional)',
+                    hintText: isAr ? 'مثال: محطة المدرج الشمالي' : 'e.g. North Terrace Node',
                   ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isAr
+                      ? AppStrings.tr('سيتم توليد رمز فريد للوحدة (ESP32-XXXXXX) تلقائياً.')
+                      : 'A unique board code (ESP32-XXXXXX) will be generated automatically.',
+                  style: AppTextStyles.labelSm,
                 ),
                 if (dialogErr != null) ...[
                   const SizedBox(height: 8),
@@ -156,22 +123,12 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                 onPressed: saving
                     ? null
                     : () async {
-                        final code = codeCtrl.text.trim();
-                        if (code.isEmpty) {
-                          setDialogState(() {
-                            dialogErr = isAr
-                                ? 'يرجى إدخال رمز وحدة ESP32.'
-                                : 'Device code is required.';
-                          });
-                          return;
-                        }
                         setDialogState(() {
                           saving = true;
                           dialogErr = null;
                         });
                         try {
                           final created = await appState.registerEsp32Device(
-                            deviceCode: code,
                             deviceName: nameCtrl.text.trim(),
                           );
                           if (mounted) {
@@ -187,7 +144,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                           setDialogState(() {
                             saving = false;
                             dialogErr = isAr
-                                ? 'تعذر تسجيل وحدة ESP32.'
+                                ? AppStrings.tr('تعذر تسجيل وحدة ESP32.')
                                 : 'Failed to register ESP32 board.';
                           });
                         }
@@ -203,15 +160,10 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
 
   Future<void> _submit(AppState appState) async {
     final isAr = appState.isArabic;
-    final serial = _serialCtrl.text
-        .trim()
-        .toUpperCase()
-        .replaceAll(RegExp(r'[\s_]+'), '-');
-    _serialCtrl.text = serial;
     if (_selectedFieldId == null) {
       setState(() {
         _errorMsg = isAr
-            ? 'يجب اختيار الحقل الزراعي قبل تسجيل الحساس.'
+            ? AppStrings.tr('يجب اختيار الحقل الزراعي قبل تسجيل الحساس.')
             : 'A field must be selected before registering the sensor.';
       });
       return;
@@ -219,7 +171,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
     if (_selectedDeviceId == null) {
       setState(() {
         _errorMsg = isAr
-            ? 'يرجى اختيار أو تسجيل وحدة ESP32 مرتبطة بالحساس.'
+            ? AppStrings.tr('يرجى اختيار أو تسجيل وحدة ESP32 مرتبطة بالحساس.')
             : 'Please select or register an ESP32 controller.';
       });
       return;
@@ -227,14 +179,6 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
     if (_selectedSensorTypeCode == null || _selectedSensorTypeCode!.isEmpty) {
       setState(() {
         _errorMsg = isAr ? 'يرجى اختيار نوع الحساس.' : 'Please select a sensor type.';
-      });
-      return;
-    }
-    if (serial.isEmpty || !RegExp(r'^[A-Z0-9]+(-[A-Z0-9]+)*$').hasMatch(serial)) {
-      setState(() {
-        _errorMsg = isAr
-            ? 'يرجى إدخال رقم تسلسلي صحيح (حروف إنجليزية كبيرة وأرقام وشرطة - فقط، مثل DHT22-001).'
-            : 'Enter a valid serial number (uppercase letters, digits, and hyphens only, e.g. DHT22-001).';
       });
       return;
     }
@@ -255,7 +199,6 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
       await appState.registerFieldSensor(
         fieldId: _selectedFieldId!,
         deviceId: _selectedDeviceId!,
-        serialNumber: serial,
         sensorType: _selectedSensorTypeCode!,
         unitOfMeasure: unit,
         description: _descCtrl.text.trim(),
@@ -266,7 +209,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
           SnackBar(
             content: Text(
               isAr
-                  ? 'تم تسجيل الحساس وربطه بالحقل بنجاح (حالة الاتصال: غير متصل بعد).'
+                  ? AppStrings.tr('تم تسجيل الحساس وربطه بالحقل بنجاح (حالة الاتصال: غير متصل بعد).')
                   : 'Sensor registered and assigned to field (status: not connected yet).',
             ),
           ),
@@ -285,7 +228,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
         setState(() {
           _isSaving = false;
           _errorMsg = isAr
-              ? 'تعذر حفظ الحساس. يرجى التحقق من الاتصال والمحاولة مجدداً.'
+              ? AppStrings.tr('تعذر حفظ الحساس. يرجى التحقق من الاتصال والمحاولة مجدداً.')
               : 'Failed to save sensor. Check connectivity and try again.';
         });
       }
@@ -398,7 +341,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                   if (fieldsForFarm.isEmpty)
                     Text(
                       isAr
-                          ? 'لا توجد حقول في المزرعة المختارة. أضف حقلاً من شاشة إدارة الحقول أولاً.'
+                          ? AppStrings.tr('لا توجد حقول في المزرعة المختارة. أضف حقلاً من شاشة إدارة الحقول أولاً.')
                           : 'No fields in the selected farm. Create a field first.',
                       style: AppTextStyles.labelSm.copyWith(color: subColor),
                     )
@@ -450,68 +393,15 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                         .toList(),
                     onChanged: (val) => setState(() {
                       _selectedSensorTypeCode = val;
-                      _applySuggestedSerial(appState, val);
                     }),
                   ),
                   const SizedBox(height: 12),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        isAr ? 'الرقم التسلسلي للحساس *' : 'Serial Number *',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => setState(
-                          () => _applySuggestedSerial(
-                            appState,
-                            _selectedSensorTypeCode,
-                            force: true,
-                          ),
-                        ),
-                        icon: const Icon(Icons.auto_fix_high, size: 15),
-                        label: Text(isAr ? 'اقتراح تلقائي' : 'Auto-fill'),
-                      ),
-                    ],
-                  ),
-                  TextField(
-                    key: const Key('sensor_serial_input'),
-                    controller: _serialCtrl,
-                    textDirection: TextDirection.ltr,
-                    textCapitalization: TextCapitalization.characters,
-                    inputFormatters: [
-                      TextInputFormatter.withFunction((oldVal, newVal) {
-                        final normalized = newVal.text
-                            .toUpperCase()
-                            .replaceAll(RegExp(r'[\s_]+'), '-')
-                            .replaceAll(RegExp(r'[^A-Z0-9-]'), '');
-                        return TextEditingValue(
-                          text: normalized,
-                          selection: TextSelection.collapsed(
-                            offset: normalized.length,
-                          ),
-                        );
-                      }),
-                    ],
-                    onChanged: (_) => _serialManuallyEdited = true,
-                    decoration: InputDecoration(
-                      hintText: _suggestSerialNumber(
-                        appState,
-                        _selectedSensorTypeCode,
-                      ),
-                      helperText: isAr
-                          ? 'يُنسّق تلقائياً: حروف كبيرة وشرطة (-) فقط — يطابق Firmware اللوحة.'
-                          : 'Auto-formatted: uppercase & hyphens (-) only to match ESP32 firmware.',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
                       Text(
                         isAr ? 'وحدة التحكم ESP32 *' : 'ESP32 Controller *',
@@ -534,7 +424,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                     isExpanded: true,
                     decoration: InputDecoration(
                       hintText: isAr
-                          ? 'اختر وحدة ESP32'
+                          ? AppStrings.tr('اختر وحدة ESP32')
                           : 'Select ESP32 controller',
                     ),
                     items: appState.iotDevices
@@ -595,7 +485,7 @@ class _RegisterSensorPageState extends State<RegisterSensorPage> {
                     controller: _descCtrl,
                     decoration: InputDecoration(
                       hintText: isAr
-                          ? 'مثال: حساس القطاع الشمالي'
+                          ? AppStrings.tr('مثال: حساس القطاع الشمالي')
                           : 'e.g. North terrace sensor',
                     ),
                   ),

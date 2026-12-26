@@ -23,10 +23,13 @@ use App\Services\Firebase\InvalidFirebaseIdTokenException;
 use App\Services\SocialAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 class AuthController extends Controller
 {
@@ -70,14 +73,17 @@ class AuthController extends Controller
             return $user;
         });
 
+        $emailResult = $this->dispatchEmailVerification($user);
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
             'success' => true,
-            'message' => 'Account registered successfully.',
+            'message' => $this->verificationDispatchMessage($emailResult['sent'], $emailResult['delivery']),
             'data' => [
                 'token' => $token,
                 'token_type' => 'Bearer',
+                'verification_email_sent' => $emailResult['sent'],
+                'mail_delivery' => $emailResult['delivery'],
                 'user' => $user->load(['farmer', 'buyer']),
             ],
         ], 201);
@@ -123,6 +129,7 @@ class AuthController extends Controller
         return $this->authenticateSocialProvider(
             (string) $request->validated('id_token'),
             (string) $request->validated('provider'),
+            $this->resolveClientPlatform($request),
         );
     }
 
@@ -131,11 +138,29 @@ class AuthController extends Controller
         return $this->authenticateSocialProvider(
             (string) $request->validated('id_token'),
             SocialAuthService::PROVIDER_GOOGLE,
+            $this->resolveClientPlatform($request),
         );
+    }
+
+    private function resolveClientPlatform(Request $request): string
+    {
+        $platform = strtolower(trim((string) ($request->header('X-Client-Platform') ?: $request->input('client_platform', 'web'))));
+
+        return $platform === 'mobile' ? 'mobile' : 'web';
     }
 
     public function logout(Request $request): JsonResponse
     {
+        $fcmToken = trim((string) $request->input('fcm_token', ''));
+        if ($fcmToken !== '' && strlen($fcmToken) <= 512 && $request->user() !== null) {
+            $request->user()->deviceTokens()
+                ->where('fcm_token', $fcmToken)
+                ->update([
+                    'is_active' => false,
+                    'updated_at' => now(),
+                ]);
+        }
+
         $request->user()?->currentAccessToken()?->delete();
 
         return response()->json([
@@ -268,6 +293,62 @@ class AuthController extends Controller
             ]);
         }
 
+        $result = $this->dispatchEmailVerification($user);
+
+        if (! $result['sent']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not send verification email right now. Please check mail settings or try again.',
+                'data' => [
+                    'verification_email_sent' => false,
+                    'mail_delivery' => 'failed',
+                ],
+            ], 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $this->verificationDispatchMessage(true, $result['delivery']),
+            'data' => [
+                'verification_email_sent' => true,
+                'mail_delivery' => $result['delivery'],
+            ],
+        ]);
+    }
+
+    public function verifyEmailLink(Request $request, int $user, string $hash): Response
+    {
+        $found = User::query()->find($user);
+        if (! $found || ! hash_equals(sha1(strtolower($found->email)), $hash)) {
+            return response(
+                '<div dir="rtl" style="font-family:Arial,sans-serif;text-align:center;padding:48px;"><h2 style="color:#b91c1c;">رابط التأكيد غير صالح أو منتهي الصلاحية</h2><p>يرجى طلب رابط جديد من تطبيق AgriTech.</p></div>',
+                403,
+                ['Content-Type' => 'text/html; charset=UTF-8'],
+            );
+        }
+
+        if ($found->email_verified_at === null) {
+            DB::transaction(function () use ($found): void {
+                $found->email_verified_at = now();
+                $found->save();
+                DB::table('email_verification_codes')
+                    ->whereRaw('LOWER(email) = LOWER(?)', [strtolower($found->email)])
+                    ->delete();
+            });
+        }
+
+        return response(
+            '<div dir="rtl" style="font-family:Arial,sans-serif;text-align:center;padding:48px;max-width:480px;margin:auto;"><h2 style="color:#1b5e20;">✅ تم تأكيد بريدك الإلكتروني بنجاح!</h2><p style="font-size:16px;color:#374151;">يمكنك الآن العودة إلى تطبيق <strong>AgriTech</strong> — سيتم توجيهك تلقائياً إلى الصفحة الرئيسية.</p></div>',
+            200,
+            ['Content-Type' => 'text/html; charset=UTF-8'],
+        );
+    }
+
+    /**
+     * @return array{sent: bool, delivery: string}
+     */
+    private function dispatchEmailVerification(User $user): array
+    {
         $code = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
         $now = now();
 
@@ -280,12 +361,56 @@ class AuthController extends Controller
             ],
         );
 
-        Mail::to($user->email)->send(new EmailVerificationCodeMail($user, $code));
+        $verificationUrl = URL::temporarySignedRoute(
+            'auth.email.verify-link',
+            $now->copy()->addMinutes(15),
+            [
+                'user' => $user->user_id,
+                'hash' => sha1(strtolower($user->email)),
+            ],
+        );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Verification code sent to your email.',
-        ]);
+        $mailer = (string) config('mail.default', 'log');
+
+        try {
+            Mail::to($user->email)->send(new EmailVerificationCodeMail($user, $code, $verificationUrl));
+            $delivery = $mailer === 'log' ? 'logged_locally' : 'accepted_by_mailer';
+            Log::info('Email verification mail dispatched via mailer', [
+                'mailer' => $mailer,
+                'delivery' => $delivery,
+                'user_id' => $user->user_id,
+                'email' => $user->email,
+            ]);
+
+            return [
+                'sent' => true,
+                'delivery' => $delivery,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('Failed to send email verification mail', [
+                'mailer' => $mailer,
+                'user_id' => $user->user_id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'sent' => false,
+                'delivery' => 'failed',
+            ];
+        }
+    }
+
+    private function verificationDispatchMessage(bool $sent, string $delivery): string
+    {
+        if (! $sent) {
+            return 'Account created, but verification email could not be sent. Please check mail settings or retry.';
+        }
+        if ($delivery === 'logged_locally') {
+            return 'Verification code was generated and written to the server log only (MAIL_MAILER=log); SMTP is not configured for inbox delivery.';
+        }
+
+        return 'Verification email accepted for delivery.';
     }
 
     public function verifyEmailCode(Request $request): JsonResponse
@@ -301,7 +426,7 @@ class AuthController extends Controller
             ->whereRaw('LOWER(email) = LOWER(?)', [$email])
             ->first();
 
-        if (! $record || ! Hash::check(trim($validated['code']), (string) $record->code_hash)) {
+        if (! $record) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid verification code.',
@@ -314,6 +439,13 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Verification code has expired.',
+            ], 422);
+        }
+
+        if (! Hash::check(trim($validated['code']), (string) $record->code_hash)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid verification code.',
             ], 422);
         }
 
@@ -358,7 +490,14 @@ class AuthController extends Controller
 
     public function logoutAll(Request $request): JsonResponse
     {
-        $request->user()?->tokens()->delete();
+        $user = $request->user();
+        if ($user !== null) {
+            $user->deviceTokens()->update([
+                'is_active' => false,
+                'updated_at' => now(),
+            ]);
+            $user->tokens()->delete();
+        }
 
         return response()->json([
             'success' => true,
@@ -410,10 +549,17 @@ class AuthController extends Controller
         ]);
     }
 
-    private function authenticateSocialProvider(string $idToken, string $provider): JsonResponse
-    {
+    private function authenticateSocialProvider(
+        string $idToken,
+        string $provider,
+        string $clientPlatform = 'web',
+    ): JsonResponse {
         try {
-            $result = $this->socialAuth->authenticateWithIdToken($idToken, $provider);
+            $result = $this->socialAuth->authenticateWithIdToken(
+                $idToken,
+                $provider,
+                $clientPlatform,
+            );
         } catch (FirebaseNotConfiguredException) {
             return response()->json([
                 'success' => false,
@@ -427,8 +573,9 @@ class AuthController extends Controller
         }
 
         $label = ucfirst($result['provider']);
+        $roleLabel = $result['user']->isFarmer() ? 'Farmer' : 'Buyer';
         $message = $result['created']
-            ? "Buyer account created and logged in with {$label} successfully."
+            ? "{$roleLabel} account created and logged in with {$label} successfully."
             : "Logged in with {$label} successfully.";
 
         return response()->json([

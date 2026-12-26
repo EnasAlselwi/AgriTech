@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../core/config/app_state.dart';
+import '../../core/errors/api_exception.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../features/support/presentation/pages/support_ticket_details_page.dart';
+import '../../models/support_models.dart';
 import '../../routes/app_routes.dart';
 
 /// Shows the Logout confirmation dialog from `agritech_13` & `agritech_1`.
@@ -397,7 +401,9 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
   String? titleFieldError;
   String? detailsFieldError;
   String? contactFieldError;
-  bool submittedLocally = false;
+  bool isSubmitting = false;
+  SupportTicketModel? createdTicket;
+  String pendingClientEventId = const Uuid().v4();
 
   await showDialog<void>(
     context: context,
@@ -407,33 +413,51 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
         builder: (context, setModalState) {
           final viewInsets = MediaQuery.of(dialogContext).viewInsets;
           final maxHeight = MediaQuery.of(dialogContext).size.height * 0.86;
+          final isAr = strings.isAr;
+          final registeredEmail = appState?.userEmail.trim() ?? '';
+          final registeredPhone = appState?.userPhone.trim() ?? '';
 
-          void handleSubmit() {
+          Future<void> handleSubmit() async {
+            if (isSubmitting) return;
             final reqTitle = titleController.text.trim();
             final reqDetails = detailsController.text.trim();
-            final registeredEmail =
-                appState?.userEmail.trim() ?? 'user@agritech.ye';
-            final registeredPhone =
-                appState?.userPhone.trim() ?? '+967 77X XXX XXX';
 
             final isTypeMissing =
                 selectedRequestType == null || selectedRequestType!.isEmpty;
-            final isTitleMissing = reqTitle.isEmpty;
-            final isDetailsMissing = reqDetails.isEmpty;
+            final isTitleMissing = reqTitle.length < 3;
+            final isDetailsMissing = reqDetails.length < 5;
             final isContactValid = selectedContactMethod == 'email'
                 ? (registeredEmail.isNotEmpty && registeredEmail.contains('@'))
-                : (registeredPhone.isNotEmpty && registeredPhone.length >= 7);
+                : (registeredPhone.isNotEmpty &&
+                      !registeredPhone.contains('X') &&
+                      registeredPhone.length >= 7);
+
+            if (appState == null || !appState.isAuthenticated) {
+              setModalState(() {
+                validationErrorBanner = strings.supportLoginRequired;
+                createdTicket = null;
+              });
+              return;
+            }
 
             setModalState(() {
               typeFieldError = isTypeMissing
                   ? strings.supportValidationTypeRequired
                   : null;
-              titleFieldError = isTitleMissing
+              titleFieldError = reqTitle.isEmpty
                   ? strings.supportValidationTitleRequired
-                  : null;
-              detailsFieldError = isDetailsMissing
+                  : (reqTitle.length < 3
+                        ? (isAr
+                              ? 'يجب أن يكون العنوان 3 أحرف على الأقل'
+                              : 'Subject must be at least 3 characters')
+                        : null);
+              detailsFieldError = reqDetails.isEmpty
                   ? strings.supportValidationDetailsRequired
-                  : null;
+                  : (reqDetails.length < 5
+                        ? (isAr
+                              ? 'يرجى كتابة وصف لا يقل عن 5 أحرف'
+                              : 'Description must be at least 5 characters')
+                        : null);
               contactFieldError = !isContactValid
                   ? strings.supportValidationContactInvalid
                   : null;
@@ -443,31 +467,55 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
                   isDetailsMissing ||
                   !isContactValid) {
                 validationErrorBanner = strings.supportValidationAllRequired;
-                submittedLocally = false;
+                createdTicket = null;
                 return;
               }
 
               validationErrorBanner = null;
-              submittedLocally = true;
+              createdTicket = null;
+              isSubmitting = true;
             });
 
-            if (!submittedLocally) return;
+            if (isTypeMissing ||
+                isTitleMissing ||
+                isDetailsMissing ||
+                !isContactValid) {
+              return;
+            }
 
-            appState?.submitLocalSupportRequest(
-              requestType: selectedRequestType!,
-              title: reqTitle,
-              description: reqDetails,
-              contactMethod: selectedContactMethod,
-              contactValue: selectedContactMethod == 'email'
-                  ? registeredEmail
-                  : registeredPhone,
-            );
-
-            titleController.clear();
-            detailsController.clear();
-            setModalState(() {
-              selectedRequestType = null;
-            });
+            try {
+              final ticket = await appState.supportApi.createTicket(
+                category: selectedRequestType!,
+                subject: reqTitle,
+                description: reqDetails,
+                preferredContact: selectedContactMethod,
+                clientEventId: pendingClientEventId,
+              );
+              if (!dialogContext.mounted) return;
+              titleController.clear();
+              detailsController.clear();
+              pendingClientEventId = const Uuid().v4();
+              setModalState(() {
+                createdTicket = ticket;
+                selectedRequestType = null;
+                validationErrorBanner = null;
+                isSubmitting = false;
+              });
+            } on ApiException catch (e) {
+              if (!dialogContext.mounted) return;
+              setModalState(() {
+                validationErrorBanner = e.localizedMessage(isAr);
+                isSubmitting = false;
+              });
+            } catch (_) {
+              if (!dialogContext.mounted) return;
+              setModalState(() {
+                validationErrorBanner = isAr
+                    ? 'تعذر إرسال التذكرة إلى الخادم. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.'
+                    : 'Unable to submit your ticket to the server. Please check your connection and try again.';
+                isSubmitting = false;
+              });
+            }
           }
 
           return Directionality(
@@ -573,8 +621,8 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
                                 ),
                                 const SizedBox(height: 12),
 
-                                // Local Submission Confirmation Banner
-                                if (submittedLocally) ...[
+                                // Server-Confirmed Submission Banner
+                                if (createdTicket != null) ...[
                                   Container(
                                     key: const Key(
                                       'support_local_success_banner',
@@ -587,25 +635,70 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
                                         color: const Color(0xFFA7E78B),
                                       ),
                                     ),
-                                    child: Row(
+                                    child: Column(
                                       crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        const Icon(
-                                          Icons.check_circle,
-                                          color: AppColors.primaryContainer,
-                                          size: 20,
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Icon(
+                                              Icons.check_circle,
+                                              color: AppColors.primaryContainer,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                strings
+                                                    .supportLocalConfirmationBanner,
+                                                style: AppTextStyles.labelMd
+                                                    .copyWith(
+                                                      color: AppColors.primary,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            strings
-                                                .supportLocalConfirmationBanner,
-                                            style: AppTextStyles.labelMd
-                                                .copyWith(
-                                                  color: AppColors.primary,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '${strings.supportTicketNumberLabel} ${createdTicket!.ticketNumber}',
+                                          style: AppTextStyles.labelMd.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${strings.supportCurrentStatusLabel} ${SupportStatuses.label(createdTicket!.status, isAr: isAr)}',
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.primaryContainer,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        OutlinedButton.icon(
+                                          key: const Key(
+                                            'support_view_created_ticket_button',
+                                          ),
+                                          onPressed: () {
+                                            final tid = createdTicket!.id;
+                                            Navigator.of(dialogContext).pop();
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.supportTicketDetails,
+                                              arguments:
+                                                  SupportTicketDetailsArgs(
+                                                    ticketId: tid,
+                                                  ),
+                                            );
+                                          },
+                                          icon: const Icon(
+                                            Icons.open_in_new,
+                                            size: 16,
+                                          ),
+                                          label: Text(
+                                            strings.supportViewTicketButton,
                                           ),
                                         ),
                                       ],
@@ -705,7 +798,7 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
                                     setModalState(() {
                                       selectedRequestType = val;
                                       typeFieldError = null;
-                                      submittedLocally = false;
+                                      createdTicket = null;
                                     });
                                   },
                                 ),
@@ -931,15 +1024,58 @@ Future<void> showAgriTechSupportSheet(BuildContext context) async {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  onPressed: handleSubmit,
-                                  child: Text(
-                                    strings.supportSubmitButton,
-                                    style: AppTextStyles.labelLg.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
+                                  onPressed: isSubmitting ? null : handleSubmit,
+                                  child: isSubmitting
+                                      ? Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              strings.supportSubmittingLabel,
+                                              style: AppTextStyles.labelMd
+                                                  .copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ],
+                                        )
+                                      : Text(
+                                          strings.supportSubmitButton,
+                                          style: AppTextStyles.labelLg.copyWith(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                 ),
+                                if (appState?.isAuthenticated == true) ...[
+                                  const SizedBox(height: 8),
+                                  TextButton.icon(
+                                    key: const Key(
+                                      'support_open_my_tickets_button',
+                                    ),
+                                    onPressed: () {
+                                      Navigator.of(dialogContext).pop();
+                                      Navigator.of(context).pushNamed(
+                                        AppRoutes.mySupportTickets,
+                                      );
+                                    },
+                                    icon: const Icon(
+                                      Icons.list_alt_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(strings.supportMyTicketsTitle),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

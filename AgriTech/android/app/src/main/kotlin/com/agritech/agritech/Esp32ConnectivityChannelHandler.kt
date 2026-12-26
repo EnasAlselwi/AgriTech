@@ -15,12 +15,16 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.plugin.common.MethodCall
@@ -30,6 +34,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Native Android BLE & Wi-Fi connectivity channel handler for ESP32 controllers.
@@ -69,6 +75,10 @@ class Esp32ConnectivityChannelHandler(
         when (call.method) {
             "checkBluetoothStatus" -> handleCheckBluetoothStatus(result)
             "requestBluetoothPermissions" -> handleRequestPermissions(result)
+            "openDeviceSettings" -> {
+                val type = call.argument<String>("type")?.trim().orEmpty()
+                handleOpenDeviceSettings(type, result)
+            }
             "scanBleDevices" -> {
                 val timeoutMs = (call.argument<Int>("timeoutMs") ?: 6000).coerceIn(1500, 15000)
                 handleScanBleDevices(timeoutMs, result)
@@ -130,6 +140,46 @@ class Esp32ConnectivityChannelHandler(
         return manager?.adapter
     }
 
+    private fun isLocationRequiredForBleScan(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+    }
+
+    private fun isLocationServiceEnabled(): Boolean {
+        val manager = activity.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                manager.isLocationEnabled
+            } else {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun handleOpenDeviceSettings(type: String, result: MethodChannel.Result) {
+        val intent = when (type) {
+            "bluetooth" -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            "location" -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            "app" -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", activity.packageName, null)
+            }
+            else -> {
+                result.error("INVALID_SETTINGS_TYPE", "Unsupported settings type: $type", null)
+                return
+            }
+        }
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            activity.startActivity(intent)
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("OPEN_SETTINGS_FAILED", e.message ?: "Unable to open device settings.", null)
+        }
+    }
+
     private fun handleCheckBluetoothStatus(result: MethodChannel.Result) {
         val hasBleFeature = activity.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)
         val adapter = getBluetoothAdapter()
@@ -143,6 +193,8 @@ class Esp32ConnectivityChannelHandler(
                 "supported" to (hasBleFeature && adapter != null),
                 "enabled" to enabled,
                 "permissionsGranted" to hasBlePermissions(),
+                "locationEnabled" to isLocationServiceEnabled(),
+                "locationRequiredForBleScan" to isLocationRequiredForBleScan(),
                 "sdkInt" to Build.VERSION.SDK_INT,
                 "connectedDeviceId" to connectedDeviceAddress
             )
@@ -184,6 +236,14 @@ class Esp32ConnectivityChannelHandler(
         }
         if (!adapter.isEnabled) {
             result.error("BLE_DISABLED", "Bluetooth is disabled. Enable Bluetooth and retry.", null)
+            return
+        }
+        if (isLocationRequiredForBleScan() && !isLocationServiceEnabled()) {
+            result.error(
+                "BLE_LOCATION_DISABLED",
+                "Location services must be enabled to scan for BLE devices on this Android version.",
+                null
+            )
             return
         }
 
@@ -291,48 +351,90 @@ class Esp32ConnectivityChannelHandler(
             return
         }
 
-        var settled = false
-        var retried = false
+        val settled = AtomicBoolean(false)
+        val retriesUsed = AtomicInteger(0)
+        val maxRetries = 2
+        val attemptToken = AtomicInteger(0)
         val timeoutRunnable = Runnable {
-            if (settled) return@Runnable
-            settled = true
+            if (!settled.compareAndSet(false, true)) return@Runnable
+            attemptToken.incrementAndGet()
             closeGatt()
-            result.error("BLE_TIMEOUT", "Connection to ESP32 timed out after ${timeoutMs}ms.", null)
+            mainHandler.post {
+                result.error("BLE_TIMEOUT", "Connection to ESP32 timed out after ${timeoutMs}ms.", null)
+            }
         }
         mainHandler.postDelayed(timeoutRunnable, timeoutMs.toLong())
 
         lateinit var startConnectAttempt: () -> Unit
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
+                if (gatt !== activeGatt || settled.get()) {
+                    try {
+                        gatt.close()
+                    } catch (_: Exception) {
+                    }
+                    return
+                }
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                     connectedDeviceAddress = deviceId
+                    val token = attemptToken.get()
                     mainHandler.postDelayed({
-                        try {
-                            gatt.discoverServices()
-                        } catch (_: Exception) {
+                        if (settled.get() || attemptToken.get() != token || gatt !== activeGatt) {
+                            return@postDelayed
                         }
-                    }, 200)
+                        try {
+                            val started = gatt.discoverServices()
+                            if (!started && settled.compareAndSet(false, true)) {
+                                mainHandler.removeCallbacks(timeoutRunnable)
+                                closeGatt()
+                                result.error(
+                                    "BLE_CONNECT_FAILED",
+                                    "Failed to start GATT service discovery.",
+                                    mapOf("status" to status)
+                                )
+                            }
+                        } catch (e: Exception) {
+                            if (settled.compareAndSet(false, true)) {
+                                mainHandler.removeCallbacks(timeoutRunnable)
+                                closeGatt()
+                                result.error(
+                                    "BLE_CONNECT_FAILED",
+                                    e.message ?: "Failed to discover GATT services.",
+                                    mapOf("status" to status)
+                                )
+                            }
+                        }
+                    }, 300)
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    val wasSettled = settled
                     connectedDeviceAddress = null
                     provisioningCharacteristic = null
-                    if (!wasSettled) {
-                        if (status == 133 && !retried) {
-                            retried = true
+                    if (settled.get()) return
+
+                    if (status == 133 && retriesUsed.get() < maxRetries) {
+                        val attempt = retriesUsed.incrementAndGet()
+                        attemptToken.incrementAndGet()
+                        val retryDelayMs = 650L * attempt
+                        mainHandler.post {
+                            if (settled.get()) return@post
+                            refreshGattCache(gatt)
                             closeGatt()
                             mainHandler.postDelayed({
-                                if (!settled) startConnectAttempt()
-                            }, 350)
-                            return
+                                if (!settled.get()) startConnectAttempt()
+                            }, retryDelayMs)
                         }
-                        settled = true
+                        return
+                    }
+
+                    if (settled.compareAndSet(false, true)) {
+                        attemptToken.incrementAndGet()
                         mainHandler.removeCallbacks(timeoutRunnable)
-                        closeGatt()
                         mainHandler.post {
+                            if (status == 133) refreshGattCache(gatt)
+                            closeGatt()
                             result.error(
                                 "BLE_CONNECT_FAILED",
                                 "Device disconnected during handshake (GATT status $status).",
-                                null
+                                mapOf("status" to status)
                             )
                         }
                     }
@@ -340,9 +442,23 @@ class Esp32ConnectivityChannelHandler(
             }
 
             override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-                if (settled) return
-                settled = true
+                if (gatt !== activeGatt) return
+                if (!settled.compareAndSet(false, true)) return
+                attemptToken.incrementAndGet()
                 mainHandler.removeCallbacks(timeoutRunnable)
+
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    mainHandler.post {
+                        refreshGattCache(gatt)
+                        closeGatt()
+                        result.error(
+                            "BLE_CONNECT_FAILED",
+                            "Service discovery failed (GATT status $status).",
+                            mapOf("status" to status)
+                        )
+                    }
+                    return
+                }
 
                 val provService = gatt.getService(PROVISIONING_SERVICE_UUID)
                 val provChar = provService?.getCharacteristic(PROVISIONING_WIFI_CHAR_UUID)
@@ -352,7 +468,7 @@ class Esp32ConnectivityChannelHandler(
                 mainHandler.post {
                     result.success(
                         mapOf(
-                            "connected" to (status == BluetoothGatt.GATT_SUCCESS),
+                            "connected" to true,
                             "deviceId" to deviceId,
                             "provisioningSupported" to (provChar != null),
                             "discoveredServices" to serviceUuids
@@ -363,16 +479,36 @@ class Esp32ConnectivityChannelHandler(
         }
 
         startConnectAttempt = {
-            activeGatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                remoteDevice.connectGatt(activity, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
-            } else {
-                remoteDevice.connectGatt(activity, false, gattCallback)
+            if (!settled.get()) {
+                attemptToken.incrementAndGet()
+                activeGatt = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        remoteDevice.connectGatt(
+                            activity,
+                            false,
+                            gattCallback,
+                            BluetoothDevice.TRANSPORT_LE
+                        )
+                    } else {
+                        remoteDevice.connectGatt(activity, false, gattCallback)
+                    }
+                } catch (e: Exception) {
+                    if (settled.compareAndSet(false, true)) {
+                        mainHandler.removeCallbacks(timeoutRunnable)
+                        result.error(
+                            "BLE_CONNECT_FAILED",
+                            e.message ?: "Failed to initiate BLE GATT connection.",
+                            null
+                        )
+                    }
+                    null
+                }
             }
         }
 
         mainHandler.postDelayed({
-            if (!settled) startConnectAttempt()
-        }, 150)
+            if (!settled.get()) startConnectAttempt()
+        }, 250)
     }
 
     @SuppressLint("MissingPermission")
@@ -507,16 +643,30 @@ class Esp32ConnectivityChannelHandler(
         }
     }
 
-    @SuppressLint("MissingPermission")
-    fun closeGatt() {
+    private fun refreshGattCache(gatt: BluetoothGatt) {
         try {
-            activeGatt?.disconnect()
-            activeGatt?.close()
+            val method = gatt.javaClass.getMethod("refresh")
+            method.invoke(gatt)
         } catch (_: Exception) {
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun closeGatt() {
+        val gatt = activeGatt
         activeGatt = null
         connectedDeviceAddress = null
         provisioningCharacteristic = null
+        if (gatt != null) {
+            try {
+                gatt.disconnect()
+            } catch (_: Exception) {
+            }
+            try {
+                gatt.close()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     fun dispose() {

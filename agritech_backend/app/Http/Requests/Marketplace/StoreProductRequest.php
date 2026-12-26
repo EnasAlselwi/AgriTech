@@ -24,6 +24,7 @@ class StoreProductRequest extends FormRequest
             'unit_of_measure' => ['required', 'string', Rule::in(['kg', 'g', 'liter', 'box', 'unit'])],
             'processing_method' => ['nullable', 'string', 'max:100'],
             'agricultural_region' => ['nullable', 'string', 'max:150'],
+            'client_event_id' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

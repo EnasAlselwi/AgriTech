@@ -26,7 +26,7 @@ class SessionRestoreResult {
 /// - Verified user profile hydration (`GET /api/v1/auth/me`)
 /// - Session restoration, expired token cleanup, and logout
 class AuthRepository {
-  const AuthRepository({
+  AuthRepository({
     required AuthService authService,
     required TokenStorage tokenStorage,
     required SocialIdentityClient socialIdentityClient,
@@ -46,6 +46,9 @@ class AuthRepository {
     return _persistSessionAndFetchProfile(session);
   }
 
+  bool lastVerificationEmailSent = true;
+  String? lastVerificationMailDelivery;
+
   Future<AuthUser> registerWithEmail({
     required String username,
     required String firstName,
@@ -64,6 +67,8 @@ class AuthRepository {
       phone: phone,
       role: role,
     );
+    lastVerificationEmailSent = session.verificationEmailSent;
+    lastVerificationMailDelivery = session.mailDelivery;
     return _persistSessionAndFetchProfile(session);
   }
 
@@ -233,8 +238,18 @@ class AuthRepository {
     passwordConfirmation: passwordConfirmation,
   );
 
-  Future<void> sendEmailVerificationCode() =>
-      _authService.sendEmailVerificationCode();
+  Future<String?> sendEmailVerificationCode() async {
+    try {
+      final delivery = await _authService.sendEmailVerificationCode();
+      lastVerificationEmailSent = true;
+      lastVerificationMailDelivery = delivery;
+      return delivery;
+    } catch (_) {
+      lastVerificationEmailSent = false;
+      lastVerificationMailDelivery = 'failed';
+      rethrow;
+    }
+  }
 
   Future<AuthUser> verifyEmailCode({required String code}) =>
       _authService.verifyEmailCode(code: code);

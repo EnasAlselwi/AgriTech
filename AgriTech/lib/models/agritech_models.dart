@@ -1,3 +1,5 @@
+import '../core/localization/app_strings.dart';
+
 // Data models for the AgriTech mobile application.
 // Currently populated with clearly identified temporary mock data to
 // demonstrate the 15 approved Google Stitch interfaces, ready for future
@@ -55,13 +57,13 @@ class FieldModel {
     return switch (areaUnit) {
       'm2' => 'م²',
       'acre' => 'فدان',
-      _ => 'هكتار',
+      _ => AppStrings.tr('هكتار'),
     };
   }
 
   String get areaDisplayLabel {
     final val = areaValue;
-    if (val == null || val <= 0) return 'غير محددة';
+    if (val == null || val <= 0) return AppStrings.tr('غير محددة');
     final formatted = val == val.truncateToDouble()
         ? val.toInt().toString()
         : val.toStringAsFixed(1);
@@ -145,7 +147,7 @@ class ProductModel {
     required this.farmName,
     required this.location,
     required this.addedDate,
-    required this.status, // 'منشور', 'بانتظار المراجعة', 'مسودة'
+    required this.status, // AppStrings.tr('منشور'), AppStrings.tr('بانتظار المراجعة'), AppStrings.tr('مسودة')
     this.imageAsset,
     this.galleryAssets = const [],
     this.imageUrl,
@@ -283,7 +285,7 @@ class RecommendationModel {
     required this.id,
     required this.title,
     required this.sectorAndTime,
-    required this.priority, // 'عاجلة', 'متوسطة', 'منخفضة'
+    required this.priority, // AppStrings.tr('عاجلة'), AppStrings.tr('متوسطة'), AppStrings.tr('منخفضة')
     required this.metricTitle,
     required this.metricValue,
     required this.metricTarget,
@@ -397,16 +399,16 @@ class SensorItemModel {
   /// clearly labeled temporary mock agricultural rules for Yemeni coffee crops.
   SensorRuleEvaluation evaluateReading() {
     if (!isOnline) {
-      return const SensorRuleEvaluation(
+      return SensorRuleEvaluation(
         state: 'disconnected',
-        badgeText: 'انقطاع الاتصال - القراءة خارج النطاق التشغيلي',
-        directionLabel: 'انقطاع إشارة الحساس (0.0 L/min)',
-        recommendationTitle: 'تنبيه تشغيلي عاجل — انقطاع الاتصال',
+        badgeText: AppStrings.tr('انقطاع الاتصال - القراءة خارج النطاق التشغيلي'),
+        directionLabel: AppStrings.tr('انقطاع إشارة الحساس (0.0 L/min)'),
+        recommendationTitle: AppStrings.tr('تنبيه تشغيلي عاجل — انقطاع الاتصال'),
         diagnosisText:
-            'الحساس غير متصل بالشبكة حالياً ولا توجد قراءات تدفق لحظية من المحبس.',
+            AppStrings.tr('الحساس غير متصل بالشبكة حالياً ولا توجد قراءات تدفق لحظية من المحبس.'),
         recommendedAction:
-            'فحص مزود الطاقة لبطارية الحساس أو مكرر الإشارة اللاسلكية والتحقق من محبس الري في القطاع الغربي.',
-        chartFooterStatus: 'توقف تدفق أو انقطاع إشارة الحساس',
+            AppStrings.tr('فحص مزود الطاقة لبطارية الحساس أو مكرر الإشارة اللاسلكية والتحقق من محبس الري في القطاع الغربي.'),
+        chartFooterStatus: AppStrings.tr('توقف تدفق أو انقطاع إشارة الحساس'),
       );
     }
 
@@ -420,43 +422,43 @@ class SensorItemModel {
         case 'soil':
           return SensorRuleEvaluation(
             state: 'low',
-            badgeText: 'خارج النطاق (منخفض عن الحد الأدنى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (منخفض عن الحد الأدنى $rangeStr)'),
             directionLabel:
-                'القراءة منخفضة جداً ($currentValue$unit < ${minThreshold.toInt()}$unit)',
-            recommendationTitle: 'تنبيه: انخفاض رطوبة التربة — يوصى بالري',
+                AppStrings.tr('القراءة منخفضة جداً ($currentValue$unit < ${minThreshold.toInt()}$unit)'),
+            recommendationTitle: AppStrings.tr('تنبيه: انخفاض رطوبة التربة — يوصى بالري'),
             diagnosisText:
-                'انخفضت رطوبة التربة الحالية ($currentValue$unit) عن الحد الأدنى الموصى به لأشجار البن (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%)، مما يعرض الجذور للإجهاد المائي.',
+                AppStrings.tr('انخفضت رطوبة التربة الحالية ($currentValue$unit) عن الحد الأدنى الموصى به لأشجار البن (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%)، مما يعرض الجذور للإجهاد المائي.'),
             recommendedAction:
-                'تشغيل نظام الري بالتنقيط فوراً لمدة 35 - 45 دقيقة لرفع رطوبة التربة إلى النطاق المثالي (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%).',
-            chartFooterStatus: 'انخفاض رطوبة التربة — يتطلب ري',
+                AppStrings.tr('تشغيل نظام الري بالتنقيط فوراً لمدة 35 - 45 دقيقة لرفع رطوبة التربة إلى النطاق المثالي (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%).'),
+            chartFooterStatus: AppStrings.tr('انخفاض رطوبة التربة — يتطلب ري'),
           );
         case 'temp':
           return SensorRuleEvaluation(
             state: 'low',
-            badgeText: 'خارج النطاق (منخفض عن الحد الأدنى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (منخفض عن الحد الأدنى $rangeStr)'),
             directionLabel:
-                'درجة الحرارة منخفضة ($currentValue$unit < ${minThreshold.toInt()}$unit)',
+                AppStrings.tr('درجة الحرارة منخفضة ($currentValue$unit < ${minThreshold.toInt()}$unit)'),
             recommendationTitle:
-                'تنبيه: انخفاض درجة الحرارة عن النطاق الموصى به',
+                AppStrings.tr('تنبيه: انخفاض درجة الحرارة عن النطاق الموصى به'),
             diagnosisText:
-                'درجة الحرارة الحالية ($currentValue$unit) أقل من الحد الأدنى الملائم لنشاط نمو أشجار البن (${minThreshold.toInt()}°C - ${maxThreshold.toInt()}°C).',
+                AppStrings.tr('درجة الحرارة الحالية ($currentValue$unit) أقل من الحد الأدنى الملائم لنشاط نمو أشجار البن (${minThreshold.toInt()}°C - ${maxThreshold.toInt()}°C).'),
             recommendedAction:
-                'مراقبة احتمالية البرودة الليلية في المدرجات وتجنب الرش الورقي أو الري الغزير في ساعات المساء المتأخرة.',
-            chartFooterStatus: 'انخفاض حراري يحتاج متابعة',
+                AppStrings.tr('مراقبة احتمالية البرودة الليلية في المدرجات وتجنب الرش الورقي أو الري الغزير في ساعات المساء المتأخرة.'),
+            chartFooterStatus: AppStrings.tr('انخفاض حراري يحتاج متابعة'),
           );
         case 'humidity':
         default:
           return SensorRuleEvaluation(
             state: 'low',
-            badgeText: 'خارج النطاق (منخفض عن الحد الأدنى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (منخفض عن الحد الأدنى $rangeStr)'),
             directionLabel:
-                'رطوبة الهواء منخفضة ($currentValue$unit < ${minThreshold.toInt()}$unit)',
-            recommendationTitle: 'تنبيه: جفاف نسبي في الهواء المحيط بالمحصول',
+                AppStrings.tr('رطوبة الهواء منخفضة ($currentValue$unit < ${minThreshold.toInt()}$unit)'),
+            recommendationTitle: AppStrings.tr('تنبيه: جفاف نسبي في الهواء المحيط بالمحصول'),
             diagnosisText:
-                'انخفضت الرطوبة النسبية للهواء ($currentValue$unit) عن النطاق الموصى به (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%) مما يزيد من معدل النتح.',
+                AppStrings.tr('انخفضت الرطوبة النسبية للهواء ($currentValue$unit) عن النطاق الموصى به (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%) مما يزيد من معدل النتح.'),
             recommendedAction:
-                'فحص مستوى رطوبة التربة وتعويض الفاقد المائي عبر ري تنقيط خفيف لتقليل إجهاد الأوراق.',
-            chartFooterStatus: 'انخفاض في الرطوبة الجوية',
+                AppStrings.tr('فحص مستوى رطوبة التربة وتعويض الفاقد المائي عبر ري تنقيط خفيف لتقليل إجهاد الأوراق.'),
+            chartFooterStatus: AppStrings.tr('انخفاض في الرطوبة الجوية'),
           );
       }
     }
@@ -466,43 +468,43 @@ class SensorItemModel {
         case 'soil':
           return SensorRuleEvaluation(
             state: 'high',
-            badgeText: 'خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)'),
             directionLabel:
-                'القراءة مرتفعة جداً ($currentValue$unit > ${maxThreshold.toInt()}$unit)',
-            recommendationTitle: 'تنبيه: ارتفاع رطوبة التربة — فحص حالة الري',
+                AppStrings.tr('القراءة مرتفعة جداً ($currentValue$unit > ${maxThreshold.toInt()}$unit)'),
+            recommendationTitle: AppStrings.tr('تنبيه: ارتفاع رطوبة التربة — فحص حالة الري'),
             diagnosisText:
-                'تجاوزت رطوبة التربة ($currentValue$unit) الحد الأعلى المسموح به (${maxThreshold.toInt()}%)، مما قد يقلل تهوية الجذور ويزيد خطر أعفان الجذور.',
+                AppStrings.tr('تجاوزت رطوبة التربة ($currentValue$unit) الحد الأعلى المسموح به (${maxThreshold.toInt()}%)، مما قد يقلل تهوية الجذور ويزيد خطر أعفان الجذور.'),
             recommendedAction:
-                'إيقاف دورة الري الحالية والتحقق من عدم وجود تسريب في أنابيب التنقيط والتأكد من سلامة تصريف المياه في المدرج.',
-            chartFooterStatus: 'تشبع مائي — يرجى فحص شبكة الري',
+                AppStrings.tr('إيقاف دورة الري الحالية والتحقق من عدم وجود تسريب في أنابيب التنقيط والتأكد من سلامة تصريف المياه في المدرج.'),
+            chartFooterStatus: AppStrings.tr('تشبع مائي — يرجى فحص شبكة الري'),
           );
         case 'temp':
           return SensorRuleEvaluation(
             state: 'high',
-            badgeText: 'خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)'),
             directionLabel:
-                'درجة الحرارة مرتفعة ($currentValue$unit > ${maxThreshold.toInt()}$unit)',
+                AppStrings.tr('درجة الحرارة مرتفعة ($currentValue$unit > ${maxThreshold.toInt()}$unit)'),
             recommendationTitle:
-                'تنبيه: ارتفاع درجة الحرارة عن النطاق الموصى به',
+                AppStrings.tr('تنبيه: ارتفاع درجة الحرارة عن النطاق الموصى به'),
             diagnosisText:
-                'تجاوزت درجة حرارة الحقل ($currentValue$unit) الحد الأعلى الموصى به (${maxThreshold.toInt()}°C)، مما يرفع معدلات التبخر والإجهاد الحراري لأشجار البن.',
+                AppStrings.tr('تجاوزت درجة حرارة الحقل ($currentValue$unit) الحد الأعلى الموصى به (${maxThreshold.toInt()}°C)، مما يرفع معدلات التبخر والإجهاد الحراري لأشجار البن.'),
             recommendedAction:
-                'جدولة رية تكميلية خفيفة قبل ذروة الظهيرة وتأجيل أي عمليات تسميد أو رش ورقي حتى اعتدال الحرارة مساءً.',
-            chartFooterStatus: 'ارتفاع حراري يتطلب تبريد/ري وقائي',
+                AppStrings.tr('جدولة رية تكميلية خفيفة قبل ذروة الظهيرة وتأجيل أي عمليات تسميد أو رش ورقي حتى اعتدال الحرارة مساءً.'),
+            chartFooterStatus: AppStrings.tr('ارتفاع حراري يتطلب تبريد/ري وقائي'),
           );
         case 'humidity':
         default:
           return SensorRuleEvaluation(
             state: 'high',
-            badgeText: 'خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)',
+            badgeText: AppStrings.tr('خارج النطاق (مرتفع عن الحد الأعلى $rangeStr)'),
             directionLabel:
-                'رطوبة الهواء مرتفعة ($currentValue$unit > ${maxThreshold.toInt()}$unit)',
-            recommendationTitle: 'تنبيه: ارتفاع رطوبة الهواء — خطر نشاط فطري',
+                AppStrings.tr('رطوبة الهواء مرتفعة ($currentValue$unit > ${maxThreshold.toInt()}$unit)'),
+            recommendationTitle: AppStrings.tr('تنبيه: ارتفاع رطوبة الهواء — خطر نشاط فطري'),
             diagnosisText:
-                'ارتفعت رطوبة الهواء النسبية ($currentValue$unit) فوق النطاق الموصى به (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%)، وهي بيئة محفزة لانتشار فطر صدأ أوراق البن.',
+                AppStrings.tr('ارتفعت رطوبة الهواء النسبية ($currentValue$unit) فوق النطاق الموصى به (${minThreshold.toInt()}% - ${maxThreshold.toInt()}%)، وهي بيئة محفزة لانتشار فطر صدأ أوراق البن.'),
             recommendedAction:
-                'تفقد التهوية الطبيعية بين أشجار البن وفحص السطح السفلي للأوراق لرصد أي بقع مبكرة لصدأ الأوراق.',
-            chartFooterStatus: 'رطوبة مرتفعة — يوصى بفحص التهوية',
+                AppStrings.tr('تفقد التهوية الطبيعية بين أشجار البن وفحص السطح السفلي للأوراق لرصد أي بقع مبكرة لصدأ الأوراق.'),
+            chartFooterStatus: AppStrings.tr('رطوبة مرتفعة — يوصى بفحص التهوية'),
           );
       }
     }
@@ -512,39 +514,39 @@ class SensorItemModel {
       case 'soil':
         return SensorRuleEvaluation(
           state: 'normal',
-          badgeText: 'ضمن النطاق الموصى به ($rangeStr)',
-          directionLabel: 'ضمن المعدل الطبيعي ($currentValue$unit)',
-          recommendationTitle: 'توصية زراعية لحظية — حالة طبيعية',
+          badgeText: AppStrings.tr('ضمن النطاق الموصى به ($rangeStr)'),
+          directionLabel: AppStrings.tr('ضمن المعدل الطبيعي ($currentValue$unit)'),
+          recommendationTitle: AppStrings.tr('توصية زراعية لحظية — حالة طبيعية'),
           diagnosisText:
-              'نسبة رطوبة التربة الحالية ($currentValue$unit) مثالية لجذور أشجار البن وتقع ضمن النطاق المعتمد ($rangeStr).',
+              AppStrings.tr('نسبة رطوبة التربة الحالية ($currentValue$unit) مثالية لجذور أشجار البن وتقع ضمن النطاق المعتمد ($rangeStr).'),
           recommendedAction:
-              'الاستمرار على جدول الري المعتاد دون الحاجة لري إضافي حالياً (دورة الري القادمة مجدولة بعد 6 ساعات).',
-          chartFooterStatus: 'ري كافٍ ورطوبة مثالية',
+              AppStrings.tr('الاستمرار على جدول الري المعتاد دون الحاجة لري إضافي حالياً (دورة الري القادمة مجدولة بعد 6 ساعات).'),
+          chartFooterStatus: AppStrings.tr('ري كافٍ ورطوبة مثالية'),
         );
       case 'humidity':
         return SensorRuleEvaluation(
           state: 'normal',
-          badgeText: 'ضمن النطاق الموصى به ($rangeStr)',
-          directionLabel: 'ضمن المعدل الطبيعي ($currentValue$unit)',
-          recommendationTitle: 'توصية زراعية لحظية — حالة طبيعية',
+          badgeText: AppStrings.tr('ضمن النطاق الموصى به ($rangeStr)'),
+          directionLabel: AppStrings.tr('ضمن المعدل الطبيعي ($currentValue$unit)'),
+          recommendationTitle: AppStrings.tr('توصية زراعية لحظية — حالة طبيعية'),
           diagnosisText:
-              'معدل رطوبة الهواء النسبية ($currentValue$unit) متوازن وملائم لمرحلة النمو الحالية ويحد من تكاثر الفطريات الورقية.',
+              AppStrings.tr('معدل رطوبة الهواء النسبية ($currentValue$unit) متوازن وملائم لمرحلة النمو الحالية ويحد من تكاثر الفطريات الورقية.'),
           recommendedAction:
-              'الحفاظ على مستوى التهوية الحالي بين المدرجات ومتابعة القراءات الدورية.',
-          chartFooterStatus: 'رطوبة متوازنة ومعتدلة',
+              AppStrings.tr('الحفاظ على مستوى التهوية الحالي بين المدرجات ومتابعة القراءات الدورية.'),
+          chartFooterStatus: AppStrings.tr('رطوبة متوازنة ومعتدلة'),
         );
       case 'temp':
       default:
         return SensorRuleEvaluation(
           state: 'normal',
-          badgeText: 'ضمن النطاق الموصى به ($rangeStr)',
-          directionLabel: 'ضمن المعدل الطبيعي ($currentValue$unit)',
-          recommendationTitle: 'توصية زراعية لحظية — حالة طبيعية',
+          badgeText: AppStrings.tr('ضمن النطاق الموصى به ($rangeStr)'),
+          directionLabel: AppStrings.tr('ضمن المعدل الطبيعي ($currentValue$unit)'),
+          recommendationTitle: AppStrings.tr('توصية زراعية لحظية — حالة طبيعية'),
           diagnosisText:
-              'درجات الحرارة الحالية ($currentValue$unit) مثالية لامتصاص المغذيات في $farmName وتقع ضمن النطاق الموصى به ($rangeStr).',
+              AppStrings.tr('درجات الحرارة الحالية ($currentValue$unit) مثالية لامتصاص المغذيات في $farmName وتقع ضمن النطاق الموصى به ($rangeStr).'),
           recommendedAction:
-              'الالتزام بجدول الري والتسميد الورقي المعتاد مع متابعة القراءات الدورية.',
-          chartFooterStatus: 'استقرار حراري ملائم',
+              AppStrings.tr('الالتزام بجدول الري والتسميد الورقي المعتاد مع متابعة القراءات الدورية.'),
+          chartFooterStatus: AppStrings.tr('استقرار حراري ملائم'),
         );
     }
   }

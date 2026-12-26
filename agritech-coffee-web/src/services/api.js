@@ -1,8 +1,63 @@
 // عنوان الخادم الأساسي مع قيمة افتراضية لسيرفر Laravel المحلي
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
 
+// استخراج أصل الخادم (scheme + host + port) لحل روابط الصور النسبية مثل /storage/...
+let API_ORIGIN = 'http://127.0.0.1:8000';
+try {
+  API_ORIGIN = new URL(API_BASE_URL).origin;
+} catch {
+  API_ORIGIN = API_BASE_URL.replace(/\/api\/v\d+$/i, '').replace(/\/+$/, '');
+}
+
 // التحقق من تفعيل وضع المحاكاة التجريبية (الافتراضي هو true ما لم يُحدد false صراحة)
 export const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API !== 'false';
+
+// تحويل مسارات صور Laravel النسبية (/storage/...) إلى روابط كاملة تشير إلى خادم Laravel
+export function resolveMediaUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/storage/')) {
+    return `${API_ORIGIN}${trimmed}`;
+  }
+  if (trimmed.startsWith('storage/')) {
+    return `${API_ORIGIN}/${trimmed}`;
+  }
+  return trimmed;
+}
+
+// توحيد رمز العملة (USD / YER أو أي رمز قادم من الخادم)
+export function normalizeCurrency(rawCurrency) {
+  const value = String(rawCurrency || '').trim().toUpperCase();
+  if (value === 'YER' || value === 'ر.ي') return 'YER';
+  if (value === 'USD' || value === '$') return 'USD';
+  return value || 'USD';
+}
+
+// تنسيق السعر باستخدام العملة الفعلية للمنتج دون تثبيت USD
+export function formatProductPrice(price, currency = 'USD', isEnglish = false) {
+  const amount = Number(price) || 0;
+  const code = normalizeCurrency(currency);
+  if (code === 'USD') {
+    return `$${amount.toFixed(2)}`;
+  }
+  const formattedNumber = Number.isInteger(amount)
+    ? amount.toLocaleString('en-US')
+    : amount.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+  if (code === 'YER') {
+    return isEnglish ? `${formattedNumber} YER` : `${formattedNumber} ر.ي`;
+  }
+  return `${formattedNumber} ${code}`;
+}
 
 // مفتاح تخزين توكن التوثيق Sanctum في التخزين المحلي
 const AUTH_TOKEN_KEY = 'agritech_auth_token';
@@ -175,13 +230,23 @@ export async function apiRequest(endpoint, options = {}) {
 export function formatApiProduct(p) {
   if (!p) return null;
 
-  // استخراج مصفوفة الصور ومطابقة الصورة الأساسية مع بنية الـ YAML
+  // استخراج مصفوفة الصور ومطابقة الصورة الأساسية مع بنية Laravel وحل الروابط النسبية
   const rawImages = p.images || p.product_images || [];
-  const primaryImg = (Array.isArray(rawImages) && rawImages.find((img) => img.is_primary)?.image_url)
-    || (Array.isArray(rawImages) && rawImages[0]?.image_url)
-    || (Array.isArray(rawImages) && rawImages[0]?.url)
-    || p.image_url
+  const normalizedImages = Array.isArray(rawImages)
+    ? rawImages.map((img) => ({
+        ...img,
+        image_url: resolveMediaUrl(img?.image_url || img?.url),
+      }))
+    : [];
+  const primaryImg = (normalizedImages.find((img) => img.is_primary)?.image_url)
+    || normalizedImages[0]?.image_url
+    || resolveMediaUrl(p.image_url)
     || '/images/coffee-1.jpg';
+
+  // تحويل السعر المخزن في Laravel (مضروب في 100) إلى السعر الفعلي
+  const rawPrice = Number(p.price) || 0;
+  const scaledPrice = rawPrice / 100;
+  const currency = normalizeCurrency(p.currency);
 
   // استخراج مصفوفة الفئات ومطابقة الفئة مع بنية الـ YAML
   const rawCategories = p.categories || p.product_categories || [];
@@ -194,6 +259,9 @@ export function formatApiProduct(p) {
   const fallbackName = p.product_name || p.name || '';
   const nameAr = p.product_name_ar || fallbackName || 'محصول بن فاخر';
   const nameEn = p.product_name_en || fallbackName || 'Specialty Coffee';
+  const farmerName = p.farm?.farmer?.full_name || p.farmer_name || (p.farm_id ? `مزرعة رقم ${p.farm_id}` : 'مزارع محلي');
+  const unitLabelAr = p.unit_of_measure === 'kg' ? 'كجم' : (p.unit_of_measure || 'كجم');
+  const weightText = p.weight || (p.available_quantity != null ? `${p.available_quantity} ${unitLabelAr}` : unitLabelAr);
 
   return {
     ...p,
@@ -201,23 +269,25 @@ export function formatApiProduct(p) {
     product_id: p.product_id || p.id,
     name: nameAr,
     name_en: nameEn,
-    price: Number(p.price) || 0,
+    price: scaledPrice,
+    price_raw: rawPrice,
+    currency,
     available_quantity: Number(p.available_quantity) || 0,
-    weight: p.weight || '250 جرام',
+    weight: weightText,
     roast_level: p.processing_method || p.roast_level || 'تحميص متوسط',
-    roast_level_en: p.roast_level_en || 'Medium Roast',
+    roast_level_en: p.roast_level_en || p.processing_method || 'Medium Roast',
     origin: p.agricultural_region || p.origin || 'اليمن',
     origin_en: p.origin_en || p.agricultural_region || 'Yemen',
     description: p.description || '',
     description_en: p.description_en || p.description || '',
     image_url: primaryImg,
     badge: p.badge || (p.available_quantity > 0 ? 'محاصيل مختصة' : 'نفدت الكمية'),
-    badge_en: p.badge_en || 'Specialty',
+    badge_en: p.badge_en || (p.available_quantity > 0 ? 'Specialty' : 'Out of stock'),
     is_reservable: p.is_reservable !== undefined ? Boolean(p.is_reservable) : true,
-    farmer_name: p.farmer_name || (p.farm_id ? `مزرعة رقم ${p.farm_id}` : 'مزارع محلي'),
-    farmer_name_en: p.farmer_name_en || 'Local Farmer',
+    farmer_name: farmerName,
+    farmer_name_en: p.farmer_name_en || farmerName,
     category: categoryName,
-    images: Array.isArray(rawImages) ? rawImages : [],
+    images: normalizedImages,
     categories: Array.isArray(rawCategories) ? rawCategories : [],
   };
 }

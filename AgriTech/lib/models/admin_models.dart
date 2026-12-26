@@ -1,3 +1,5 @@
+import '../core/localization/app_strings.dart';
+
 // Strongly-typed data models for the AgriTech Administrator interfaces.
 // Separated from UI widgets to support future Firebase / REST API integration.
 
@@ -33,12 +35,12 @@ class AdminFarmerModel {
   String get statusLabelAr {
     switch (status) {
       case 'active':
-        return 'نشط';
+        return AppStrings.tr('نشط');
       case 'pending':
-        return 'بانتظار التفعيل';
+        return AppStrings.tr('بانتظار التفعيل');
       case 'suspended':
       default:
-        return 'موقوف';
+        return AppStrings.tr('موقوف');
     }
   }
 }
@@ -48,8 +50,8 @@ class AdminDiseaseModel {
     required this.id,
     required this.nameAr,
     required this.scientificName,
-    required this.category, // 'فطري' | 'حشري' | 'نقص عناصر'
-    required this.severity, // 'عالي الخطورة' | 'متوسط' | 'منخفض'
+    required this.category, // AppStrings.tr('فطري') | AppStrings.tr('حشري') | AppStrings.tr('نقص عناصر')
+    required this.severity, // AppStrings.tr('عالي الخطورة') | AppStrings.tr('متوسط') | AppStrings.tr('منخفض')
     required this.symptoms,
     required this.incubationPeriod,
     required this.linkedTreatmentsCount,
@@ -72,7 +74,7 @@ class AdminTreatmentModel {
     required this.id,
     required this.title,
     required this.targetDiseaseName,
-    required this.type, // 'عضوي / حيوي' | 'وقائي' | 'كيميائي مرخص'
+    required this.type, // AppStrings.tr('عضوي / حيوي') | AppStrings.tr('وقائي') | AppStrings.tr('كيميائي مرخص')
     required this.dosage,
     required this.applicationMethod,
     required this.safetyInterval,
@@ -94,12 +96,12 @@ class AdminRuleModel {
     required this.id,
     required this.code,
     required this.title,
-    required this.sensorCategory, // 'الري والرطوبة' | 'المناخ والحرارة' | 'التسميد والوقاية'
+    required this.sensorCategory, // AppStrings.tr('الري والرطوبة') | AppStrings.tr('المناخ والحرارة') | AppStrings.tr('التسميد والوقاية')
     required this.parameterName,
     required this.minThreshold,
     required this.maxThreshold,
     required this.unit,
-    required this.priority, // 'عاجلة' | 'متوسطة' | 'وقائية'
+    required this.priority, // AppStrings.tr('عاجلة') | AppStrings.tr('متوسطة') | AppStrings.tr('وقائية')
     required this.recommendationText,
     this.isActive = true,
   });
@@ -125,7 +127,7 @@ class AdminContentReferenceModel {
   AdminContentReferenceModel({
     required this.id,
     required this.title,
-    required this.category, // 'دليل زراعي' | 'مرجع علمي' | 'نشرة موسمية'
+    required this.category, // AppStrings.tr('دليل زراعي') | AppStrings.tr('مرجع علمي') | AppStrings.tr('نشرة موسمية')
     required this.authorOrSource,
     required this.summary,
     required this.publishedDate,
@@ -200,6 +202,9 @@ class AdminProductItemModel {
     required this.imageAsset,
     required this.galleryAssets,
     required this.farmImageAsset,
+    this.imageUrl,
+    this.galleryUrls = const [],
+    this.farmImageUrl,
   });
 
   final String id;
@@ -223,18 +228,21 @@ class AdminProductItemModel {
   final String imageAsset;
   final List<String> galleryAssets;
   final String farmImageAsset;
+  final String? imageUrl;
+  final List<String> galleryUrls;
+  final String? farmImageUrl;
 
   String get reviewStatusLabelAr {
     switch (reviewStatus) {
       case 'approved':
-        return 'معتمد';
+        return AppStrings.tr('معتمد');
       case 'pending':
-        return 'بانتظار المراجعة';
+        return AppStrings.tr('بانتظار المراجعة');
       case 'suspended':
-        return 'موقوف';
+        return AppStrings.tr('موقوف');
       case 'rejected':
       default:
-        return 'مرفوض';
+        return AppStrings.tr('مرفوض');
     }
   }
 }
@@ -265,12 +273,12 @@ class AdminDeviceItemModel {
   String get statusLabelAr {
     switch (status) {
       case 'connected':
-        return 'متصل';
+        return AppStrings.tr('متصل');
       case 'disconnected':
-        return 'غير متصل';
+        return AppStrings.tr('غير متصل');
       case 'maintenance':
       default:
-        return 'بحاجة لصيانة';
+        return AppStrings.tr('بحاجة لصيانة');
     }
   }
 }

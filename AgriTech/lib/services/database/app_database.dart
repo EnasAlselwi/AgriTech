@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 /// Represents an offline operation queued in the local SQLite transactional outbox.
 class SyncQueueItem {
   const SyncQueueItem({
+    this.id,
     required this.clientEventId,
     required this.entityType,
     required this.operation,
@@ -19,6 +20,7 @@ class SyncQueueItem {
     required this.updatedAtUtc,
   });
 
+  final int? id;
   final String clientEventId;
   final String entityType;
   final String operation;
@@ -45,6 +47,7 @@ class SyncQueueItem {
 
   factory SyncQueueItem.fromMap(Map<String, Object?> map) {
     return SyncQueueItem(
+      id: (map['id'] as num?)?.toInt(),
       clientEventId: (map['client_event_id'] ?? '').toString(),
       entityType: (map['entity_type'] ?? '').toString(),
       operation: (map['operation'] ?? '').toString(),
@@ -259,10 +262,12 @@ class AppDatabase {
     _memoryReferenceCache.clear();
     _memoryEntityCache.clear();
     _memorySyncQueue.clear();
+    _nextMemoryQueueId = 1;
   }
 
   final Map<String, Map<String, dynamic>> _memoryEntityCache = {};
   final List<Map<String, Object?>> _memorySyncQueue = [];
+  int _nextMemoryQueueId = 1;
 
   /// Persists a JSON snapshot in `cached_entities` keyed by `(entityType, entityId)`.
   /// Never overwrites a newer server snapshot with an older cached timestamp.
@@ -279,8 +284,12 @@ class AppDatabase {
       entityId: entityId,
     );
     if (existing != null) {
-      final prevTs = DateTime.tryParse(existing.updatedAtUtc);
+      final prevTs = DateTime.tryParse(existing.updatedAtUtc)?.toUtc();
       if (prevTs != null && nowUtc.isBefore(prevTs)) {
+        return;
+      }
+      if (prevTs == null &&
+          nowUtc.toIso8601String().compareTo(existing.updatedAtUtc) < 0) {
         return;
       }
     }
@@ -382,7 +391,9 @@ class AppDatabase {
       (r) => r['client_event_id'] == eventId,
     );
     if (existingIdx == -1) {
-      _memorySyncQueue.add(Map<String, Object?>.from(row));
+      final memEntry = Map<String, Object?>.from(row);
+      memEntry['id'] = _nextMemoryQueueId++;
+      _memorySyncQueue.add(memEntry);
     }
 
     final db = await _openIfSupported();
@@ -410,6 +421,19 @@ class AppDatabase {
     return SyncQueueItem.fromMap(memRow);
   }
 
+  /// Unified UTC timestamp comparison supporting both `Z` and `+00:00` ISO-8601 offsets.
+  static bool _isTimestampDue(String? nextRetryRaw, String cutoffRaw) {
+    if (nextRetryRaw == null || nextRetryRaw.trim().isEmpty) {
+      return true;
+    }
+    final nextRetryUtc = DateTime.tryParse(nextRetryRaw)?.toUtc();
+    final cutoffUtc = DateTime.tryParse(cutoffRaw)?.toUtc();
+    if (nextRetryUtc != null && cutoffUtc != null) {
+      return !nextRetryUtc.isAfter(cutoffUtc);
+    }
+    return nextRetryRaw.compareTo(cutoffRaw) <= 0;
+  }
+
   Future<List<SyncQueueItem>> fetchPendingSyncItems({
     int limit = 25,
     bool ignoreBackoff = false,
@@ -427,13 +451,18 @@ class AppDatabase {
             )
           : await db.query(
               'sync_queue',
-              where:
-                  "status IN ('pending', 'failed') AND retry_count < 99 AND (next_retry_at_utc IS NULL OR next_retry_at_utc <= ?)",
-              whereArgs: [cutoff],
+              where: "status IN ('pending', 'failed') AND retry_count < 99",
               orderBy: 'id ASC',
-              limit: limit,
+              limit: limit * 2,
             );
-      return rows.map(SyncQueueItem.fromMap).toList();
+      final parsed = rows.map(SyncQueueItem.fromMap);
+      if (ignoreBackoff) {
+        return parsed.toList();
+      }
+      return parsed
+          .where((item) => _isTimestampDue(item.nextRetryAtUtc, cutoff))
+          .take(limit)
+          .toList();
     }
 
     return _memorySyncQueue
@@ -445,7 +474,7 @@ class AppDatabase {
           }
           if (ignoreBackoff) return true;
           final nextRetry = r['next_retry_at_utc']?.toString();
-          return nextRetry == null || nextRetry.compareTo(cutoff) <= 0;
+          return _isTimestampDue(nextRetry, cutoff);
         })
         .take(limit)
         .map(SyncQueueItem.fromMap)
@@ -592,6 +621,45 @@ class AppDatabase {
     );
   }
 
+  /// Marks permanent client errors (4xx except 401/408/409/429) as permanently
+  /// failed (`retry_count = 99`) without deleting audit history or looping retries.
+  Future<void> markSyncItemPermanentError(
+    String clientEventId,
+    String error, {
+    int? statusCode,
+    DateTime? nowUtc,
+  }) async {
+    final now = (nowUtc ?? DateTime.now()).toUtc().toIso8601String();
+    final prefix = statusCode != null
+        ? 'CLIENT_ERROR (HTTP $statusCode): '
+        : 'CLIENT_ERROR: ';
+    final taggedError = '$prefix$error';
+
+    for (final r in _memorySyncQueue) {
+      if (r['client_event_id'] == clientEventId) {
+        r['status'] = 'failed';
+        r['retry_count'] = 99;
+        r['next_retry_at_utc'] = null;
+        r['last_error'] = taggedError;
+        r['updated_at_utc'] = now;
+      }
+    }
+    final db = await _openIfSupported();
+    if (db == null) return;
+    await db.update(
+      'sync_queue',
+      {
+        'status': 'failed',
+        'retry_count': 99,
+        'next_retry_at_utc': null,
+        'last_error': taggedError,
+        'updated_at_utc': now,
+      },
+      where: 'client_event_id = ?',
+      whereArgs: [clientEventId],
+    );
+  }
+
   /// Marks a non-retryable server conflict (`409 Conflict`, e.g., reused
   /// `client_event_id` with a different payload) without deleting audit history.
   Future<void> markSyncItemConflict(String clientEventId, String error) async {
@@ -664,5 +732,62 @@ class AppDatabase {
   Future<int> countPendingSyncItems() async {
     final summary = await getSyncQueueSummary();
     return summary.pending + summary.failed + summary.syncing;
+  }
+
+  /// Fetches permanently failed sync items (`status = 'failed' AND retry_count >= 99`).
+  Future<List<SyncQueueItem>> fetchPermanentFailedSyncItems({
+    int limit = 50,
+  }) async {
+    final db = await _openIfSupported();
+    if (db != null) {
+      final rows = await db.query(
+        'sync_queue',
+        where: "status = 'failed' AND retry_count >= 99",
+        orderBy: 'id DESC',
+        limit: limit,
+      );
+      return rows.map(SyncQueueItem.fromMap).toList();
+    }
+
+    return _memorySyncQueue
+        .where((r) {
+          final status = (r['status'] ?? '').toString();
+          final retries = (r['retry_count'] as num?)?.toInt() ?? 0;
+          return status == 'failed' && retries >= 99;
+        })
+        .toList()
+        .reversed
+        .take(limit)
+        .map(SyncQueueItem.fromMap)
+        .toList();
+  }
+
+  /// Dismisses a single permanently failed sync item (`id = ? AND status = 'failed' AND retry_count >= 99`).
+  /// Pending, syncing, and retryable items (`retry_count < 99`) are strictly protected.
+  Future<int> dismissPermanentFailedSyncItem(int id) async {
+    final db = await _openIfSupported();
+    if (db != null) {
+      final deleted = await db.delete(
+        'sync_queue',
+        where: "id = ? AND status = 'failed' AND retry_count >= 99",
+        whereArgs: [id],
+      );
+      _memorySyncQueue.removeWhere(
+        (r) =>
+            (r['id'] as num?)?.toInt() == id &&
+            r['status'] == 'failed' &&
+            ((r['retry_count'] as num?)?.toInt() ?? 0) >= 99,
+      );
+      return deleted;
+    }
+
+    final before = _memorySyncQueue.length;
+    _memorySyncQueue.removeWhere(
+      (r) =>
+          (r['id'] as num?)?.toInt() == id &&
+          r['status'] == 'failed' &&
+          ((r['retry_count'] as num?)?.toInt() ?? 0) >= 99,
+    );
+    return before - _memorySyncQueue.length;
   }
 }

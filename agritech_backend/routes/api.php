@@ -41,6 +41,9 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/google', [AuthController::class, 'google']);
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+    Route::get('/auth/email/verify-link/{user}/{hash}', [AuthController::class, 'verifyEmailLink'])
+        ->middleware('signed')
+        ->name('auth.email.verify-link');
 
     // Public Catalog, Rules, Diseases & Exchange Rate Display
     Route::get('/sensor-types', [SensorController::class, 'sensorTypes']);
@@ -53,6 +56,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/products/{product}/reviews', [ProductReviewController::class, 'index']);
 
     // ESP32 Board-Authenticated IoT Ingestion (X-Device-Key)
+    Route::get('/device/config', [SensorReadingController::class, 'deviceConfig']);
     Route::post('/device/heartbeat', [SensorReadingController::class, 'heartbeat']);
     Route::post('/device/readings', [SensorReadingController::class, 'ingest']);
     Route::post('/sensor-readings/batch', [SensorReadingController::class, 'batch']);
@@ -150,6 +154,16 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/support-tickets', [SupportTicketController::class, 'index']);
         Route::post('/support-tickets', [SupportTicketController::class, 'store']);
         Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'show']);
+        Route::post('/support-tickets/{ticket}/replies', [SupportTicketController::class, 'storeReply']);
+        Route::post('/support-tickets/{ticket}/attachments', [SupportTicketController::class, 'storeAttachment']);
+        Route::get('/support-tickets/{ticket}/attachments/{attachment}', [SupportTicketController::class, 'downloadAttachment']);
+
+        Route::get('/support/tickets', [SupportTicketController::class, 'index']);
+        Route::post('/support/tickets', [SupportTicketController::class, 'store']);
+        Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'show']);
+        Route::post('/support/tickets/{ticket}/replies', [SupportTicketController::class, 'storeReply']);
+        Route::post('/support/tickets/{ticket}/attachments', [SupportTicketController::class, 'storeAttachment']);
+        Route::get('/support/tickets/{ticket}/attachments/{attachment}', [SupportTicketController::class, 'downloadAttachment']);
 
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
@@ -204,7 +218,17 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/diagnoses/{caseLog}/verify', [DiagnosisController::class, 'verify']);
 
             Route::get('/support-tickets', [SupportTicketController::class, 'adminIndex']);
+            Route::get('/support-tickets/{ticket}', [SupportTicketController::class, 'adminShow']);
+            Route::post('/support-tickets/{ticket}/replies', [SupportTicketController::class, 'storeReply']);
             Route::patch('/support-tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);
+            Route::patch('/support-tickets/{ticket}/assign', [SupportTicketController::class, 'assign']);
+
+            Route::get('/support/staff', [SupportTicketController::class, 'adminStaff']);
+            Route::get('/support/tickets', [SupportTicketController::class, 'adminIndex']);
+            Route::get('/support/tickets/{ticket}', [SupportTicketController::class, 'adminShow']);
+            Route::post('/support/tickets/{ticket}/replies', [SupportTicketController::class, 'storeReply']);
+            Route::patch('/support/tickets/{ticket}/status', [SupportTicketController::class, 'updateStatus']);
+            Route::patch('/support/tickets/{ticket}/assign', [SupportTicketController::class, 'assign']);
 
             Route::get('/settings', [SettingController::class, 'index']);
             Route::put('/settings', [SettingController::class, 'update']);

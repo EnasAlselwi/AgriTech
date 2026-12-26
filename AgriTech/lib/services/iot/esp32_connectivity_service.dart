@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../../core/localization/app_strings.dart';
 
 /// Represents a Bluetooth Low Energy (BLE) device discovered during a real scan.
 class BleDiscoveredDevice {
@@ -41,6 +42,8 @@ class BluetoothAdapterState {
     required this.supported,
     required this.enabled,
     required this.permissionsGranted,
+    this.locationEnabled = true,
+    this.locationRequiredForBleScan = false,
     this.sdkInt = 0,
     this.connectedDeviceId,
   });
@@ -48,6 +51,8 @@ class BluetoothAdapterState {
   final bool supported;
   final bool enabled;
   final bool permissionsGranted;
+  final bool locationEnabled;
+  final bool locationRequiredForBleScan;
   final int sdkInt;
   final String? connectedDeviceId;
 
@@ -56,6 +61,10 @@ class BluetoothAdapterState {
       supported: map['supported'] == true,
       enabled: map['enabled'] == true,
       permissionsGranted: map['permissionsGranted'] == true,
+      locationEnabled: map['locationEnabled'] == null
+          ? true
+          : map['locationEnabled'] == true,
+      locationRequiredForBleScan: map['locationRequiredForBleScan'] == true,
       sdkInt: (map['sdkInt'] as num?)?.toInt() ?? 0,
       connectedDeviceId: map['connectedDeviceId']?.toString(),
     );
@@ -133,6 +142,7 @@ class LocalEsp32ProbeResult {
 abstract class Esp32ConnectivityDriver {
   Future<BluetoothAdapterState> checkBluetoothStatus();
   Future<bool> requestBluetoothPermissions();
+  Future<bool> openDeviceSettings(String type) async => false;
   Future<List<BleDiscoveredDevice>> scanBleDevices({int timeoutMs = 6000});
   Future<void> stopBleScan();
   Future<BleConnectionResult> connectBleDevice(
@@ -222,6 +232,21 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
   }
 
   @override
+  Future<bool> openDeviceSettings(String type) async {
+    try {
+      final opened = await _channel.invokeMethod<bool>(
+        'openDeviceSettings',
+        {'type': type},
+      );
+      return opened == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
   Future<List<BleDiscoveredDevice>> scanBleDevices({int timeoutMs = 6000}) async {
     try {
       final list = await _channel.invokeListMethod<dynamic>(
@@ -241,9 +266,9 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
       });
       return devices;
     } on MissingPluginException {
-      throw const Esp32ConnectivityException(
+      throw Esp32ConnectivityException(
         code: 'BLE_UNSUPPORTED',
-        messageAr: 'البلوتوث منخفض الطاقة (BLE) غير متاح على هذه المنصة.',
+        messageAr: AppStrings.tr('البلوتوث منخفض الطاقة (BLE) غير متاح على هذه المنصة.'),
         messageEn: 'Bluetooth Low Energy (BLE) is unavailable on this platform.',
       );
     } on PlatformException catch (e) {
@@ -288,9 +313,9 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
             : const [],
       );
     } on MissingPluginException {
-      throw const Esp32ConnectivityException(
+      throw Esp32ConnectivityException(
         code: 'BLE_UNSUPPORTED',
-        messageAr: 'اتصال BLE يتطلب جهاز Android فعلي يدعم البلوتوث.',
+        messageAr: AppStrings.tr('اتصال BLE يتطلب جهاز Android فعلي يدعم البلوتوث.'),
         messageEn: 'BLE connection requires a physical Android device with Bluetooth.',
       );
     } on PlatformException catch (e) {
@@ -405,38 +430,94 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
 
   Esp32ConnectivityException _mapPlatformError(PlatformException e) {
     return switch (e.code) {
-      'BLE_PERMISSION_DENIED' => const Esp32ConnectivityException(
+      'BLE_PERMISSION_DENIED' => Esp32ConnectivityException(
         code: 'BLE_PERMISSION_DENIED',
-        messageAr: 'يرجى منح أذونات البلوتوث للبحث عن وحدات ESP32 والاتصال بها.',
+        messageAr: AppStrings.tr('يرجى منح أذونات البلوتوث للبحث عن وحدات ESP32 والاتصال بها.'),
         messageEn: 'Bluetooth permissions are required to scan and connect to ESP32 devices.',
       ),
-      'BLE_DISABLED' => const Esp32ConnectivityException(
+      'BLE_DISABLED' => Esp32ConnectivityException(
         code: 'BLE_DISABLED',
-        messageAr: 'البلوتوث متوقف حالياً. يرجى تفعيل البلوتوث والمحاولة مجدداً.',
+        messageAr: AppStrings.tr('البلوتوث متوقف حالياً. يرجى تفعيل البلوتوث والمحاولة مجدداً.'),
         messageEn: 'Bluetooth is disabled. Enable Bluetooth and try again.',
       ),
-      'BLE_UNSUPPORTED' => const Esp32ConnectivityException(
+      'BLE_LOCATION_DISABLED' => Esp32ConnectivityException(
+        code: 'BLE_LOCATION_DISABLED',
+        messageAr:
+            AppStrings.tr('خدمة الموقع متوقفة حالياً. يتطلب إصدار Android الحالي تشغيل الموقع لاكتشاف وحدات ESP32 عبر البلوتوث.'),
+        messageEn:
+            'Location services are disabled. This Android version requires Location to be enabled to discover ESP32 devices over Bluetooth.',
+      ),
+      'BLE_UNSUPPORTED' => Esp32ConnectivityException(
         code: 'BLE_UNSUPPORTED',
-        messageAr: 'هذا الجهاز لا يدعم البلوتوث منخفض الطاقة (BLE).',
+        messageAr: AppStrings.tr('هذا الجهاز لا يدعم البلوتوث منخفض الطاقة (BLE).'),
         messageEn: 'This device does not support Bluetooth Low Energy (BLE).',
       ),
-      'BLE_TIMEOUT' => const Esp32ConnectivityException(
+      'BLE_TIMEOUT' => Esp32ConnectivityException(
         code: 'BLE_TIMEOUT',
-        messageAr: 'انتهت مهلة الاتصال بوحدة ESP32. تأكد من قرب الوحدة وتشغيلها.',
+        messageAr: AppStrings.tr('انتهت مهلة الاتصال بوحدة ESP32. تأكد من قرب الوحدة وتشغيلها.'),
         messageEn: 'Connection to ESP32 timed out. Ensure the board is powered and nearby.',
       ),
-      'FIRMWARE_PROTOCOL_UNSUPPORTED' => const Esp32ConnectivityException(
+      'FIRMWARE_PROTOCOL_UNSUPPORTED' => Esp32ConnectivityException(
         code: 'FIRMWARE_PROTOCOL_UNSUPPORTED',
         messageAr:
-            'البرنامج الثابت (Firmware) على وحدة ESP32 لا يدعم خدمة تهيئة Wi-Fi عبر BLE المطلوبة بعد.',
+            AppStrings.tr('البرنامج الثابت (Firmware) على وحدة ESP32 لا يدعم خدمة تهيئة Wi-Fi عبر BLE المطلوبة بعد.'),
         messageEn:
             'Connected ESP32 firmware does not expose the required AgriTech BLE Wi-Fi provisioning service yet.',
       ),
+      'BLE_CONNECT_FAILED' => _mapBleConnectFailure(e),
       _ => Esp32ConnectivityException(
         code: e.code,
-        messageAr: e.message ?? 'تعذر إتمام عملية اتصال البلوتوث.',
+        messageAr: e.message ?? AppStrings.tr('تعذر إتمام عملية اتصال البلوتوث.'),
         messageEn: e.message ?? 'Bluetooth operation failed.',
       ),
     };
+  }
+
+  Esp32ConnectivityException _mapBleConnectFailure(PlatformException e) {
+    int? status;
+    final details = e.details;
+    if (details is Map && details['status'] is num) {
+      status = (details['status'] as num).toInt();
+    } else if (e.message != null) {
+      final match = RegExp(r'GATT status (\d+)').firstMatch(e.message!);
+      if (match != null) {
+        status = int.tryParse(match.group(1)!);
+      }
+    }
+
+    if (status == 133) {
+      return const Esp32ConnectivityException(
+        code: 'BLE_CONNECT_FAILED',
+        messageAr:
+            'فشل الاتصال عبر البلوتوث (خطأ GATT 133). تأكد من اختيار وحدة AgriTech-ESP32 وليس جهازاً مجاوراً آخر، واقترب من الوحدة (إشارة RSSI ضعيفة تسبب الانقطاع)، ثم أطفئ البلوتوث وشغّله مجدداً وحاول الاتصال مرة أخرى.',
+        messageEn:
+            'Bluetooth handshake failed (GATT status 133). Verify you selected the AgriTech-ESP32 board rather than another nearby device, move closer if the signal is weak, toggle Bluetooth off and on, then retry.',
+      );
+    }
+    if (status == 8) {
+      return const Esp32ConnectivityException(
+        code: 'BLE_CONNECT_FAILED',
+        messageAr:
+            'انتهت مهلة الاتصال بالوحدة (GATT 8). تأكد من تشغيل وحدة ESP32 والاقتراب منها.',
+        messageEn:
+            'Connection timed out or device out of range (GATT status 8). Ensure the ESP32 is powered on and nearby.',
+      );
+    }
+    if (status == 19 || status == 22 || status == 62) {
+      return Esp32ConnectivityException(
+        code: 'BLE_CONNECT_FAILED',
+        messageAr:
+            'انقطع الاتصال بالوحدة أثناء المصافحة (GATT $status). أعد تشغيل وحدة ESP32 وحاول مجدداً.',
+        messageEn:
+            'Device disconnected during handshake (GATT status $status). Restart the ESP32 board and try again.',
+      );
+    }
+    return Esp32ConnectivityException(
+      code: e.code,
+      messageAr: status != null
+          ? 'فشل الاتصال بجهاز البلوتوث (رمز GATT $status). تأكد من اختيار وحدة ESP32 وحاول مجدداً.'
+          : (e.message ?? 'تعذر الاتصال بجهاز البلوتوث. حاول مجدداً.'),
+      messageEn: e.message ?? 'Bluetooth handshake failed.',
+    );
   }
 }

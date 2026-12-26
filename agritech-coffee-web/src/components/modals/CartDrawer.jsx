@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { mockProducts, mockOrders } from '../../data/mockData';
 import { openWhatsApp } from '../../services/whatsapp';
-import { USE_MOCK_API, ordersApi } from '../../services/api';
+import { USE_MOCK_API, ordersApi, formatProductPrice, normalizeCurrency } from '../../services/api';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
 
 // مكوّن السلة الجانبية المنبثقة مع فرض تسجيل الدخول عند تأكيد الطلب وحفظ المعاملة
@@ -235,8 +235,22 @@ export default function CartDrawer({ onBrowseProducts }) {
     });
   };
 
-  // احتساب المقابل بالريال اليمني
-  const totalPriceYer = Math.round(totalPrice * 250).toLocaleString();
+  // تحديد العملة الموحدة إن كانت جميع عناصر السلة بنفس العملة
+  const cartCurrencies = Array.from(new Set(cartItems.map((item) => normalizeCurrency(item.currency))));
+  const singleCurrency = cartCurrencies.length === 1 ? cartCurrencies[0] : null;
+  const formattedCartTotal = singleCurrency
+    ? formatProductPrice(totalPrice, singleCurrency, isEnglish)
+    : cartCurrencies
+        .map((curr) => {
+          const sum = cartItems
+            .filter((item) => normalizeCurrency(item.currency) === curr)
+            .reduce((acc, item) => acc + (Number(item.price) || 0) * (Number(item.quantity) || 1), 0);
+          return formatProductPrice(sum, curr, isEnglish);
+        })
+        .join(' + ');
+  const totalPriceYer = singleCurrency === 'USD'
+    ? Math.round(totalPrice * 250).toLocaleString()
+    : null;
 
   return (
     <AnimatePresence>
@@ -323,13 +337,16 @@ export default function CartDrawer({ onBrowseProducts }) {
                 <>
                   {/* قائمة بطاقات المنتجات المضافة مع عرض الخيارات الديناميكية المحددة */}
                   {cartItems.map((item) => {
-                    const matched = mockProducts.find((p) => p.id === item.id);
+                    const matched = USE_MOCK_API ? mockProducts.find((p) => p.id === item.id) : null;
                     const itemKey = item.cartItemId || item.id;
+                    const itemCurrency = normalizeCurrency(item.currency);
                     const itemName = isEnglish
                       ? (item.name_en || matched?.name_en || item.name)
                       : (item.name || matched?.name);
-                    const itemTotalUsd = (item.price * item.quantity).toFixed(2);
-                    const itemTotalYer = Math.round(item.price * item.quantity * 250).toLocaleString();
+                    const itemTotalFormatted = formatProductPrice(item.price * item.quantity, itemCurrency, isEnglish);
+                    const itemTotalYer = itemCurrency === 'USD'
+                      ? Math.round(item.price * item.quantity * 250).toLocaleString()
+                      : null;
 
                     return (
                       <div
@@ -406,12 +423,14 @@ export default function CartDrawer({ onBrowseProducts }) {
                             </div>
 
                             <div className="text-end">
-                              <div className="font-headline-sm text-[15px] text-primary font-bold">
-                                ${itemTotalUsd}
+                              <div className="font-headline-sm text-[15px] text-primary font-bold" dir="ltr">
+                                {itemTotalFormatted}
                               </div>
-                              <div className="font-body-sm text-[11px] text-on-surface-variant">
-                                ({itemTotalYer} {t('product.yerUnit')})
-                              </div>
+                              {itemTotalYer && (
+                                <div className="font-body-sm text-[11px] text-on-surface-variant">
+                                  ({itemTotalYer} {t('product.yerUnit')})
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -504,7 +523,7 @@ export default function CartDrawer({ onBrowseProducts }) {
                 <div className="space-y-1.5 px-1">
                   <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
                     <span>{t('cart.subtotal')}</span>
-                    <span className="font-bold text-on-surface dark:text-white">${totalPrice.toFixed(2)}</span>
+                    <span className="font-bold text-on-surface dark:text-white" dir="ltr">{formattedCartTotal}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-body-sm text-on-surface-variant dark:text-neutral-300 font-medium">
@@ -517,12 +536,14 @@ export default function CartDrawer({ onBrowseProducts }) {
                       {t('cart.total')}
                     </span>
                     <div className="text-end">
-                      <div className="font-headline-lg text-headline-lg text-primary font-bold">
-                        ${totalPrice.toFixed(2)}
+                      <div className="font-headline-lg text-headline-lg text-primary font-bold" dir="ltr">
+                        {formattedCartTotal}
                       </div>
-                      <div className="font-body-sm text-body-sm text-secondary font-semibold">
-                        ({totalPriceYer} {t('product.yerUnit')})
-                      </div>
+                      {totalPriceYer && (
+                        <div className="font-body-sm text-body-sm text-secondary font-semibold">
+                          ({totalPriceYer} {t('product.yerUnit')})
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../shared/widgets/yemen_location_picker.dart';
 
 /// Screen 13 (`agritech_13` — My Account / `حسابي`).
 /// Reproduces `design_reference/stitch_agritech_mobile_auth_redesign/agritech_13/screen.png`
@@ -34,14 +36,6 @@ class MyAccountPage extends StatelessWidget {
     bool isSaving = false;
     String? errorMessage;
 
-    final governorates = ['صنعاء', 'إب', 'ذمار', 'تعز', 'الحديدة'];
-    final districts = [
-      'مديرية بني حشيش',
-      'مديرية مناخة',
-      'مديرية بني مطر',
-      'مديرية حراز',
-    ];
-
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -50,10 +44,11 @@ class MyAccountPage extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
+        final strings = AppStrings.of(sheetContext);
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: strings.textDirection,
               child: Padding(
                 padding: EdgeInsets.only(
                   right: 20,
@@ -70,7 +65,7 @@ class MyAccountPage extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'تعديل الملف الشخصي',
+                            strings.editProfileTitle,
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -84,7 +79,7 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const Divider(height: 20),
                       Text(
-                        'الاسم الكامل',
+                        strings.fullNameLabel,
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -99,7 +94,7 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'البريد الإلكتروني',
+                        strings.emailLabel,
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -112,15 +107,15 @@ class MyAccountPage extends StatelessWidget {
                           controller: emailCtrl,
                           readOnly: true,
                           keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.mail_outline),
-                            helperText: 'لا يمكن تعديل البريد الإلكتروني',
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.mail_outline),
+                            helperText: strings.emailCannotEditHelper,
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'رقم الهاتف',
+                        strings.phoneLabel,
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -138,70 +133,20 @@ class MyAccountPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        'المحافظة',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: governorates.map((gov) {
-                          final sel = selectedGov == gov;
-                          return ChoiceChip(
-                            label: Text(gov),
-                            selected: sel,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelSm.copyWith(
-                              color: sel
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: sel
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: (_) {
-                              setSheetState(() => selectedGov = gov);
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'المديرية',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: districts.map((dist) {
-                          final sel = selectedDist == dist;
-                          return ChoiceChip(
-                            label: Text(dist),
-                            selected: sel,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelSm.copyWith(
-                              color: sel
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: sel
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: (_) {
-                              setSheetState(() => selectedDist = dist);
-                            },
-                          );
-                        }).toList(),
+                      YemenLocationPicker(
+                        key: const Key('account_location_picker'),
+                        initialGovernorate: selectedGov,
+                        initialDistrict: selectedDist,
+                        isRequired: false,
+                        governorateFieldKey: const Key('account_gov_picker'),
+                        districtFieldKey: const Key('account_dist_picker'),
+                        onChanged: (gov, dist) {
+                          setSheetState(() {
+                            selectedGov = gov?.nameAr ?? '';
+                            selectedDist = dist?.nameAr ?? '';
+                            errorMessage = null;
+                          });
+                        },
                       ),
                       const SizedBox(height: 18),
                       if (errorMessage != null) ...[
@@ -226,9 +171,19 @@ class MyAccountPage extends StatelessWidget {
                           Expanded(
                             flex: 2,
                             child: ElevatedButton.icon(
+                              key: const Key('account_save_profile_button'),
                               onPressed: isSaving
                                   ? null
                                   : () async {
+                                      if (selectedGov.isNotEmpty &&
+                                          selectedDist.isEmpty) {
+                                        setSheetState(() {
+                                          errorMessage = strings.isAr
+                                              ? AppStrings.tr('يرجى اختيار المديرية بعد تغيير المحافظة.')
+                                              : 'Please select a district after changing the governorate.';
+                                        });
+                                        return;
+                                      }
                                       setSheetState(() {
                                         isSaving = true;
                                         errorMessage = null;
@@ -249,9 +204,9 @@ class MyAccountPage extends StatelessWidget {
                                         if (context.mounted) {
                                           ScaffoldMessenger.of(context)
                                               .showSnackBar(
-                                            const SnackBar(
+                                            SnackBar(
                                               content: Text(
-                                                'تم حفظ تعديلات الملف الشخصي بنجاح',
+                                                strings.profileSavedToast,
                                               ),
                                             ),
                                           );
@@ -259,13 +214,15 @@ class MyAccountPage extends StatelessWidget {
                                       } on ApiException catch (e) {
                                         setSheetState(() {
                                           isSaving = false;
-                                          errorMessage = e.userMessageAr;
+                                          errorMessage = e.localizedMessage(
+                                            strings.isAr,
+                                          );
                                         });
                                       } catch (_) {
                                         setSheetState(() {
                                           isSaving = false;
                                           errorMessage =
-                                              'تعذر حفظ التعديلات. يرجى المحاولة مرة أخرى.';
+                                              strings.profileSaveError;
                                         });
                                       }
                                     },
@@ -280,7 +237,9 @@ class MyAccountPage extends StatelessWidget {
                                     )
                                   : const Icon(Icons.check, size: 18),
                               label: Text(
-                                isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات',
+                                isSaving
+                                    ? strings.savingLabel
+                                    : strings.saveChangesLabel,
                               ),
                             ),
                           ),
@@ -290,7 +249,7 @@ class MyAccountPage extends StatelessWidget {
                               onPressed: isSaving
                                   ? null
                                   : () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(strings.cancelLabel),
                             ),
                           ),
                         ],
@@ -309,6 +268,7 @@ class MyAccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
+    final strings = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark
         ? AppColors.inverseSurface
@@ -323,16 +283,18 @@ class MyAccountPage extends StatelessWidget {
       (sum, f) => sum + f.connectedSensors,
     );
 
-    return Scaffold(
+    return Directionality(
+      textDirection: strings.textDirection,
+      child: Scaffold(
       backgroundColor: isDark
           ? AppColors.onSurface
           : AppColors.authBannerBackground,
       body: Column(
         children: [
-          const AgriTechInternalHeader(
-            title: 'حسابي',
-            subtitle: 'إدارة بياناتك ومعلومات حسابك الزراعي',
-            showBackButton: true,
+          AgriTechInternalHeader(
+            title: strings.myAccountTitle,
+            subtitle: strings.myAccountSubtitle,
+            showBackButton: false,
           ),
           AgriTechWhiteSheetContainer(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
@@ -405,7 +367,10 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        appState.userFullName,
+                        appState.currentUser == null &&
+                                appState.userFullName == 'مستخدم جديد'
+                            ? AppStrings.tr('مستخدم جديد')
+                            : appState.userFullName,
                         style: AppTextStyles.headlineSm.copyWith(
                           color: textColor,
                           fontSize: 20,
@@ -422,13 +387,13 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
-                      // 3 Stat Tiles (`3 المزارع`, `12.5 هكتار المساحة`, `18 الحساسات`)
+                      // 3 Stat Tiles
                       Row(
                         children: [
                           Expanded(
                             child: _AccountStatTile(
                               value: '${appState.farms.length}',
-                              label: 'المزارع',
+                              label: strings.isAr ? 'المزارع' : 'Farms',
                               isDark: isDark,
                               textColor: textColor,
                               subColor: subColor,
@@ -446,9 +411,11 @@ class MyAccountPage extends StatelessWidget {
                                     total == total.truncateToDouble()
                                         ? total.toInt().toString()
                                         : total.toStringAsFixed(1);
-                                return '$formatted هكتار';
+                                return strings.isAr
+                                    ? AppStrings.tr('$formatted هكتار')
+                                    : '$formatted ha';
                               }(),
-                              label: 'المساحة',
+                              label: strings.isAr ? 'المساحة' : 'Area',
                               isDark: isDark,
                               textColor: AppColors.primaryContainer,
                               subColor: subColor,
@@ -458,7 +425,7 @@ class MyAccountPage extends StatelessWidget {
                           Expanded(
                             child: _AccountStatTile(
                               value: '$totalSensors',
-                              label: 'الحساسات',
+                              label: strings.isAr ? 'الحساسات' : 'Sensors',
                               isDark: isDark,
                               textColor: textColor,
                               subColor: subColor,
@@ -468,10 +435,11 @@ class MyAccountPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
 
-                      // `تعديل الملف الشخصي` Button
+                      // Edit Profile Button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
+                          key: const Key('account_edit_profile_button'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primaryContainer,
                             foregroundColor: Colors.white,
@@ -483,7 +451,7 @@ class MyAccountPage extends StatelessWidget {
                           onPressed: () => _showEditProfileSheet(context),
                           icon: const Icon(Icons.edit_outlined, size: 18),
                           label: Text(
-                            'تعديل الملف الشخصي',
+                            strings.editProfileTitle,
                             style: AppTextStyles.labelLg.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -510,41 +478,19 @@ class MyAccountPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.badge_outlined,
-                                color: AppColors.primaryContainer,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'بيانات الحساب',
-                                style: AppTextStyles.headlineSm.copyWith(
-                                  color: textColor,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                          const Icon(
+                            Icons.badge_outlined,
+                            color: AppColors.primaryContainer,
+                            size: 20,
                           ),
-                          TextButton.icon(
-                            onPressed: () => Navigator.of(
-                              context,
-                            ).pushNamed(AppRoutes.settings),
-                            icon: const Icon(
-                              Icons.settings_outlined,
-                              size: 16,
-                              color: AppColors.primaryContainer,
-                            ),
-                            label: Text(
-                              'الإعدادات',
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: AppColors.primaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          const SizedBox(width: 8),
+                          Text(
+                            strings.accountDataHeading,
+                            style: AppTextStyles.headlineSm.copyWith(
+                              color: textColor,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -552,15 +498,18 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.person_outline,
-                        label: 'الاسم الكامل',
-                        value: appState.userFullName,
+                        label: strings.fullNameLabel,
+                        value: appState.currentUser == null &&
+                                appState.userFullName == 'مستخدم جديد'
+                            ? AppStrings.tr('مستخدم جديد')
+                            : appState.userFullName,
                         textColor: textColor,
                         subColor: subColor,
                       ),
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.mail_outline,
-                        label: 'البريد الإلكتروني',
+                        label: strings.emailLabel,
                         value: appState.userEmail,
                         isLtr: true,
                         textColor: textColor,
@@ -569,9 +518,9 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.phone_outlined,
-                        label: 'رقم الهاتف',
+                        label: strings.phoneLabel,
                         value: appState.userPhone.trim().isEmpty
-                            ? 'غير مضاف بعد'
+                            ? strings.phoneNotAddedYet
                             : appState.userPhone,
                         isLtr: true,
                         textColor: textColor,
@@ -608,7 +557,7 @@ class MyAccountPage extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'حالة البريد الإلكتروني',
+                                    strings.emailStatusLabel,
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                     ),
@@ -616,8 +565,8 @@ class MyAccountPage extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     appState.currentUser!.isEmailVerified
-                                        ? 'موثق'
-                                        : 'غير موثق',
+                                        ? strings.emailVerifiedBadge
+                                        : strings.emailUnverifiedBadge,
                                     style: AppTextStyles.bodyMd.copyWith(
                                       color:
                                           appState.currentUser!.isEmailVerified
@@ -633,7 +582,7 @@ class MyAccountPage extends StatelessWidget {
                               TextButton(
                                 onPressed: () =>
                                     _showVerifyEmailDialog(context),
-                                child: const Text('تأكيد الآن'),
+                                child: Text(strings.verifyActionLabel),
                               ),
                           ],
                         ),
@@ -662,7 +611,7 @@ class MyAccountPage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'صفة الحساب',
+                                  strings.accountRoleLabel,
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: subColor,
                                   ),
@@ -678,7 +627,7 @@ class MyAccountPage extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    '● ${appState.userRole}',
+                                    '● ${strings.roleDisplayLabel(appState.userRole)}',
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.w700,
@@ -693,9 +642,14 @@ class MyAccountPage extends StatelessWidget {
                       const Divider(height: 20),
                       _AccountDataRow(
                         icon: Icons.location_on_outlined,
-                        label: 'موقع المزارع',
+                        label: strings.farmerLocationLabel,
                         value:
-                            'محافظة ${appState.userGovernorate}، ${appState.userDistrict}',
+                            appState.userGovernorate.trim().isEmpty &&
+                                appState.userDistrict.trim().isEmpty
+                            ? (strings.isAr ? 'غير محدد بعد' : 'Not set yet')
+                            : (strings.isAr
+                                  ? '${appState.userGovernorate}، ${appState.userDistrict}'
+                                  : '${appState.userGovernorate}, ${appState.userDistrict}'),
                         textColor: textColor,
                         subColor: subColor,
                       ),
@@ -712,7 +666,10 @@ class MyAccountPage extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => _showChangePasswordSheet(context),
                           icon: const Icon(Icons.lock_reset_outlined, size: 18),
-                          label: const Text('تغيير كلمة المرور'),
+                          label: Text(
+                            strings.changePasswordLabel,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -720,7 +677,10 @@ class MyAccountPage extends StatelessWidget {
                         child: OutlinedButton.icon(
                           onPressed: () => _confirmLogoutAll(context),
                           icon: const Icon(Icons.devices_other, size: 18),
-                          label: const Text('خروج كل الأجهزة'),
+                          label: Text(
+                            strings.logoutAllDevicesLabel,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
@@ -728,7 +688,7 @@ class MyAccountPage extends StatelessWidget {
                   const SizedBox(height: 10),
                 ],
 
-                // 3. Soft Red Logout Button (`تسجيل الخروج`)
+                // 3. Soft Red Logout Button
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.errorSoftBackground,
@@ -745,7 +705,7 @@ class MyAccountPage extends StatelessWidget {
                   onPressed: () => showAgriTechLogoutDialog(context),
                   icon: const Icon(Icons.logout, size: 20),
                   label: Text(
-                    'تسجيل الخروج',
+                    strings.logoutTitle,
                     style: AppTextStyles.labelLg.copyWith(
                       color: const Color(0xFFB91C1C),
                       fontWeight: FontWeight.w700,
@@ -762,7 +722,7 @@ class MyAccountPage extends StatelessWidget {
                       size: 18,
                     ),
                     label: Text(
-                      'حذف الحساب نهائياً',
+                      strings.deleteAccountLabel,
                       style: AppTextStyles.labelMd.copyWith(
                         color: AppColors.error,
                         fontWeight: FontWeight.w700,
@@ -778,6 +738,7 @@ class MyAccountPage extends StatelessWidget {
       bottomNavigationBar: const AgriTechBottomNav(
         currentTab: AgriTechNavTab.account,
       ),
+      ),
     );
   }
 
@@ -786,47 +747,54 @@ class MyAccountPage extends StatelessWidget {
     final codeCtrl = TextEditingController();
     bool sending = true;
     bool verifying = false;
+    String? delivery;
     String? errorMsg;
 
     try {
-      await appState.sendEmailVerificationCode();
+      delivery = await appState.sendEmailVerificationCode();
       sending = false;
     } on ApiException catch (e) {
       sending = false;
+      delivery = 'failed';
       errorMsg = e.userMessageAr;
     }
 
     if (!context.mounted) return;
+    final statusText = sending
+        ? AppStrings.tr('جاري إرسال رمز التحقق...')
+        : (delivery == 'failed'
+              ? AppStrings.tr('تعذر إرسال رمز التحقق إلى ${appState.userEmail}. تحقق من إعدادات البريد ثم أعد المحاولة.')
+              : (delivery == 'logged_locally'
+                    ? AppStrings.tr('تم توليد رمز التحقق في سجل الخادم فقط (MAIL_MAILER=log). لم تُرسل رسالة إلى ${appState.userEmail} لأن إعدادات SMTP غير مهيأة.')
+                    : AppStrings.tr('تم قبول رمز تحقق مكون من 6 أرقام للإرسال إلى ${appState.userEmail}')));
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDlgState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: AlertDialog(
-            title: const Text('تأكيد البريد الإلكتروني'),
+            title: Text(AppStrings.of(context).verifyEmailTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  sending
-                      ? 'جاري إرسال رمز التحقق...'
-                      : 'تم إرسال رمز مكون من 6 أرقام إلى ${appState.userEmail}',
+                  statusText,
                   style: AppTextStyles.bodySm,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 TextField(
                   controller: codeCtrl,
                   keyboardType: TextInputType.number,
                   maxLength: 6,
-                  decoration: const InputDecoration(
-                    labelText: 'رمز التحقق',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('رمز التحقق'),
                     hintText: '123456',
                     counterText: '',
                   ),
                 ),
                 if (errorMsg != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Text(
                     errorMsg!,
                     style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
@@ -837,7 +805,7 @@ class MyAccountPage extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('إلغاء'),
+                child: Text(AppStrings.tr('إلغاء')),
               ),
               ElevatedButton(
                 onPressed: verifying
@@ -845,7 +813,7 @@ class MyAccountPage extends StatelessWidget {
                     : () async {
                         if (codeCtrl.text.trim().length != 6) {
                           setDlgState(
-                            () => errorMsg = 'أدخل رمزاً مكوناً من 6 أرقام.',
+                            () => errorMsg = AppStrings.tr('أدخل رمزاً مكوناً من 6 أرقام.'),
                           );
                           return;
                         }
@@ -862,8 +830,8 @@ class MyAccountPage extends StatelessWidget {
                           }
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('تم توثيق البريد الإلكتروني بنجاح.'),
+                              SnackBar(
+                                content: Text(AppStrings.tr('تم توثيق البريد الإلكتروني بنجاح.')),
                               ),
                             );
                           }
@@ -874,7 +842,7 @@ class MyAccountPage extends StatelessWidget {
                           });
                         }
                       },
-                child: Text(verifying ? 'جاري التحقق...' : 'تأكيد'),
+                child: Text(verifying ? AppStrings.tr('جاري التحقق...') : AppStrings.tr('تأكيد')),
               ),
             ],
           ),
@@ -899,7 +867,7 @@ class MyAccountPage extends StatelessWidget {
       ),
       builder: (sheetCtx) => StatefulBuilder(
         builder: (context, setSheetState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Padding(
             padding: EdgeInsets.only(
               left: 20,
@@ -912,33 +880,33 @@ class MyAccountPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'تغيير كلمة المرور',
+                  AppStrings.tr('تغيير كلمة المرور'),
                   style: AppTextStyles.headlineSm.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextField(
                   controller: currCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'كلمة المرور الحالية',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('كلمة المرور الحالية'),
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 TextField(
                   controller: newCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'كلمة المرور الجديدة (8 أحرف على الأقل)',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('كلمة المرور الجديدة (8 أحرف على الأقل)'),
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 TextField(
                   controller: confCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'تأكيد كلمة المرور الجديدة',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.tr('تأكيد كلمة المرور الجديدة'),
                   ),
                 ),
                 if (errMsg != null) ...[
@@ -956,13 +924,13 @@ class MyAccountPage extends StatelessWidget {
                           if (newCtrl.text.length < 8) {
                             setSheetState(
                               () => errMsg =
-                                  'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.',
+                                  AppStrings.tr('كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.'),
                             );
                             return;
                           }
                           if (newCtrl.text != confCtrl.text) {
                             setSheetState(
-                              () => errMsg = 'كلمتا المرور غير متطابقتين.',
+                              () => errMsg = AppStrings.tr('كلمتا المرور غير متطابقتين.'),
                             );
                             return;
                           }
@@ -981,8 +949,8 @@ class MyAccountPage extends StatelessWidget {
                             }
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم تغيير كلمة المرور بنجاح.'),
+                                SnackBar(
+                                  content: Text(AppStrings.tr('تم تغيير كلمة المرور بنجاح.')),
                                 ),
                               );
                             }
@@ -993,7 +961,7 @@ class MyAccountPage extends StatelessWidget {
                             });
                           }
                         },
-                  child: Text(saving ? 'جاري الحفظ...' : 'حفظ كلمة المرور'),
+                  child: Text(saving ? AppStrings.tr('جاري الحفظ...') : AppStrings.tr('حفظ كلمة المرور')),
                 ),
               ],
             ),
@@ -1008,20 +976,20 @@ class MyAccountPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dlgCtx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppStrings.of(dlgCtx).textDirection,
         child: AlertDialog(
-          title: const Text('تسجيل الخروج من جميع الأجهزة'),
-          content: const Text(
-            'سيتم إنهاء جميع جلساتك النشطة على كل الأجهزة وإعادتك لشاشة تسجيل الدخول.',
+          title: Text(AppStrings.of(dlgCtx).logoutAllDevicesLabel),
+          content: Text(
+            AppStrings.tr('سيتم إنهاء جميع جلساتك النشطة على كل الأجهزة وإعادتك لشاشة تسجيل الدخول.'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dlgCtx).pop(false),
-              child: const Text('إلغاء'),
+              child: Text(AppStrings.tr('إلغاء')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dlgCtx).pop(true),
-              child: const Text('تأكيد'),
+              child: Text(AppStrings.tr('تأكيد')),
             ),
           ],
         ),
@@ -1043,24 +1011,24 @@ class MyAccountPage extends StatelessWidget {
       context: context,
       builder: (dlgCtx) => StatefulBuilder(
         builder: (context, setDlgState) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: AlertDialog(
-            title: const Text('حذف الحساب نهائياً'),
+            title: Text(AppStrings.of(context).deleteAccountLabel),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'سيؤدي هذا الإجراء إلى تعطيل حسابك وحذفه وإنهاء جميع الجلسات. أدخل كلمة المرور للتأكيد.',
+                Text(
+                  AppStrings.tr('سيؤدي هذا الإجراء إلى تعطيل حسابك وحذفه وإنهاء جميع الجلسات. أدخل كلمة المرور للتأكيد.'),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 TextField(
                   controller: passCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'كلمة المرور'),
+                  decoration: InputDecoration(labelText: AppStrings.tr('كلمة المرور')),
                 ),
                 if (errMsg != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Text(
                     errMsg!,
                     style: AppTextStyles.bodySm.copyWith(color: AppColors.error),
@@ -1071,7 +1039,7 @@ class MyAccountPage extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dlgCtx).pop(),
-                child: const Text('إلغاء'),
+                child: Text(AppStrings.tr('إلغاء')),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -1100,7 +1068,7 @@ class MyAccountPage extends StatelessWidget {
                           });
                         }
                       },
-                child: Text(deleting ? 'جاري الحذف...' : 'حذف الحساب'),
+                child: Text(deleting ? AppStrings.tr('جاري الحذف...') : AppStrings.tr('حذف الحساب')),
               ),
             ],
           ),

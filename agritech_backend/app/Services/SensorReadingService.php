@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Jobs\SendFcmNotificationJob;
 use App\Models\AgriculturalRecommendation;
 use App\Models\AgriculturalRule;
-use App\Models\Notification;
 use App\Models\Sensor;
 use App\Models\SensorReading;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -16,6 +14,10 @@ use Illuminate\Validation\ValidationException;
 class SensorReadingService
 {
     public const DHT22_MIN_INTERVAL_SECONDS = 2;
+
+    public function __construct(
+        private readonly ?NotificationDispatchService $notifications = null,
+    ) {}
 
     /**
      * Persist a reading idempotently (by client_event_id) with strict sensor-type
@@ -227,6 +229,7 @@ class SensorReadingService
 
         $rules = AgriculturalRule::query()->get();
         $created = 0;
+        $triggeredRuleNames = [];
 
         foreach ($rules as $rule) {
             if ($rule->is_active === false || $rule->metric_type === 'soil_moisture_raw_adc') {
@@ -270,23 +273,14 @@ class SensorReadingService
                         'recommended_at' => Carbon::now()->toDateTimeString(),
                     ]);
                     $created++;
-
-                    $ownerUserId = $reading->sensor?->field?->farm?->farmer?->user_id;
-                    if ($ownerUserId !== null) {
-                        $notification = Notification::query()->create([
-                            'user_id' => $ownerUserId,
-                            'notification_type' => 'sensor_alert',
-                            'title' => $rule->rule_name,
-                            'message' => $text,
-                            'read_status' => 'unread',
-                            'notification_timestamp' => Carbon::now()->toDateTimeString(),
-                        ]);
-                        DB::afterCommit(static function () use ($notification): void {
-                            SendFcmNotificationJob::dispatch($notification->notification_id);
-                        });
-                    }
+                    $triggeredRuleNames[] = (string) $rule->rule_name;
                 }
             }
+        }
+
+        if ($triggeredRuleNames !== [] && $reading->sensor !== null) {
+            $dispatcher = $this->notifications ?? app(NotificationDispatchService::class);
+            $dispatcher->notifySensorAlertIfAllowed($reading->sensor, $reading, $triggeredRuleNames);
         }
 
         return $created;

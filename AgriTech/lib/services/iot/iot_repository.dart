@@ -2,6 +2,7 @@ import '../../core/errors/api_exception.dart';
 import '../../models/iot_models.dart';
 import '../database/app_database.dart';
 import '../network/api_client.dart';
+import '../../core/localization/app_strings.dart';
 
 /// Repository for real database-driven IoT sensor registry, ESP32 controller
 /// management, and historical sensor readings with offline SQLite caching.
@@ -107,14 +108,15 @@ class IoTRepository {
   }
 
   Future<Esp32DeviceModel> registerDevice({
-    required String deviceCode,
+    String? deviceCode,
     String? deviceName,
     String? firmwareVersion,
   }) async {
+    final trimmedCode = deviceCode?.trim() ?? '';
     final res = await _apiClient.post(
       '/devices',
       data: {
-        'device_code': deviceCode.trim(),
+        if (trimmedCode.isNotEmpty) 'device_code': trimmedCode,
         if (deviceName != null && deviceName.trim().isNotEmpty)
           'device_name': deviceName.trim(),
         if (firmwareVersion != null && firmwareVersion.trim().isNotEmpty)
@@ -198,17 +200,18 @@ class IoTRepository {
   Future<IoTSensorModel> registerSensor({
     required int fieldId,
     required int deviceId,
-    required String serialNumber,
+    String? serialNumber,
     required String sensorType,
     required String unitOfMeasure,
     String? description,
     String status = 'active',
   }) async {
+    final trimmedSerial = serialNumber?.trim() ?? '';
     final res = await _apiClient.post(
       '/fields/$fieldId/sensors',
       data: {
         'device_id': deviceId,
-        'serial_number': serialNumber.trim(),
+        if (trimmedSerial.isNotEmpty) 'serial_number': trimmedSerial,
         'sensor_type': sensorType.trim(),
         'unit_of_measure': unitOfMeasure.trim(),
         'status': status,
@@ -364,9 +367,9 @@ class IoTRepository {
     final data = _asMap(res['data']);
     final key = (data['plain_key'] ?? '').toString().trim();
     if (key.isEmpty) {
-      throw const ApiException(
+      throw ApiException(
         type: ApiErrorType.unknown,
-        userMessageAr: 'تعذر إصدار مفتاح الجهاز من الخادم.',
+        userMessageAr: AppStrings.tr('تعذر إصدار مفتاح الجهاز من الخادم.'),
       );
     }
     return key;

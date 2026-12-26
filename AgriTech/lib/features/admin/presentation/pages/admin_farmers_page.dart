@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 2: Farmer Management (`إدارة المزارعين`).
 class AdminFarmersPage extends StatefulWidget {
@@ -48,7 +49,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Padding(
             key: const Key('admin_farmer_details_sheet'),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
@@ -66,7 +67,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -100,7 +101,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                 ),
                 const Divider(height: 20),
                 _FarmerRow(
-                  label: 'رقم المزارع:',
+                  label: AppStrings.tr('رقم المزارع:'),
                   value: '#${farmer.id}',
                   textColor: textColor,
                   subColor: subColor,
@@ -108,7 +109,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                 ),
                 const Divider(height: 14),
                 _FarmerRow(
-                  label: 'رقم الهاتف:',
+                  label: AppStrings.tr('رقم الهاتف:'),
                   value: farmer.phone,
                   textColor: textColor,
                   subColor: subColor,
@@ -116,22 +117,22 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                 ),
                 const Divider(height: 14),
                 _FarmerRow(
-                  label: 'المحافظة والمديرية:',
-                  value: 'محافظة ${farmer.governorate} - ${farmer.district}',
+                  label: AppStrings.tr('المحافظة والمديرية:'),
+                  value: AppStrings.tr('محافظة ${farmer.governorate} - ${farmer.district}'),
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 const Divider(height: 14),
                 _FarmerRow(
-                  label: 'المزارع والأجهزة المربوطة:',
+                  label: AppStrings.tr('المزارع والأجهزة المربوطة:'),
                   value:
-                      '${farmer.farmsCount} مزارع • ${farmer.connectedDevicesCount} أجهزة متصلة',
+                      AppStrings.tr('${farmer.farmsCount} مزارع • ${farmer.connectedDevicesCount} أجهزة متصلة'),
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 const Divider(height: 14),
                 _FarmerRow(
-                  label: 'تاريخ التسجيل:',
+                  label: AppStrings.tr('تاريخ التسجيل:'),
                   value: farmer.registrationDate,
                   textColor: textColor,
                   subColor: subColor,
@@ -160,13 +161,13 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'تم تفعيل حساب المزارع ${farmer.name} بنجاح',
+                                  AppStrings.tr('تم تفعيل حساب المزارع ${farmer.name} بنجاح'),
                                 ),
                               ),
                             );
                           },
                           icon: const Icon(Icons.check, size: 16),
-                          label: const Text('تفعيل الحساب'),
+                          label: Text(AppStrings.tr('تفعيل الحساب')),
                         ),
                       ),
                     if (farmer.status != 'active' &&
@@ -189,13 +190,13 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'تم إيقاف حساب المزارع ${farmer.name} مؤقتاً',
+                                  AppStrings.tr('تم إيقاف حساب المزارع ${farmer.name} مؤقتاً'),
                                 ),
                               ),
                             );
                           },
                           icon: const Icon(Icons.block, size: 16),
-                          label: const Text('إيقاف الحساب مؤقتاً'),
+                          label: Text(AppStrings.tr('إيقاف الحساب مؤقتاً')),
                         ),
                       ),
                   ],
@@ -252,7 +253,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
         .length;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -261,10 +262,10 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة المزارعين',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('إدارة المزارعين'),
               subtitle:
-                  'متابعة حسابات المزارعين المسجلين ومزارعهم وحالة النشاط',
+                  AppStrings.tr('متابعة حسابات المزارعين المسجلين ومزارعهم وحالة النشاط'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -286,7 +287,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                           Expanded(
                             child: _MiniStatCol(
                               value: '$totalFarmers',
-                              label: 'إجمالي المزارعين',
+                              label: AppStrings.tr('إجمالي المزارعين'),
                               color: AppColors.primary,
                               subColor: subColor,
                             ),
@@ -295,7 +296,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                           Expanded(
                             child: _MiniStatCol(
                               value: '$activeFarmers',
-                              label: 'نشط',
+                              label: AppStrings.tr('نشط'),
                               color: const Color(0xFF059669),
                               subColor: subColor,
                             ),
@@ -304,7 +305,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                           Expanded(
                             child: _MiniStatCol(
                               value: '$pendingFarmers',
-                              label: 'بانتظار التفعيل',
+                              label: AppStrings.tr('بانتظار التفعيل'),
                               color: const Color(0xFFD97706),
                               subColor: subColor,
                             ),
@@ -313,7 +314,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                           Expanded(
                             child: _MiniStatCol(
                               value: '$suspendedFarmers',
-                              label: 'موقوف',
+                              label: AppStrings.tr('موقوف'),
                               color: AppColors.error,
                               subColor: subColor,
                             ),
@@ -330,8 +331,8 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                     key: const Key('admin_farmers_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث باسم المزارع أو البريد أو المحافظة...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.tr('ابحث باسم المزارع أو البريد أو المحافظة...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -347,11 +348,11 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final item in const [
-                          ('all', 'الكل'),
-                          ('active', 'نشط'),
-                          ('pending', 'بانتظار التفعيل'),
-                          ('suspended', 'موقوف'),
+                        for (final item in [
+                          ('all', AppStrings.tr('الكل')),
+                          ('active', AppStrings.tr('نشط')),
+                          ('pending', AppStrings.tr('بانتظار التفعيل')),
+                          ('suspended', AppStrings.tr('موقوف')),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
@@ -423,7 +424,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'محافظة ${farmer.governorate} • ${farmer.farmsCount} مزارع • ${farmer.connectedDevicesCount} أجهزة',
+                                    AppStrings.tr('محافظة ${farmer.governorate} • ${farmer.farmsCount} مزارع • ${farmer.connectedDevicesCount} أجهزة'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       fontSize: 10.5,
                                       color: subColor,
@@ -480,7 +481,7 @@ class _AdminFarmersPageState extends State<AdminFarmersPage> {
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
-                                      'عرض التفاصيل',
+                                      AppStrings.tr('عرض التفاصيل'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         fontSize: 10,
                                         color: Colors.white,

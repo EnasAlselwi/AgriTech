@@ -5,6 +5,7 @@ import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/errors/api_exception.dart';
+import '../../../core/localization/app_strings.dart';
 
 /// Abstraction over Firebase Google and Facebook identity providers.
 ///
@@ -39,10 +40,10 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
       return _firebaseAuthOverride;
     }
     if (Firebase.apps.isEmpty) {
-      throw const ApiException(
+      throw ApiException(
         type: ApiErrorType.firebaseNotConfigured,
         userMessageAr:
-            'لم يتم تهيئة Firebase في التطبيق بعد. يرجى إضافة ملف google-services.json وتفعيل مزودي Google وFacebook في Firebase Console.',
+            AppStrings.tr('لم يتم تهيئة Firebase في التطبيق بعد. يرجى إضافة ملف google-services.json وتفعيل مزودي Google وFacebook في Firebase Console.'),
       );
     }
     return fb.FirebaseAuth.instance;
@@ -54,19 +55,19 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
     try {
       final googleAccount = await _googleSignIn.signIn();
       if (googleAccount == null) {
-        throw const ApiException(
+        throw ApiException(
           type: ApiErrorType.cancelled,
-          userMessageAr: 'تم إلغاء تسجيل الدخول عبر Google.',
+          userMessageAr: AppStrings.tr('تم إلغاء تسجيل الدخول عبر Google.'),
         );
       }
 
       final googleAuth = await googleAccount.authentication;
       if ((googleAuth.idToken == null || googleAuth.idToken!.isEmpty) &&
           (googleAuth.accessToken == null || googleAuth.accessToken!.isEmpty)) {
-        throw const ApiException(
+        throw ApiException(
           type: ApiErrorType.providerError,
           userMessageAr:
-              'تعذر الحصول على بيانات التحقق من Google. تأكد من إعداد SHA-1 وملف google-services.json بشكل صحيح.',
+              AppStrings.tr('تعذر الحصول على بيانات التحقق من Google. تأكد من إعداد SHA-1 وملف google-services.json بشكل صحيح.'),
         );
       }
 
@@ -80,10 +81,10 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
       );
       final idToken = await userCredential.user?.getIdToken(true);
       if (idToken == null || idToken.trim().isEmpty) {
-        throw const ApiException(
+        throw ApiException(
           type: ApiErrorType.providerError,
           userMessageAr:
-              'تعذر استخراج رمز التحقق من Firebase. يرجى المحاولة مرة أخرى.',
+              AppStrings.tr('تعذر استخراج رمز التحقق من Firebase. يرجى المحاولة مرة أخرى.'),
         );
       }
       return idToken;
@@ -93,11 +94,12 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
       throw _mapFirebaseAuthException(e, providerLabel: 'Google');
     } on PlatformException catch (e) {
       throw _mapPlatformException(e, providerLabel: 'Google');
-    } catch (_) {
-      throw const ApiException(
+    } catch (e) {
+      throw ApiException(
         type: ApiErrorType.providerError,
+        serverMessage: e.runtimeType.toString(),
         userMessageAr:
-            'تعذر إكمال تسجيل الدخول عبر Google. يرجى التحقق من الاتصال والإعدادات والمحاولة لاحقاً.',
+            AppStrings.tr('تعذر إكمال تسجيل الدخول عبر Google. يرجى التحقق من الاتصال والإعدادات والمحاولة لاحقاً.'),
       );
     }
   }
@@ -112,17 +114,17 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
 
       switch (loginResult.status) {
         case LoginStatus.cancelled:
-          throw const ApiException(
+          throw ApiException(
             type: ApiErrorType.cancelled,
-            userMessageAr: 'تم إلغاء تسجيل الدخول عبر Facebook.',
+            userMessageAr: AppStrings.tr('تم إلغاء تسجيل الدخول عبر Facebook.'),
           );
         case LoginStatus.failed:
           final msg = (loginResult.message ?? '').toLowerCase();
           if (msg.contains('permission') || msg.contains('denied')) {
-            throw const ApiException(
+            throw ApiException(
               type: ApiErrorType.forbidden,
               userMessageAr:
-                  'تم رفض صلاحيات Facebook المطلوبة (مثل البريد الإلكتروني). يرجى الموافقة على الصلاحيات للمتابعة.',
+                  AppStrings.tr('تم رفض صلاحيات Facebook المطلوبة (مثل البريد الإلكتروني). يرجى الموافقة على الصلاحيات للمتابعة.'),
             );
           }
           if (msg.contains('app id') ||
@@ -130,22 +132,22 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
               msg.contains('facebooksdk') ||
               msg.contains('not initialized') ||
               msg.contains('autoinit')) {
-            throw const ApiException(
+            throw ApiException(
               type: ApiErrorType.firebaseNotConfigured,
               userMessageAr:
-                  'إعدادات تطبيق Facebook (App ID / Client Token) غير مكتملة في إعدادات Android.',
+                  AppStrings.tr('إعدادات تطبيق Facebook (App ID / Client Token) غير مكتملة في إعدادات Android.'),
             );
           }
-          throw const ApiException(
+          throw ApiException(
             type: ApiErrorType.providerError,
             userMessageAr:
-                'تعذر تسجيل الدخول عبر Facebook. تأكد من صلاحية إعدادات Meta Developer Console والمحاولة مجدداً.',
+                AppStrings.tr('تعذر تسجيل الدخول عبر Facebook. تأكد من صلاحية إعدادات Meta Developer Console والمحاولة مجدداً.'),
           );
         case LoginStatus.operationInProgress:
-          throw const ApiException(
+          throw ApiException(
             type: ApiErrorType.providerError,
             userMessageAr:
-                'عملية تسجيل الدخول عبر Facebook قيد التنفيذ بالفعل.',
+                AppStrings.tr('عملية تسجيل الدخول عبر Facebook قيد التنفيذ بالفعل.'),
           );
         case LoginStatus.success:
           break;
@@ -153,9 +155,9 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
 
       final accessToken = loginResult.accessToken;
       if (accessToken == null || accessToken.tokenString.trim().isEmpty) {
-        throw const ApiException(
+        throw ApiException(
           type: ApiErrorType.providerError,
-          userMessageAr: 'لم يتم استلام رمز وصول صالح من Facebook.',
+          userMessageAr: AppStrings.tr('لم يتم استلام رمز وصول صالح من Facebook.'),
         );
       }
 
@@ -167,10 +169,10 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
       );
       final idToken = await userCredential.user?.getIdToken(true);
       if (idToken == null || idToken.trim().isEmpty) {
-        throw const ApiException(
+        throw ApiException(
           type: ApiErrorType.providerError,
           userMessageAr:
-              'تعذر استخراج رمز التحقق من Firebase بعد تسجيل الدخول عبر Facebook.',
+              AppStrings.tr('تعذر استخراج رمز التحقق من Firebase بعد تسجيل الدخول عبر Facebook.'),
         );
       }
       return idToken;
@@ -181,10 +183,10 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
     } on PlatformException catch (e) {
       throw _mapPlatformException(e, providerLabel: 'Facebook');
     } catch (_) {
-      throw const ApiException(
+      throw ApiException(
         type: ApiErrorType.providerError,
         userMessageAr:
-            'تعذر إكمال تسجيل الدخول عبر Facebook. يرجى المحاولة مرة أخرى لاحقاً.',
+            AppStrings.tr('تعذر إكمال تسجيل الدخول عبر Facebook. يرجى المحاولة مرة أخرى لاحقاً.'),
       );
     }
   }
@@ -212,34 +214,34 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
   }) {
     switch (e.code) {
       case 'account-exists-with-different-credential':
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.conflict,
           userMessageAr:
-              'يوجد حساب مسجل مسبقاً بنفس البريد الإلكتروني بطريقة دخول مختلفة. يرجى تسجيل الدخول بالطريقة السابقة.',
+              AppStrings.tr('يوجد حساب مسجل مسبقاً بنفس البريد الإلكتروني بطريقة دخول مختلفة. يرجى تسجيل الدخول بالطريقة السابقة.'),
         );
       case 'network-request-failed':
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.network,
           userMessageAr:
-              'تعذر الاتصال بخدمة المصادقة. يرجى التحقق من اتصال الإنترنت.',
+              AppStrings.tr('تعذر الاتصال بخدمة المصادقة. يرجى التحقق من اتصال الإنترنت.'),
         );
       case 'operation-not-allowed':
         return ApiException(
           type: ApiErrorType.firebaseNotConfigured,
           userMessageAr:
-              'تسجيل الدخول عبر $providerLabel غير مفعل حالياً في Firebase Console.',
+              AppStrings.tr('تسجيل الدخول عبر $providerLabel غير مفعل حالياً في Firebase Console.'),
         );
       case 'user-disabled':
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.forbidden,
-          userMessageAr: 'تم تعطيل هذا الحساب. يرجى التواصل مع الدعم الفني.',
+          userMessageAr: AppStrings.tr('تم تعطيل هذا الحساب. يرجى التواصل مع الدعم الفني.'),
         );
       default:
         return ApiException(
           type: ApiErrorType.providerError,
           serverMessage: e.message,
           userMessageAr:
-              'تعذر إكمال المصادقة عبر $providerLabel. يرجى المحاولة مرة أخرى.',
+              AppStrings.tr('تعذر إكمال المصادقة عبر $providerLabel. يرجى المحاولة مرة أخرى.'),
         );
     }
   }
@@ -250,20 +252,21 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
   }) {
     final code = e.code.toLowerCase();
     final msg = (e.message ?? '').toLowerCase();
-    if (code.contains('cancel') || msg.contains('cancel')) {
+    if (code.contains('cancel') || msg.contains('cancel') || msg.contains('12501')) {
       return ApiException(
         type: ApiErrorType.cancelled,
-        userMessageAr: 'تم إلغاء تسجيل الدخول عبر $providerLabel.',
+        userMessageAr: AppStrings.tr('تم إلغاء تسجيل الدخول عبر $providerLabel.'),
       );
     }
     if (code.contains('network') || msg.contains('network')) {
-      return const ApiException(
+      return ApiException(
         type: ApiErrorType.network,
         userMessageAr:
-            'فشل الاتصال بالشبكة أثناء تسجيل الدخول. يرجى التحقق من الإنترنت.',
+            AppStrings.tr('فشل الاتصال بالشبكة أثناء تسجيل الدخول. يرجى التحقق من الإنترنت.'),
       );
     }
     if (msg.contains('10:') ||
+        msg.contains('12500') ||
         msg.contains('developer_error') ||
         msg.contains('missing') ||
         msg.contains('not configured') ||
@@ -273,14 +276,14 @@ class FirebaseSocialIdentityClient implements SocialIdentityClient {
         type: ApiErrorType.firebaseNotConfigured,
         serverMessage: e.message,
         userMessageAr:
-            'إعدادات $providerLabel أو Firebase غير مكتملة على هذا الجهاز (تحقق من SHA-1 وgoogle-services.json أو إعدادات Meta).',
+            AppStrings.tr('إعدادات $providerLabel أو Firebase غير مكتملة على هذا الجهاز (تحقق من SHA-1 وgoogle-services.json أو إعدادات Meta).'),
       );
     }
     return ApiException(
       type: ApiErrorType.providerError,
       serverMessage: e.message,
       userMessageAr:
-          'حدث خطأ تقني أثناء تسجيل الدخول عبر $providerLabel. يرجى المحاولة لاحقاً.',
+          AppStrings.tr('حدث خطأ تقني أثناء تسجيل الدخول عبر $providerLabel. يرجى المحاولة لاحقاً.'),
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 11: Reports and Statistics (`التقارير والاحصاءات`).
 /// Faithful implementation of `design_reference/stitch_agritech_admin/.../agritech_1/code.html`
@@ -22,10 +23,10 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
   String _selectedPeriod = '30'; // '7' | '30' | '90'
   int _selectedViewTab = 0; // 0: لوحة الإحصاءات, 1: التقارير التفصيلية
 
-  static const Map<String, String> _periodLabels = {
-    '7': 'آخر 7 أيام',
-    '30': 'آخر 30 يوم',
-    '90': 'آخر 90 يوم',
+  Map<String, String> get _periodLabels => {
+    '7': AppStrings.tr('آخر 7 أيام'),
+    '30': AppStrings.tr('آخر 30 يوم'),
+    '90': AppStrings.tr('آخر 90 يوم'),
   };
 
   Future<void> _showCreateCustomReportModal(BuildContext context) async {
@@ -39,7 +40,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     String selectedScope = 'جميع المزارع والأجهزة';
     String? errorText;
 
-    final scopes = const [
+    final scopes = [
       'جميع المزارع والأجهزة',
       'تصنيف التشخيصات فقط',
       'قراءات البيئة فقط',
@@ -52,7 +53,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: Dialog(
                 key: const Key('admin_create_report_modal'),
                 backgroundColor: cardBg,
@@ -70,7 +71,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'إنشاء تقرير مخصص',
+                            AppStrings.tr('إنشاء تقرير مخصص'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -86,24 +87,24 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                       ),
                       const Divider(height: 18),
                       Text(
-                        'اسم التقرير',
+                        AppStrings.tr('اسم التقرير'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       TextField(
                         key: const Key('admin_report_name_field'),
                         controller: titleCtrl,
                         decoration: InputDecoration(
-                          hintText: 'مثال: تقرير أداء المزارع الشهري',
+                          hintText: AppStrings.tr('مثال: تقرير أداء المزارع الشهري'),
                           errorText: errorText,
                         ),
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'نطاق البيانات',
+                        AppStrings.tr('نطاق البيانات'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -117,7 +118,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                               (s) => DropdownMenuItem<String>(
                                 value: s,
                                 child: Text(
-                                  s,
+                                  AppStrings.tr(s),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: textColor,
                                   ),
@@ -141,7 +142,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                 final title = titleCtrl.text.trim();
                                 if (title.isEmpty) {
                                   setDialogState(() {
-                                    errorText = 'يرجى إدخال اسم التقرير';
+                                    errorText = AppStrings.tr('يرجى إدخال اسم التقرير');
                                   });
                                   return;
                                 }
@@ -150,26 +151,26 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   scope: selectedScope,
                                   periodLabel:
                                       _periodLabels[_selectedPeriod] ??
-                                      'آخر 30 يوم',
+                                      AppStrings.tr('آخر 30 يوم'),
                                 );
                                 Navigator.of(dialogContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'تم إنشاء التقرير المخصص بنجاح',
+                                      AppStrings.tr('تم إنشاء التقرير المخصص بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('إنشاء الآن'),
+                              child: Text(AppStrings.tr('إنشاء الآن')),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () =>
                                   Navigator.of(dialogContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -206,7 +207,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     final overview = appState.adminReportsOverview;
     final summary = appState.adminSummary;
     final kpi = _ReportKpiData(
-      label: _periodLabels[_selectedPeriod] ?? 'آخر 30 يوم',
+      label: _periodLabels[_selectedPeriod] ?? AppStrings.tr('آخر 30 يوم'),
       farmers: appState.adminFarmers.isNotEmpty
           ? appState.adminFarmers.length
           : ((overview['farmers_count'] as num?)?.toInt() ??
@@ -250,7 +251,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
 
     final categoryCounts = <String, int>{};
     for (final p in appState.adminProducts) {
-      final cat = p.category.trim().isEmpty ? 'أخرى' : p.category.trim();
+      final cat = p.category.trim().isEmpty ? AppStrings.tr('أخرى') : p.category.trim();
       categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
     }
     final sortedCategories = categoryCounts.entries.toList()
@@ -284,7 +285,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
     ];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -293,10 +294,9 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'التقارير والاحصاءات',
-              subtitle: 'تحليل شامل لبيانات النظام وأداء المزارع والأجهزة.',
-              replaceSettingsWithBackWhenCanPop: true,
+            AgriTechInternalHeader(
+              title: AppStrings.tr('التقارير والاحصاءات'),
+              subtitle: AppStrings.tr('تحليل شامل لبيانات النظام وأداء المزارع والأجهزة.'),
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 26),
@@ -320,10 +320,14 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                     ),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 10,
@@ -335,7 +339,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'ملخص عام',
+                                  AppStrings.tr('ملخص عام'),
                                   style: AppTextStyles.headlineSm.copyWith(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
@@ -350,17 +354,17 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                 setState(() => _selectedPeriod = period);
                               },
                               itemBuilder: (context) => [
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: '7',
-                                  child: Text('آخر 7 أيام'),
+                                  child: Text(AppStrings.tr('آخر 7 أيام')),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: '30',
-                                  child: Text('آخر 30 يوم'),
+                                  child: Text(AppStrings.tr('آخر 30 يوم')),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: '90',
-                                  child: Text('آخر 90 يوم'),
+                                  child: Text(AppStrings.tr('آخر 90 يوم')),
                                 ),
                               ],
                               child: Container(
@@ -413,7 +417,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   iconColor: AppColors.primary,
                                   value: '${kpi.farmers}',
                                   valueColor: AppColors.primary,
-                                  label: 'مزارع مسجل',
+                                  label: AppStrings.tr('مزارع مسجل'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -424,7 +428,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   iconColor: AppColors.primary,
                                   value: '${kpi.farms}',
                                   valueColor: AppColors.primary,
-                                  label: 'مزرعة نشطة',
+                                  label: AppStrings.tr('مزرعة نشطة'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -435,7 +439,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   iconColor: const Color(0xFFF97316),
                                   value: '${kpi.products}',
                                   valueColor: const Color(0xFFF97316),
-                                  label: 'منتج منشور',
+                                  label: AppStrings.tr('منتج منشور'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -446,7 +450,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   iconColor: AppColors.primary,
                                   value: '${kpi.diagnoses}',
                                   valueColor: AppColors.primary,
-                                  label: 'تشخيص',
+                                  label: AppStrings.tr('تشخيص'),
                                   subColor: subColor,
                                 ),
                               ),
@@ -457,7 +461,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
 
                   // 2. View Tabs (`لوحة الإحصاءات` | `التقارير التفصيلية`)
                   Row(
@@ -488,13 +492,17 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                       : AppColors.primary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'لوحة الإحصاءات',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    color: _selectedViewTab == 0
-                                        ? Colors.white
-                                        : textColor,
-                                    fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.tr('لوحة الإحصاءات'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      color: _selectedViewTab == 0
+                                          ? Colors.white
+                                          : textColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -529,13 +537,17 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                       : AppColors.primary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'التقارير التفصيلية',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    color: _selectedViewTab == 1
-                                        ? Colors.white
-                                        : textColor,
-                                    fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.tr('التقارير التفصيلية'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      color: _selectedViewTab == 1
+                                          ? Colors.white
+                                          : textColor,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -574,7 +586,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   const SizedBox(width: 5),
                                   Expanded(
                                     child: Text(
-                                      'تصنيف التشخيصات',
+                                      AppStrings.tr('تصنيف التشخيصات'),
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.labelMd.copyWith(
                                         color: textColor,
@@ -596,29 +608,29 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                       children: [
                                         _LegendRow(
                                           color: const Color(0xFF529438),
-                                          label: 'سليم ($healthyCount)',
+                                          label: AppStrings.tr('سليم ($healthyCount)'),
                                           textColor: textColor,
                                         ),
-                                        const SizedBox(height: 6),
+                                        SizedBox(height: 6),
                                         _LegendRow(
                                           color: const Color(0xFFF59E0B),
-                                          label: 'مريض ($infectedCount)',
+                                          label: AppStrings.tr('مريض ($infectedCount)'),
                                           textColor: textColor,
                                         ),
-                                        const SizedBox(height: 6),
+                                        SizedBox(height: 6),
                                         _LegendRow(
                                           color: const Color(0xFFEF4444),
-                                          label: 'غير محدد ($pendingDiagCount)',
+                                          label: AppStrings.tr('غير محدد ($pendingDiagCount)'),
                                           textColor: textColor,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
+                                  SizedBox(width: 4),
                                   _DonutChartWidget(
                                     size: 72,
                                     centerValue: '$totalDiagCount',
-                                    centerLabel: 'تشخيص',
+                                    centerLabel: AppStrings.tr('تشخيص'),
                                     textColor: textColor,
                                     subColor: subColor,
                                     segments: [
@@ -665,7 +677,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   const SizedBox(width: 5),
                                   Expanded(
                                     child: Text(
-                                      'حالة الأجهزة',
+                                      AppStrings.tr('حالة الأجهزة'),
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.labelMd.copyWith(
                                         color: textColor,
@@ -687,29 +699,29 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                       children: [
                                         _LegendRow(
                                           color: const Color(0xFF529438),
-                                          label: 'متصل ($connectedDevCount)',
+                                          label: AppStrings.tr('متصل ($connectedDevCount)'),
                                           textColor: textColor,
                                         ),
-                                        const SizedBox(height: 6),
+                                        SizedBox(height: 6),
                                         _LegendRow(
                                           color: const Color(0xFFF59E0B),
-                                          label: 'غير متصل ($offlineDevCount)',
+                                          label: AppStrings.tr('غير متصل ($offlineDevCount)'),
                                           textColor: textColor,
                                         ),
-                                        const SizedBox(height: 6),
+                                        SizedBox(height: 6),
                                         _LegendRow(
                                           color: const Color(0xFFEF4444),
-                                          label: 'بحاجة لصيانة ($maintDevCount)',
+                                          label: AppStrings.tr('بحاجة لصيانة ($maintDevCount)'),
                                           textColor: textColor,
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 4),
+                                  SizedBox(width: 4),
                                   _DonutChartWidget(
                                     size: 72,
                                     centerValue: '$totalDevCount',
-                                    centerLabel: 'جهاز',
+                                    centerLabel: AppStrings.tr('جهاز'),
                                     textColor: textColor,
                                     subColor: subColor,
                                     segments: [
@@ -757,11 +769,13 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                               color: AppColors.primary,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              'متوسط قراءات البيئة',
-                              style: AppTextStyles.labelLg.copyWith(
-                                color: textColor,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                AppStrings.tr('متوسط قراءات البيئة'),
+                                style: AppTextStyles.labelLg.copyWith(
+                                  color: textColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -776,25 +790,25 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                 children: [
                                   _LegendRow(
                                     color: const Color(0xFFEF4444),
-                                    label: 'الحرارة (°C)',
+                                    label: AppStrings.tr('الحرارة (°C)'),
                                     textColor: textColor,
                                   ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: 8),
                                   _LegendRow(
                                     color: const Color(0xFF3B82F6),
-                                    label: 'الرطوبة (%)',
+                                    label: AppStrings.tr('الرطوبة (%)'),
                                     textColor: textColor,
                                   ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: 8),
                                   _LegendRow(
                                     color: const Color(0xFF854D0E),
-                                    label: 'رطوبة التربة (%)',
+                                    label: AppStrings.tr('رطوبة التربة (%)'),
                                     textColor: textColor,
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: SizedBox(
                                 height: 120,
@@ -839,7 +853,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   const SizedBox(width: 5),
                                   Expanded(
                                     child: Text(
-                                      'توزيع المنتجات حسب الفئة',
+                                      AppStrings.tr('توزيع المنتجات حسب الفئة'),
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.labelSm.copyWith(
                                         fontSize: 12,
@@ -863,7 +877,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                           ? [
                                               _LegendRow(
                                                 color: categoryPalette.last,
-                                                label: 'لا توجد منتجات (0)',
+                                                label: AppStrings.tr('لا توجد منتجات (0)'),
                                                 textColor: subColor,
                                               ),
                                             ]
@@ -888,7 +902,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   _DonutChartWidget(
                                     size: 68,
                                     centerValue: '${appState.adminProducts.length}',
-                                    centerLabel: 'منتج',
+                                    centerLabel: AppStrings.tr('منتج'),
                                     textColor: textColor,
                                     subColor: subColor,
                                     segments: topCategories.isEmpty
@@ -940,7 +954,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                                   const SizedBox(width: 5),
                                   Expanded(
                                     child: Text(
-                                      'أعلى الأمراض شيوعًا',
+                                      AppStrings.tr('أعلى الأمراض شيوعًا'),
                                       overflow: TextOverflow.ellipsis,
                                       style: AppTextStyles.labelSm.copyWith(
                                         fontSize: 12,
@@ -954,7 +968,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                               const SizedBox(height: 12),
                               if (topDiseases.isEmpty)
                                 Text(
-                                  'لا توجد إصابات مسجلة بعد',
+                                  AppStrings.tr('لا توجد إصابات مسجلة بعد'),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: subColor,
                                   ),
@@ -996,7 +1010,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'التقارير المخصصة المنشأة (${appState.adminCustomReports.length})',
+                            AppStrings.tr('التقارير المخصصة المنشأة (${appState.adminCustomReports.length})'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -1034,7 +1048,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                     ),
                   ],
 
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
                   // 6. Action Buttons (`إنشاء تقرير مخصص` & `تصدير التقرير`)
                   Row(
@@ -1050,7 +1064,7 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                           onPressed: () =>
                               _showCreateCustomReportModal(context),
                           icon: const Icon(Icons.add_box_outlined, size: 18),
-                          label: const Text('إنشاء تقرير مخصص'),
+                          label: Text(AppStrings.tr('إنشاء تقرير مخصص')),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1064,15 +1078,15 @@ class _AdminReportsPageState extends State<AdminReportsPage> {
                           ),
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'جاري تصدير التقرير بصيغة PDF...',
+                                  AppStrings.tr('جاري تصدير التقرير بصيغة PDF...'),
                                 ),
                               ),
                             );
                           },
                           icon: const Icon(Icons.download_outlined, size: 18),
-                          label: const Text('تصدير التقرير'),
+                          label: Text(AppStrings.tr('تصدير التقرير')),
                         ),
                       ),
                     ],

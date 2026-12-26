@@ -1,3 +1,5 @@
+import '../../core/localization/app_strings.dart';
+
 /// Canonical user role enum aligned with AgriTech OpenAPI v2.0.0 (`admin`, `farmer`, `buyer`).
 enum UserRole {
   farmer,
@@ -9,11 +11,11 @@ enum UserRole {
   String get labelAr {
     switch (this) {
       case UserRole.admin:
-        return 'مسؤول النظام';
+        return AppStrings.tr('مسؤول النظام');
       case UserRole.farmer:
-        return 'مزارع';
+        return AppStrings.tr('مزارع');
       case UserRole.buyer:
-        return 'مشتري';
+        return AppStrings.tr('مشتري');
     }
   }
 
@@ -247,6 +249,8 @@ class AuthSession {
     this.tokenType = 'Bearer',
     this.provider,
     this.message,
+    this.verificationEmailSent = true,
+    this.mailDelivery,
   });
 
   final String token;
@@ -254,6 +258,8 @@ class AuthSession {
   final SocialAuthProvider? provider;
   final AuthUser user;
   final String? message;
+  final bool verificationEmailSent;
+  final String? mailDelivery;
 
   factory AuthSession.fromEnvelopeJson(Map<String, dynamic> envelope) {
     final rawData = envelope['data'];
@@ -275,6 +281,10 @@ class AuthSession {
       provider: SocialAuthProvider.fromApi(data['provider']?.toString()),
       user: AuthUser.fromJson(Map<String, dynamic>.from(rawUser)),
       message: envelope['message']?.toString(),
+      verificationEmailSent: data['verification_email_sent'] is bool
+          ? data['verification_email_sent'] as bool
+          : true,
+      mailDelivery: data['mail_delivery']?.toString(),
     );
   }
 }

@@ -4,6 +4,7 @@ import '../../../../core/config/app_state.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../routes/app_routes.dart';
 import '../../../../shared/dialogs/agritech_modals.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 
@@ -260,6 +261,24 @@ class GeneralSettingsPage extends StatelessWidget {
                     isDark: isDark,
                     onTap: () => showAgriTechSupportSheet(context),
                   ),
+                  if (appState.isAuthenticated) ...[
+                    const SizedBox(height: 10),
+                    _GeneralSupportTile(
+                      key: const Key(
+                        'general_settings_my_support_tickets_button',
+                      ),
+                      icon: Icons.confirmation_number_outlined,
+                      title: strings.supportMyTicketsTitle,
+                      subtitle: strings.supportMyTicketsSubtitle,
+                      cardBg: cardBg,
+                      textColor: textColor,
+                      subColor: subColor,
+                      isDark: isDark,
+                      onTap: () => Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.mySupportTickets),
+                    ),
+                  ],
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 18),
                     child: Divider(height: 1),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/localization/app_strings.dart';
 
 /// Temporary Phase 1 Visual Verification Screen.
 /// Verifies:
@@ -33,7 +34,7 @@ class Phase1VerificationPage extends StatelessWidget {
         : AppColors.authBannerBackground;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: theme.scaffoldBackgroundColor,
         body: SafeArea(
@@ -106,9 +107,9 @@ class Phase1VerificationPage extends StatelessWidget {
                                     size: 16,
                                     color: AppColors.primaryContainer,
                                   ),
-                                  const SizedBox(width: 6),
+                                  SizedBox(width: 6),
                                   Text(
-                                    'المرحلة 1: التحقق البصري',
+                                    AppStrings.tr('المرحلة 1: التحقق البصري'),
                                     style: AppTextStyles.labelMd.copyWith(
                                       color: colorScheme.onSurface,
                                     ),
@@ -146,8 +147,8 @@ class Phase1VerificationPage extends StatelessWidget {
                                       const SizedBox(width: 6),
                                       Text(
                                         _isDark
-                                            ? 'المظهر: داكن'
-                                            : 'المظهر: فاتح',
+                                            ? AppStrings.tr('المظهر: داكن')
+                                            : AppStrings.tr('المظهر: فاتح'),
                                         style: AppTextStyles.labelMd.copyWith(
                                           color: AppColors.onPrimary,
                                         ),
@@ -175,7 +176,7 @@ class Phase1VerificationPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'فحص الهوية البصرية والخطوط والألوان',
+                              AppStrings.tr('فحص الهوية البصرية والخطوط والألوان'),
                               textAlign: TextAlign.center,
                               style: AppTextStyles.headlineSm.copyWith(
                                 color: _isDark
@@ -204,7 +205,7 @@ class Phase1VerificationPage extends StatelessWidget {
                       _buildSectionCard(
                         context: context,
                         icon: Icons.font_download_outlined,
-                        title: '1. اختبار أوزان خط Cairo (محلي بدون إنترنت)',
+                        title: AppStrings.tr('1. اختبار أوزان خط Cairo (محلي بدون إنترنت)'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -212,7 +213,7 @@ class Phase1VerificationPage extends StatelessWidget {
                               context,
                               weightLabel: 'Cairo Regular (400)',
                               sampleText:
-                                  'خط كايرو عادي (400) - متابعة حالة المزرعة والمحاصيل اليومية.',
+                                  AppStrings.tr('خط كايرو عادي (400) - متابعة حالة المزرعة والمحاصيل اليومية.'),
                               fontWeight: FontWeight.w400,
                             ),
                             const Divider(height: 16),
@@ -220,7 +221,7 @@ class Phase1VerificationPage extends StatelessWidget {
                               context,
                               weightLabel: 'Cairo Medium (500)',
                               sampleText:
-                                  'خط كايرو متوسط (500) - قراءات رطوبة التربة ودرجة الحرارة.',
+                                  AppStrings.tr('خط كايرو متوسط (500) - قراءات رطوبة التربة ودرجة الحرارة.'),
                               fontWeight: FontWeight.w500,
                             ),
                             const Divider(height: 16),
@@ -228,7 +229,7 @@ class Phase1VerificationPage extends StatelessWidget {
                               context,
                               weightLabel: 'Cairo SemiBold (600)',
                               sampleText:
-                                  'خط كايرو شبه عريض (600) - تشخيص أمراض البن والتوصيات الذكية.',
+                                  AppStrings.tr('خط كايرو شبه عريض (600) - تشخيص أمراض البن والتوصيات الذكية.'),
                               fontWeight: FontWeight.w600,
                             ),
                             const Divider(height: 16),
@@ -236,20 +237,20 @@ class Phase1VerificationPage extends StatelessWidget {
                               context,
                               weightLabel: 'Cairo Bold (700)',
                               sampleText:
-                                  'خط كايرو عريض (700) - AgriTech زراعة ذكية .. مستقبل أفضل.',
+                                  AppStrings.tr('خط كايرو عريض (700) - AgriTech زراعة ذكية .. مستقبل أفضل.'),
                               fontWeight: FontWeight.w700,
                             ),
                           ],
                         ),
                       ),
 
-                      const SizedBox(height: AppTheme.spaceMd),
+                      SizedBox(height: AppTheme.spaceMd),
 
                       // --- D. RTL Layout & Input Alignment Verification ---
                       _buildSectionCard(
                         context: context,
                         icon: Icons.format_textdirection_r_to_l_outlined,
-                        title: '2. التحقق من اتجاه RTL والمحاذاة',
+                        title: AppStrings.tr('2. التحقق من اتجاه RTL والمحاذاة'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -269,7 +270,7 @@ class Phase1VerificationPage extends StatelessWidget {
                                     size: 22,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -282,7 +283,7 @@ class Phase1VerificationPage extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        'الأيقونة في اليمين والشارة في اليسار وفق اتجاه RTL',
+                                        AppStrings.tr('الأيقونة في اليمين والشارة في اليسار وفق اتجاه RTL'),
                                         style: AppTextStyles.bodySm.copyWith(
                                           color: colorScheme.onSurfaceVariant,
                                         ),
@@ -305,7 +306,7 @@ class Phase1VerificationPage extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    'متصل',
+                                    AppStrings.tr('متصل'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: AppColors.primaryContainer,
                                       fontWeight: FontWeight.w700,
@@ -344,7 +345,7 @@ class Phase1VerificationPage extends StatelessWidget {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      'رقم الهاتف (محاذاة عربية مع مفتاح دولي LTR)',
+                                      AppStrings.tr('رقم الهاتف (محاذاة عربية مع مفتاح دولي LTR)'),
                                       style: AppTextStyles.bodySm.copyWith(
                                         color: colorScheme.onSurfaceVariant,
                                       ),
@@ -381,7 +382,7 @@ class Phase1VerificationPage extends StatelessWidget {
                       _buildSectionCard(
                         context: context,
                         icon: Icons.palette_outlined,
-                        title: '3. لوحة ألوان Terrace Earth المعتمدة',
+                        title: AppStrings.tr('3. لوحة ألوان Terrace Earth المعتمدة'),
                         child: Wrap(
                           spacing: 10,
                           runSpacing: 10,
@@ -438,13 +439,13 @@ class Phase1VerificationPage extends StatelessWidget {
                         ),
                       ),
 
-                      const SizedBox(height: AppTheme.spaceMd),
+                      SizedBox(height: AppTheme.spaceMd),
 
                       // --- B & E. Uncropped Background Proportions & Buttons ---
                       _buildSectionCard(
                         context: context,
                         icon: Icons.landscape_outlined,
-                        title: '4. معاينة الخلفية الزراعية والأزرار والمظهر',
+                        title: AppStrings.tr('4. معاينة الخلفية الزراعية والأزرار والمظهر'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -470,8 +471,8 @@ class Phase1VerificationPage extends StatelessWidget {
                               ),
                               label: Text(
                                 _isDark
-                                    ? 'التبديل إلى المظهر الفاتح (Light Theme)'
-                                    : 'التبديل إلى المظهر الداكن (Dark Theme)',
+                                    ? AppStrings.tr('التبديل إلى المظهر الفاتح (Light Theme)')
+                                    : AppStrings.tr('التبديل إلى المظهر الداكن (Dark Theme)'),
                               ),
                             ),
                           ],

@@ -16,7 +16,7 @@ abstract final class ApiConfig {
   );
 
   static const String localNetworkDefaultUrl =
-      'http://192.168.43.148:8000/api/v1';
+      'http://192.168.8.161:8000/api/v1';
   static const String androidEmulatorDefaultUrl = 'http://10.0.2.2:8000/api/v1';
   static const String localHostDefaultUrl = 'http://127.0.0.1:8000/api/v1';
 
@@ -41,13 +41,15 @@ abstract final class ApiConfig {
     }
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return const [androidEmulatorDefaultUrl, localHostDefaultUrl];
+      // Try localhost (adb reverse over USB) before emulator-only 10.0.2.2
+      // so physical Android devices recover quickly when LAN Wi-Fi is unavailable.
+      return const [localHostDefaultUrl, androidEmulatorDefaultUrl];
     }
 
     return const [];
   }
 
-  static const Duration connectTimeout = Duration(seconds: 15);
+  static const Duration connectTimeout = Duration(seconds: 8);
   static const Duration receiveTimeout = Duration(seconds: 20);
   static const Duration sendTimeout = Duration(seconds: 15);
 

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSettings } from '../../context/SettingsContext';
+import { formatProductPrice, normalizeCurrency } from '../../services/api';
 
 // مكوّن النافذة المنبثقة المبسطة لعرض تفاصيل المحصول الأساسية وحجزه أو إضافته للطلب
 export default function ProductModal({
@@ -103,12 +104,15 @@ export default function ProductModal({
     .filter((val, idx, arr) => arr.indexOf(val) === idx);
   const displayProcessing = processingItems.join(' • ');
 
-  // احتساب السعر الفعلي بناءً على الحجم المختار
+  // احتساب السعر الفعلي بناءً على الحجم المختار وبعملة المنتج الفعلية
+  const productCurrency = normalizeCurrency(activeProduct.currency);
   const effectiveUnitPrice = selectedVariant ? Number(selectedVariant.price) : Number(activeProduct.price);
 
-  // احتساب الإجمالي النهائي بالدولار وما يعادله بالريال اليمني
-  const totalPriceUsd = (effectiveUnitPrice * quantity).toFixed(2);
-  const totalPriceYer = Math.round(effectiveUnitPrice * quantity * 250).toLocaleString();
+  // احتساب الإجمالي النهائي بعملة المنتج وما يعادله بالريال اليمني فقط عند التسعير بالدولار
+  const totalFormattedPrice = formatProductPrice(effectiveUnitPrice * quantity, productCurrency, isEnglish);
+  const totalPriceYer = productCurrency === 'USD'
+    ? Math.round(effectiveUnitPrice * quantity * 250).toLocaleString()
+    : null;
 
   // دالة زيادة كمية الحصص
   const handleIncrease = () => {
@@ -256,7 +260,7 @@ export default function ProductModal({
                                 }`}
                               >
                                 <span>{vLabel}</span>
-                                <span className="opacity-85">(${Number(v.price).toFixed(2)})</span>
+                                <span className="opacity-85">({formatProductPrice(v.price, productCurrency, isEnglish)})</span>
                               </button>
                             );
                           })}
@@ -264,14 +268,16 @@ export default function ProductModal({
                       </div>
                     )}
 
-                    {/* عرض السعر بالدولار وما يعادله بالريال اليمني */}
+                    {/* عرض السعر بعملة المنتج الفعلية وما يعادله بالريال اليمني عند التسعير بالدولار */}
                     <div className="flex items-baseline gap-2.5">
                       <span className="font-headline-lg text-2xl sm:text-[26px] text-primary dark:text-[#7BC662] font-extrabold tracking-tight" dir="ltr">
-                        ${totalPriceUsd}
+                        {totalFormattedPrice}
                       </span>
-                      <span className="font-body-md text-xs sm:text-sm text-secondary dark:text-gray-400 font-semibold">
-                        ({totalPriceYer} {t('product.yerUnit')})
-                      </span>
+                      {totalPriceYer && (
+                        <span className="font-body-md text-xs sm:text-sm text-secondary dark:text-gray-400 font-semibold">
+                          ({totalPriceYer} {t('product.yerUnit')})
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -8,8 +8,9 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/iot_models.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
-/// Screen 5 — Sensor Reading History (`سجل القراءات التاريخية`).
+/// Screen 5 — Sensor Reading History (`سجل القراءات السابقة`).
 ///
 /// Retrieves real paginated historical sensor readings from Laravel
 /// (`GET /api/v1/sensors/{sensor}/readings`) with date-range filtering,
@@ -91,7 +92,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
           duration: const Duration(seconds: 5),
           content: Text(
             isAr
-                ? 'تم حفظ ملف CSV في مجلد التنزيلات:\n$savedPath'
+                ? AppStrings.tr('تم حفظ ملف CSV في مجلد التنزيلات:\n$savedPath')
                 : 'CSV saved to Downloads:\n$savedPath',
           ),
         ),
@@ -102,7 +103,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
         SnackBar(
           content: Text(
             isAr
-                ? 'تعذر تصدير ملف CSV حالياً.'
+                ? AppStrings.tr('تعذر تصدير ملف CSV حالياً.')
                 : 'Failed to export CSV right now.',
           ),
         ),
@@ -161,8 +162,8 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
               Text(
                 isAr
                     ? (isYl69
-                          ? 'مخطط رطوبة التربة الخام (ADC)'
-                          : 'مخطط القراءات الحية (DHT22)')
+                          ? AppStrings.tr('مخطط رطوبة التربة الخام (ADC)')
+                          : AppStrings.tr('مخطط القراءات الحية (DHT22)'))
                     : (isYl69
                           ? 'Raw Soil Moisture Chart (ADC)'
                           : 'Live Readings Chart (DHT22)'),
@@ -282,7 +283,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
         _isLoading = false;
         _isLoadingMore = false;
         _errorMessage = appState.isArabic
-            ? 'تعذر تحميل سجل القراءات التاريخية.'
+            ? AppStrings.tr('تعذر تحميل سجل القراءات السابقة.')
             : 'Failed to load historical readings.';
       });
     }
@@ -321,7 +322,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AgriTechInternalHeader(
-              title: isAr ? 'سجل القراءات التاريخية' : 'Sensor Reading History',
+              title: isAr ? 'سجل القراءات السابقة' : 'Sensor Reading History',
               subtitle: sensor != null
                   ? '${sensor.displayName(isAr)} • ${sensor.serialNumber}'
                   : (isAr ? 'اختر حساساً لعرض سجله' : 'Select a sensor'),
@@ -344,11 +345,11 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            for (final item in const [
-                              (_HistoryRange.all, 'الكل', 'All'),
-                              (_HistoryRange.last24h, '24 ساعة', '24h'),
-                              (_HistoryRange.last7d, '7 أيام', '7d'),
-                              (_HistoryRange.last30d, '30 يوماً', '30d'),
+                            for (final item in [
+                              (_HistoryRange.all, AppStrings.tr('الكل'), 'All'),
+                              (_HistoryRange.last24h, AppStrings.tr('24 ساعة'), '24h'),
+                              (_HistoryRange.last7d, AppStrings.tr('7 أيام'), '7d'),
+                              (_HistoryRange.last30d, AppStrings.tr('30 يوماً'), '30d'),
                             ])
                               ChoiceChip(
                                 label: Text(isAr ? item.$2 : item.$3),
@@ -475,7 +476,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                                 const SizedBox(height: 10),
                                 Text(
                                   isAr
-                                      ? 'لا توجد قراءات حتى الآن'
+                                      ? AppStrings.tr('لا توجد قراءات حتى الآن')
                                       : 'No readings yet',
                                   style: AppTextStyles.labelLg.copyWith(
                                     color: textColor,
@@ -485,7 +486,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                                 const SizedBox(height: 4),
                                 Text(
                                   isAr
-                                      ? 'لم يتم تسجيل أي قراءات تاريخية لهذا الحساس في الفترة المحددة.'
+                                      ? AppStrings.tr('لم يتم تسجيل أي قراءات تاريخية لهذا الحساس في الفترة المحددة.')
                                       : 'No historical readings have been recorded for this sensor in the selected range.',
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.bodySm.copyWith(
@@ -501,7 +502,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                             children: [
                               Text(
                                 isAr
-                                    ? 'إجمالي القراءات: $_total'
+                                    ? AppStrings.tr('إجمالي القراءات: $_total')
                                     : 'Total readings: $_total',
                                 style: AppTextStyles.labelMd.copyWith(
                                   color: subColor,
@@ -561,7 +562,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                                       if (r.airHumidityPercent != null)
                                         _ValueBadge(
                                           label: isAr
-                                              ? 'رطوبة الهواء'
+                                              ? AppStrings.tr('رطوبة الهواء')
                                               : 'Air Hum.',
                                           value:
                                               '${r.airHumidityPercent!.toStringAsFixed(1)} %',
@@ -570,7 +571,7 @@ class _SensorReadingHistoryPageState extends State<SensorReadingHistoryPage> {
                                       if (r.soilMoistureRawAdc != null)
                                         _ValueBadge(
                                           label: isAr
-                                              ? 'رطوبة التربة (ADC خام)'
+                                              ? AppStrings.tr('رطوبة التربة (ADC خام)')
                                               : 'Raw Soil ADC',
                                           value:
                                               '${r.soilMoistureRawAdc} ADC',

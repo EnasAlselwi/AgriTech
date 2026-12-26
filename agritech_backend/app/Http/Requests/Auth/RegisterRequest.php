@@ -29,8 +29,11 @@ class RegisterRequest extends FormRequest
             $updates['phone'] = ($phone === '' || $phone === null) ? null : $phone;
         }
 
+        $isMobile = $this->isMobileClient();
         if (! $this->has('role') || $this->input('role') === null || $this->input('role') === '') {
-            $updates['role'] = 'buyer';
+            $updates['role'] = $isMobile ? 'farmer' : 'buyer';
+        } elseif (is_string($this->input('role'))) {
+            $updates['role'] = strtolower(trim($this->input('role')));
         }
 
         if ($updates !== []) {
@@ -38,8 +41,17 @@ class RegisterRequest extends FormRequest
         }
     }
 
+    public function isMobileClient(): bool
+    {
+        $platform = strtolower(trim((string) ($this->header('X-Client-Platform') ?: $this->input('client_platform', ''))));
+
+        return $platform === 'mobile';
+    }
+
     public function rules(): array
     {
+        $allowedRoles = $this->isMobileClient() ? ['farmer'] : ['farmer', 'buyer'];
+
         return [
             'username' => ['required', 'string', 'max:60', 'unique:users,username'],
             'first_name' => ['required', 'string', 'max:80'],
@@ -47,7 +59,7 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'phone' => ['nullable', 'string', 'min:7', 'max:30', 'unique:users,phone'],
-            'role' => ['required', 'string', Rule::in(['farmer', 'buyer'])],
+            'role' => ['required', 'string', Rule::in($allowedRoles)],
         ];
     }
 
@@ -56,7 +68,9 @@ class RegisterRequest extends FormRequest
         return [
             'email.unique' => 'An account with this email address already exists.',
             'phone.unique' => 'This phone number is already associated with another account.',
-            'role.in' => 'Public registration only supports buyer or farmer roles.',
+            'role.in' => $this->isMobileClient()
+                ? 'Mobile app registration is exclusively for farmers. Buyer accounts must register on the web marketplace.'
+                : 'Public registration only supports buyer or farmer roles.',
         ];
     }
 }

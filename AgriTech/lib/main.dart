@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/auth/auth_user.dart';
 import 'core/config/app_state.dart';
+import 'core/localization/app_strings.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/data/social_auth_provider_client.dart';
+import 'features/support/presentation/pages/support_ticket_details_page.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
+import 'services/iot/esp32_connectivity_service.dart';
 import 'services/network/api_client.dart';
+import 'services/notifications/fcm_notification_service.dart';
 import 'services/storage/secure_token_storage.dart';
 
 Future<void> main() async {
@@ -36,6 +42,7 @@ class MyApp extends StatefulWidget {
     this.apiClient,
     this.tokenStorage,
     this.socialIdentityClient,
+    this.esp32ConnectivityDriver,
     this.restoreSessionOnStart = false,
   });
 
@@ -45,21 +52,25 @@ class MyApp extends StatefulWidget {
   final ApiClient? apiClient;
   final TokenStorage? tokenStorage;
   final SocialIdentityClient? socialIdentityClient;
+  final Esp32ConnectivityDriver? esp32ConnectivityDriver;
   final bool restoreSessionOnStart;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   late final AppState _appState;
   bool _showRestoreSplash = false;
   bool _restoreNetworkError = false;
+  DateTime? _lastResumeSyncAtUtc;
+  static const Duration _resumeSyncDebounce = Duration(seconds: 5);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final role =
         widget.initialRole ??
         (AppRoutes.isAdminRoute(widget.initialRoute)
@@ -73,6 +84,7 @@ class _MyAppState extends State<MyApp> {
       apiClient: widget.apiClient,
       tokenStorage: widget.tokenStorage,
       socialIdentityClient: widget.socialIdentityClient,
+      esp32ConnectivityDriver: widget.esp32ConnectivityDriver,
     );
     _appState.onSessionExpiredRedirect = _redirectToLoginOnExpiry;
 
@@ -81,8 +93,109 @@ class _MyAppState extends State<MyApp> {
       _showRestoreSplash = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _restoreSavedSession();
+        // Safely initialize FCM foreground/background/opened handlers without blocking offline mode.
+        _appState.fcmService.initialize(
+          onForegroundMessage: _showForegroundNotificationSnackBar,
+          onNotificationOpened: _navigateFromNotificationPayload,
+        );
       });
+    } else if (widget.restoreSessionOnStart) {
+      unawaited(_appState.loadLocalPreferences());
     }
+  }
+
+  void _showForegroundNotificationSnackBar(FcmNotificationPayload payload) {
+    final navContext = _navigatorKey.currentContext;
+    if (!mounted || navContext == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(navContext);
+    if (messenger == null) return;
+    final label = payload.body.isNotEmpty
+        ? '${payload.title}: ${payload.body}'
+        : payload.title;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(label),
+        behavior: SnackBarBehavior.floating,
+        action: SnackBarAction(
+          label: _appState.isArabic ? 'عرض' : 'View',
+          onPressed: () => _navigateFromNotificationPayload(payload),
+        ),
+      ),
+    );
+  }
+
+  void _navigateFromNotificationPayload(FcmNotificationPayload payload) {
+    if (!mounted || !_appState.isAuthenticated) return;
+    final String route;
+    switch (payload.notificationType) {
+      case 'sensor_alert':
+        if (_appState.isFarmer &&
+            payload.referenceId != null &&
+            payload.referenceId! > 0) {
+          _navigatorKey.currentState?.pushNamed(
+            AppRoutes.iotSensorDetails,
+            arguments: payload.referenceId!,
+          );
+          return;
+        }
+        route = _appState.isFarmer
+            ? AppRoutes.monitoring
+            : AppRoutes.homeRouteForRole(_appState.activeRole);
+      case 'disease_alert':
+        route = _appState.isFarmer
+            ? AppRoutes.diagnosisHistory
+            : AppRoutes.homeRouteForRole(_appState.activeRole);
+      case 'reservation_order':
+        route = _appState.isBuyer
+            ? AppRoutes.buyerHome
+            : (_appState.isFarmer
+                  ? AppRoutes.myProducts
+                  : AppRoutes.adminDashboard);
+      case 'inquiry':
+        if (payload.referenceId != null && payload.referenceId! > 0) {
+          _navigatorKey.currentState?.pushNamed(
+            AppRoutes.supportTicketDetails,
+            arguments: SupportTicketDetailsArgs(
+              ticketId: payload.referenceId!,
+              isAdmin: _appState.isAdmin,
+            ),
+          );
+          return;
+        }
+        route = _appState.isAdmin
+            ? AppRoutes.adminSupportTickets
+            : AppRoutes.mySupportTickets;
+      case 'system':
+        if (payload.referenceId != null && payload.referenceId! > 0) {
+          route = _appState.isAdmin
+              ? AppRoutes.adminProducts
+              : (_appState.isFarmer
+                    ? AppRoutes.myProducts
+                    : AppRoutes.homeRouteForRole(_appState.activeRole));
+        } else {
+          route = AppRoutes.homeRouteForRole(_appState.activeRole);
+        }
+      default:
+        route = AppRoutes.homeRouteForRole(_appState.activeRole);
+    }
+    _navigatorKey.currentState?.pushNamed(route);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!_appState.isAuthenticated ||
+        _appState.syncStatus.isSyncing ||
+        _appState.syncStatus.authPaused) {
+      return;
+    }
+    final nowUtc = DateTime.now().toUtc();
+    if (_lastResumeSyncAtUtc != null &&
+        nowUtc.difference(_lastResumeSyncAtUtc!) < _resumeSyncDebounce) {
+      return;
+    }
+    _lastResumeSyncAtUtc = nowUtc;
+    unawaited(_appState.syncPendingNow(ignoreBackoff: false));
   }
 
   Future<void> _restoreSavedSession() async {
@@ -95,12 +208,14 @@ class _MyAppState extends State<MyApp> {
     final result = await _appState.restoreSession();
     if (!mounted) return;
     if (result.user != null) {
+      final targetRoute = await _appState.resolvePostAuthRoute(result.user!);
+      if (!mounted) return;
       setState(() {
         _showRestoreSplash = false;
         _restoreNetworkError = false;
       });
       _navigatorKey.currentState?.pushNamedAndRemoveUntil(
-        AppRoutes.homeRouteForRole(result.user!.role),
+        targetRoute,
         (route) => false,
       );
       return;
@@ -121,6 +236,7 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appState.onSessionExpiredRedirect = null;
     _appState.dispose();
     super.dispose();
@@ -168,7 +284,7 @@ class _MyAppState extends State<MyApp> {
                         borderRadius: BorderRadius.circular(14),
                         color: AppColors.inverseSurface,
                         child: Directionality(
-                          textDirection: TextDirection.rtl,
+                          textDirection: _appState.textDirection,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -184,7 +300,8 @@ class _MyAppState extends State<MyApp> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'تعذر الاتصال بالخادم لاستعادة الجلسة المحفوظة.',
+                                    AppStrings(_appState.languageCode)
+                                        .restoreSessionErrorBanner,
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: Colors.white,
                                     ),
@@ -193,7 +310,8 @@ class _MyAppState extends State<MyApp> {
                                 TextButton(
                                   onPressed: _restoreSavedSession,
                                   child: Text(
-                                    'إعادة المحاولة',
+                                    AppStrings(_appState.languageCode)
+                                        .retryLabel,
                                     style: AppTextStyles.labelMd.copyWith(
                                       color: AppColors.inversePrimary,
                                       fontWeight: FontWeight.w700,
@@ -309,7 +427,8 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection:
+          AppStateScope.maybeOf(context)?.textDirection ?? TextDirection.rtl,
       child: Scaffold(
         key: const Key('session_restore_splash'),
         backgroundColor: isDark
@@ -325,13 +444,25 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
                   width: 84,
                   height: 84,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer.withValues(alpha: 0.14),
+                    color: const Color(0xFFF8FAF5),
                     shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.primaryContainer.withValues(alpha: 0.2),
+                      width: 1.5,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.eco_rounded,
-                    size: 44,
-                    color: AppColors.primaryContainer,
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/icons/agritech_launcher_icon.png',
+                      width: 84,
+                      height: 84,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.eco_rounded,
+                        size: 44,
+                        color: AppColors.primaryContainer,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -346,7 +477,7 @@ class _SessionRestoreSplashOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'جاري التحقق من الجلسة المحفوظة...',
+                  AppStrings.tr('جاري التحقق من الجلسة المحفوظة...'),
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodyMd.copyWith(
                     color: isDark

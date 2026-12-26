@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\Firebase\FirebaseIdTokenVerifierInterface;
 use App\Models\Buyer;
+use App\Models\Farmer;
 use App\Models\User;
 use App\Services\Firebase\InvalidFirebaseIdTokenException;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -28,12 +29,22 @@ class SocialAuthService
     ) {}
 
     /**
-     * Authenticate or register a buyer via a server-verified Firebase Social ID Token (Google or Facebook).
+     * Authenticate or register via a server-verified Firebase Social ID Token.
+     * - Mobile app (`clientPlatform === 'mobile'`) with Google: farmer-only for new accounts;
+     *   existing active farmers link cleanly; existing buyer accounts are NOT converted and
+     *   receive 403 directing them to the web marketplace.
+     * - Web marketplace (`clientPlatform !== 'mobile'`): preserves buyer registration & login.
+     * - Administrators are strictly forbidden from ALL social authentication.
+     * - Facebook behavior remains unchanged.
      *
      * @return array{user: User, token: string, provider: string, created: bool, linked: bool}
      */
-    public function authenticateWithIdToken(string $idToken, ?string $expectedProvider = null): array
-    {
+    public function authenticateWithIdToken(
+        string $idToken,
+        ?string $expectedProvider = null,
+        string $clientPlatform = 'web',
+    ): array {
+        $isMobile = strtolower(trim($clientPlatform)) === 'mobile';
         if ($expectedProvider !== null) {
             $expectedProvider = strtolower(trim($expectedProvider));
             if (! array_key_exists($expectedProvider, self::FIREBASE_PROVIDER_MAP)) {
@@ -81,7 +92,7 @@ class SocialAuthService
             );
         }
 
-        $result = DB::transaction(function () use ($firebaseUid, $email, $claims, $resolvedProvider): array {
+        $result = DB::transaction(function () use ($firebaseUid, $email, $claims, $resolvedProvider, $isMobile): array {
             $userByUid = User::query()
                 ->where('firebase_uid', $firebaseUid)
                 ->first();
@@ -96,8 +107,10 @@ class SocialAuthService
                     throw new ConflictHttpException('Social account conflicts with an existing account email.');
                 }
 
-                $this->assertEligibleBuyer($userByUid);
-                $this->ensureBuyerProfile($userByUid);
+                $this->assertEligibleForProvider($userByUid, $resolvedProvider, $isMobile);
+                if ($userByUid->isBuyer()) {
+                    $this->ensureBuyerProfile($userByUid);
+                }
 
                 return [
                     'user' => $userByUid->refresh(),
@@ -108,16 +121,18 @@ class SocialAuthService
 
             // Case 2: Verified email matches an existing account
             if ($userByEmail !== null) {
-                $this->assertEligibleBuyer($userByEmail);
+                $this->assertEligibleForProvider($userByEmail, $resolvedProvider, $isMobile);
 
                 if ($userByEmail->firebase_uid !== null && $userByEmail->firebase_uid !== $firebaseUid) {
-                    throw new ConflictHttpException('This buyer account is already linked to a different social identity.');
+                    throw new ConflictHttpException('This account is already linked to a different social identity.');
                 }
 
                 $userByEmail->firebase_uid = $firebaseUid;
                 $userByEmail->save();
 
-                $this->ensureBuyerProfile($userByEmail);
+                if ($userByEmail->isBuyer()) {
+                    $this->ensureBuyerProfile($userByEmail);
+                }
 
                 return [
                     'user' => $userByEmail->refresh(),
@@ -126,9 +141,11 @@ class SocialAuthService
                 ];
             }
 
-            // Case 3: Auto-create new buyer account (no password, no phone required during social registration)
-            [$firstName, $lastName] = $this->extractNames($claims, $email, $resolvedProvider);
-            $username = $this->generateUniqueUsername($email);
+            // Case 3: Auto-create new account (never admin; farmer on mobile Google, buyer on web marketplace)
+            $createAsFarmer = $isMobile && $resolvedProvider === self::PROVIDER_GOOGLE;
+            $roleFallback = $createAsFarmer ? 'Farmer' : 'Buyer';
+            [$firstName, $lastName] = $this->extractNames($claims, $email, $resolvedProvider, $roleFallback);
+            $username = $this->generateUniqueUsername($email, strtolower($roleFallback));
 
             $user = User::query()->create([
                 'username' => $username,
@@ -138,16 +155,24 @@ class SocialAuthService
                 'password_hash' => null,
                 'phone' => null,
                 'firebase_uid' => $firebaseUid,
-                'role' => 'buyer',
+                'role' => $createAsFarmer ? 'farmer' : 'buyer',
                 'account_status' => 'active',
                 'registration_date' => now(),
+                'email_verified_at' => $createAsFarmer ? now() : null,
             ]);
 
-            Buyer::query()->create([
-                'user_id' => $user->user_id,
-                'buyer_name' => trim("{$firstName} {$lastName}"),
-                'profile_status' => 'incomplete',
-            ]);
+            if ($createAsFarmer) {
+                Farmer::query()->create([
+                    'user_id' => $user->user_id,
+                    'full_name' => trim("{$firstName} {$lastName}"),
+                ]);
+            } else {
+                Buyer::query()->create([
+                    'user_id' => $user->user_id,
+                    'buyer_name' => trim("{$firstName} {$lastName}"),
+                    'profile_status' => 'incomplete',
+                ]);
+            }
 
             return [
                 'user' => $user->refresh(),
@@ -169,10 +194,28 @@ class SocialAuthService
         ];
     }
 
-    private function assertEligibleBuyer(User $user): void
-    {
-        if (! $user->isBuyer()) {
-            throw new AuthorizationException('Social authentication is supported for buyer accounts only.');
+    private function assertEligibleForProvider(
+        User $user,
+        string $provider,
+        bool $isMobile = false,
+    ): void {
+        if ($user->isAdmin()) {
+            throw new AuthorizationException('Social authentication is not permitted for administrator accounts.');
+        }
+
+        if ($provider === self::PROVIDER_GOOGLE) {
+            if ($isMobile && $user->isBuyer()) {
+                throw new AuthorizationException(
+                    'Buyer accounts use the web marketplace. This mobile app is for farmers only.'
+                );
+            }
+            if (! $user->isBuyer() && ! $user->isFarmer()) {
+                throw new AuthorizationException('Google authentication is supported for farmer and buyer accounts only.');
+            }
+        } else {
+            if (! $user->isBuyer()) {
+                throw new AuthorizationException('Social authentication is supported for buyer accounts only.');
+            }
         }
 
         if ($user->account_status !== 'active') {
@@ -195,7 +238,7 @@ class SocialAuthService
      * @param  array<string, mixed>  $claims
      * @return array{0: string, 1: string}
      */
-    private function extractNames(array $claims, string $email, string $provider): array
+    private function extractNames(array $claims, string $email, string $provider, string $fallbackLast = 'Buyer'): array
     {
         $given = trim((string) ($claims['given_name'] ?? ''));
         $family = trim((string) ($claims['family_name'] ?? ''));
@@ -213,26 +256,27 @@ class SocialAuthService
             if ($first !== '') {
                 return [
                     Str::limit($first, 80, ''),
-                    Str::limit($last !== '' ? $last : 'Buyer', 80, ''),
+                    Str::limit($last !== '' ? $last : $fallbackLast, 80, ''),
                 ];
             }
         }
 
-        $localPart = trim(strstr($email, '@', true) ?: "{$provider}_buyer");
+        $fallbackPrefix = strtolower($fallbackLast);
+        $localPart = trim(strstr($email, '@', true) ?: "{$provider}_{$fallbackPrefix}");
         $cleanLocal = preg_replace('/[^A-Za-z0-9]+/', ' ', $localPart) ?: Str::title($provider);
         $first = trim($cleanLocal) !== '' ? Str::title(trim($cleanLocal)) : Str::title($provider);
 
-        return [Str::limit($first, 80, ''), 'Buyer'];
+        return [Str::limit($first, 80, ''), $fallbackLast];
     }
 
-    private function generateUniqueUsername(string $email): string
+    private function generateUniqueUsername(string $email, string $fallbackPrefix = 'buyer'): string
     {
-        $localPart = strstr($email, '@', true) ?: 'buyer';
+        $localPart = strstr($email, '@', true) ?: $fallbackPrefix;
         $base = strtolower((string) preg_replace('/[^a-zA-Z0-9_]/', '_', $localPart));
         $base = trim((string) preg_replace('/_+/', '_', $base), '_');
 
         if (strlen($base) < 3) {
-            $base = 'buyer_'.$base;
+            $base = "{$fallbackPrefix}_{$base}";
         }
 
         $base = substr($base, 0, 48);

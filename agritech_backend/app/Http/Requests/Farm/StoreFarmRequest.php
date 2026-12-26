@@ -19,6 +19,7 @@ class StoreFarmRequest extends FormRequest
             'district' => ['required', 'string', 'max:100'],
             'address' => ['nullable', 'string', 'max:255'],
             'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+            'client_event_id' => ['nullable', 'string', 'max:100'],
         ];
     }
 }

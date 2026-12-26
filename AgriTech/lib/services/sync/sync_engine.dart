@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 
 import '../../core/errors/api_exception.dart';
 import '../database/app_database.dart';
 import '../iot/esp32_connectivity_service.dart';
 import '../iot/iot_repository.dart';
 import '../network/api_client.dart';
+import '../../core/localization/app_strings.dart';
 
 class SyncEngineStatus {
   const SyncEngineStatus({
@@ -292,6 +296,16 @@ class SyncEngine {
             );
             conflicts++;
             lastError = e.localizedMessage(false);
+          } else if (_isPermanentClientError(e.statusCode)) {
+            // Stop permanent 4xx client errors (400/403/404 non-DELETE/422) from looping forever.
+            await _db.markSyncItemPermanentError(
+              item.clientEventId,
+              e.localizedMessage(false),
+              statusCode: e.statusCode,
+              nowUtc: nowUtc,
+            );
+            failed++;
+            lastError = e.localizedMessage(false);
           } else {
             await _db.markSyncItemFailed(
               item.clientEventId,
@@ -353,6 +367,18 @@ class SyncEngine {
     }
   }
 
+  /// Identifies non-retryable 4xx client errors, excluding 401 (auth pause),
+  /// 409 (conflict), and 408/429 (transient/rate-limit retryable).
+  bool _isPermanentClientError(int? statusCode) {
+    if (statusCode == null || statusCode < 400 || statusCode >= 500) {
+      return false;
+    }
+    return statusCode != 401 &&
+        statusCode != 408 &&
+        statusCode != 409 &&
+        statusCode != 429;
+  }
+
   Future<void> _dispatchItem(SyncQueueItem item) async {
     final decoded = jsonDecode(item.payloadJson);
     final payload = decoded is Map
@@ -361,6 +387,7 @@ class SyncEngine {
 
     switch ('${item.entityType}:${item.operation}') {
       case 'farm:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/farms',
           data: payload,
@@ -375,6 +402,7 @@ class SyncEngine {
         );
       case 'field:create':
         final farmId = payload.remove('farm_id');
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/farms/$farmId/fields',
           data: payload,
@@ -399,6 +427,7 @@ class SyncEngine {
           if (e.statusCode != 404) rethrow;
         }
       case 'product:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/products',
           data: payload,
@@ -444,15 +473,48 @@ class SyncEngine {
           skipUnauthorizedCallback: true,
         );
       case 'support_ticket:create':
+        payload['client_event_id'] = item.clientEventId;
         await _apiClient.post(
           '/support-tickets',
           data: payload,
           skipUnauthorizedCallback: true,
         );
+      case 'support_reply:create':
+        final ticketId = payload.remove('ticket_id');
+        final isAdminReply = payload.remove('is_admin') == true;
+        payload['client_event_id'] = item.clientEventId;
+        await _apiClient.post(
+          isAdminReply
+              ? '/admin/support/tickets/$ticketId/replies'
+              : '/support/tickets/$ticketId/replies',
+          data: payload,
+          skipUnauthorizedCallback: true,
+        );
+      case 'product_image:upload':
+        final productId = payload['product_id'];
+        final imagePath = (payload['image_path'] ?? '').toString().trim();
+        final isPrimary = payload['is_primary'] != false;
+        final file = File(imagePath);
+        if (productId == null || imagePath.isEmpty || !file.existsSync() || file.lengthSync() <= 0) {
+          throw ApiException(
+            type: ApiErrorType.validation,
+            statusCode: 400,
+            userMessageAr: AppStrings.tr('تعذر العثور على ملف الصورة المحلي لإعادة الرفع.'),
+            serverMessage: 'Queued product image file missing: $imagePath',
+          );
+        }
+        await _apiClient.postMultipart(
+          '/products/$productId/images',
+          buildFormData: () => FormData.fromMap({
+            'image': MultipartFile.fromFileSync(imagePath),
+            'is_primary': isPrimary ? '1' : '0',
+          }),
+          skipUnauthorizedCallback: true,
+        );
       default:
         throw ApiException(
           type: ApiErrorType.unknown,
-          userMessageAr: 'عملية مزامنة غير مدعومة.',
+          userMessageAr: AppStrings.tr('عملية مزامنة غير مدعومة.'),
           serverMessage:
               'Unsupported sync operation: ${item.entityType}:${item.operation}',
           statusCode: 400,

@@ -2,6 +2,7 @@ import '../../../core/auth/auth_user.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../services/network/api_client.dart';
+import '../../../core/localization/app_strings.dart';
 
 /// Low-level HTTP service implementing the Laravel OpenAPI v2.0.0 authentication
 /// endpoints (`/api/v1/auth/*`).
@@ -25,8 +26,8 @@ class AuthService {
 
   /// `POST /api/v1/auth/register`
   ///
-  /// Matches `RegisterRequest`: `username`, `first_name`, `last_name`, `email`,
-  /// `password`, optional `phone`, and `role` (`farmer` or `buyer`; never `admin`).
+  /// Mobile app registration is exclusively for farmers (`role = farmer`).
+  /// Buyer accounts must register through the web marketplace.
   Future<AuthSession> register({
     required String username,
     required String firstName,
@@ -34,12 +35,20 @@ class AuthService {
     required String email,
     required String password,
     String? phone,
-    required UserRole role,
+    UserRole role = UserRole.farmer,
   }) async {
     if (role == UserRole.admin) {
-      throw const ApiException(
+      throw ApiException(
         type: ApiErrorType.forbidden,
-        userMessageAr: 'لا يمكن تسجيل حساب مسؤول نظام من التطبيق.',
+        userMessageAr: AppStrings.tr('لا يمكن تسجيل حساب مسؤول نظام من التطبيق.'),
+      );
+    }
+    if (role == UserRole.buyer) {
+      throw ApiException(
+        type: ApiErrorType.forbidden,
+        userMessageAr: AppStrings.tr(
+          'تسجيل حسابات المشترين متاح عبر منصة السوق الإلكترونية فقط. هذا التطبيق مخصص للمزارعين.',
+        ),
       );
     }
 
@@ -49,7 +58,7 @@ class AuthService {
       'last_name': lastName.trim(),
       'email': email.trim().toLowerCase(),
       'password': password,
-      'role': role.apiValue,
+      'role': UserRole.farmer.apiValue,
     };
 
     final trimmedPhone = phone?.trim();
@@ -60,6 +69,7 @@ class AuthService {
     final response = await _apiClient.post(
       ApiConfig.authRegisterPath,
       requiresAuth: false,
+      headers: const {'X-Client-Platform': 'mobile'},
       data: payload,
     );
     return _parseSession(response);
@@ -67,9 +77,8 @@ class AuthService {
 
   /// `POST /api/v1/auth/social`
   ///
-  /// Unified buyer-only social login/registration endpoint for `google` and
-  /// `facebook`. Sends ONLY `{ provider, id_token }`; Laravel verifies the
-  /// Firebase ID Token server-side and returns a Sanctum Bearer token.
+  /// Sends `X-Client-Platform: mobile` for Google so Laravel enforces
+  /// farmer-only new registrations while preserving existing Facebook behavior.
   Future<AuthSession> socialLogin({
     required SocialAuthProvider provider,
     required String firebaseIdToken,
@@ -77,6 +86,9 @@ class AuthService {
     final response = await _apiClient.post(
       ApiConfig.authSocialPath,
       requiresAuth: false,
+      headers: provider == SocialAuthProvider.google
+          ? const {'X-Client-Platform': 'mobile'}
+          : null,
       data: {'provider': provider.apiValue, 'id_token': firebaseIdToken},
     );
     return _parseSession(response);
@@ -87,6 +99,7 @@ class AuthService {
     final response = await _apiClient.post(
       ApiConfig.authGooglePath,
       requiresAuth: false,
+      headers: const {'X-Client-Platform': 'mobile'},
       data: {'id_token': firebaseIdToken},
     );
     return _parseSession(response);
@@ -108,9 +121,9 @@ class AuthService {
     if (rawData is Map) {
       return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
     }
-    throw const ApiException(
+    throw ApiException(
       type: ApiErrorType.unknown,
-      userMessageAr: 'تعذر قراءة بيانات المستخدم من الخادم.',
+      userMessageAr: AppStrings.tr('تعذر قراءة بيانات المستخدم من الخادم.'),
     );
   }
 
@@ -158,9 +171,9 @@ class AuthService {
     if (rawData is Map) {
       return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
     }
-    throw const ApiException(
+    throw ApiException(
       type: ApiErrorType.unknown,
-      userMessageAr: 'تعذر تحديث بيانات المستخدم على الخادم.',
+      userMessageAr: AppStrings.tr('تعذر تحديث بيانات المستخدم على الخادم.'),
     );
   }
 
@@ -209,11 +222,17 @@ class AuthService {
   }
 
   /// `POST /api/v1/auth/email/verification-notification`
-  Future<void> sendEmailVerificationCode() async {
-    await _apiClient.post(
+  /// Returns Laravel's `data.mail_delivery` status (`accepted_by_mailer` | `logged_locally`).
+  Future<String?> sendEmailVerificationCode() async {
+    final response = await _apiClient.post(
       '/auth/email/verification-notification',
       requiresAuth: true,
     );
+    final rawData = response['data'];
+    if (rawData is Map) {
+      return rawData['mail_delivery']?.toString();
+    }
+    return null;
   }
 
   /// `POST /api/v1/auth/email/verify`
@@ -230,9 +249,9 @@ class AuthService {
     if (rawData is Map) {
       return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
     }
-    throw const ApiException(
+    throw ApiException(
       type: ApiErrorType.unknown,
-      userMessageAr: 'تعذر تأكيد البريد الإلكتروني.',
+      userMessageAr: AppStrings.tr('تعذر تأكيد البريد الإلكتروني.'),
     );
   }
 
@@ -283,9 +302,9 @@ class AuthService {
     if (rawData is Map) {
       return AuthUser.fromJson(Map<String, dynamic>.from(rawData));
     }
-    throw const ApiException(
+    throw ApiException(
       type: ApiErrorType.unknown,
-      userMessageAr: 'تعذر حفظ التفضيلات.',
+      userMessageAr: AppStrings.tr('تعذر حفظ التفضيلات.'),
     );
   }
 
@@ -325,9 +344,9 @@ class AuthService {
     try {
       return AuthSession.fromEnvelopeJson(response);
     } on FormatException {
-      throw const ApiException(
+      throw ApiException(
         type: ApiErrorType.unknown,
-        userMessageAr: 'استجابة المصادقة من الخادم غير مكتملة.',
+        userMessageAr: AppStrings.tr('استجابة المصادقة من الخادم غير مكتملة.'),
       );
     }
   }

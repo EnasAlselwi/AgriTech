@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PackageSearch, RotateCcw, Store } from 'lucide-react';
+import { AlertCircle, Loader2, PackageOpen, PackageSearch, RotateCcw, Store } from 'lucide-react';
 import CategoryFilters from '../components/home/CategoryFilters';
 import ProductCard from '../components/home/ProductCard';
 import ProductModal from '../components/modals/ProductModal';
@@ -11,6 +11,8 @@ import { useSettings } from '../context/SettingsContext';
 // صفحة المتجر والمحاصيل الكاملة مع البحث الفوري والفلترة والترتيب وشبكة المنتجات
 export default function StorePage({
   products = [],
+  isLoading = false,
+  error = null,
   onWhatsAppOrder = () => {},
 }) {
   const { addToCart } = useCart();
@@ -130,57 +132,94 @@ export default function StorePage({
           onResetFilters={handleResetFilters}
         />
 
-        {/* شبكة المنتجات المتجاوبة */}
-        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-          <AnimatePresence mode="popLayout">
-            {filteredProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                layout
-                initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{
-                  duration: 0.35,
-                  delay: (index % 4) * 0.05,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
-                <ProductCard
-                  product={product}
-                  index={index}
-                  onClick={() => setSelectedProduct(product)}
-                  onAddToCart={(p) => addToCart(p, 1)}
-                  onWhatsAppOrder={onWhatsAppOrder}
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* رسالة توضيحية في حال عدم وجود منتجات مطابقة */}
-        {filteredProducts.length === 0 && (
+        {/* حالة التحميل أو الخطأ أو فراغ المتجر أو شبكة المنتجات */}
+        {isLoading ? (
+          <div className="py-16 px-6 text-center flex flex-col items-center justify-center space-y-3 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15 shadow-sm">
+            <Loader2 className="w-8 h-8 animate-spin text-primary dark:text-[#7BC662]" />
+            <p className="text-sm font-semibold text-on-surface-variant dark:text-gray-300">
+              {isEnglish ? 'Loading products from server...' : 'جاري جلب المنتجات المعتمدة من الخادم...'}
+            </p>
+          </div>
+        ) : error ? (
+          <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-3 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-red-200 dark:border-red-900/40 shadow-sm">
+            <AlertCircle className="w-10 h-10 text-red-600 dark:text-red-400" />
+            <p className="font-headline-sm text-lg text-on-surface font-bold">
+              {isEnglish ? 'Failed to load marketplace products' : 'تعذر تحميل منتجات السوق'}
+            </p>
+            <p className="text-xs sm:text-sm text-on-surface-variant dark:text-gray-400 max-w-md">
+              {error}
+            </p>
+          </div>
+        ) : products.length === 0 ? (
           <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-4 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15 shadow-sm">
             <div className="w-16 h-16 rounded-2xl bg-primary-container dark:bg-[#232b24] flex items-center justify-center text-primary dark:text-[#7BC662]">
-              <PackageSearch className="w-8 h-8" />
+              <PackageOpen className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <p className="font-headline-sm text-lg text-on-surface font-bold">
-                {t('filters.noMatchingResults')}
+                {isEnglish ? 'No approved products available yet' : 'لا توجد منتجات معتمدة ومنشورة حالياً'}
               </p>
               <p className="text-xs sm:text-sm text-on-surface-variant dark:text-gray-400 max-w-md">
-                {t('filters.tryResetting')}
+                {isEnglish
+                  ? 'Only products approved by the system administrator appear in the buyer marketplace.'
+                  : 'تظهر هنا فقط المنتجات التي تم اعتمادها من مسؤول النظام.'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-[#255215] font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-sm"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>{t('filters.resetFilters')}</span>
-            </button>
           </div>
+        ) : (
+          <>
+            <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+              <AnimatePresence mode="popLayout">
+                {filteredProducts.map((product, index) => (
+                  <motion.div
+                    key={product.id}
+                    layout
+                    initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{
+                      duration: 0.35,
+                      delay: (index % 4) * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <ProductCard
+                      product={product}
+                      index={index}
+                      onClick={() => setSelectedProduct(product)}
+                      onAddToCart={(p) => addToCart(p, 1)}
+                      onWhatsAppOrder={onWhatsAppOrder}
+                    />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </motion.div>
+
+            {/* رسالة توضيحية في حال عدم وجود منتجات مطابقة للفلاتر */}
+            {filteredProducts.length === 0 && (
+              <div className="py-14 px-6 text-center flex flex-col items-center justify-center space-y-4 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15 shadow-sm">
+                <div className="w-16 h-16 rounded-2xl bg-primary-container dark:bg-[#232b24] flex items-center justify-center text-primary dark:text-[#7BC662]">
+                  <PackageSearch className="w-8 h-8" />
+                </div>
+                <div className="space-y-1">
+                  <p className="font-headline-sm text-lg text-on-surface font-bold">
+                    {t('filters.noMatchingResults')}
+                  </p>
+                  <p className="text-xs sm:text-sm text-on-surface-variant dark:text-gray-400 max-w-md">
+                    {t('filters.tryResetting')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white hover:bg-[#255215] font-bold text-xs sm:text-sm transition-all cursor-pointer shadow-sm"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{t('filters.resetFilters')}</span>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
 

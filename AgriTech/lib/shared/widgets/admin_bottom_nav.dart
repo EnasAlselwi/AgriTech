@@ -40,7 +40,12 @@ class AdminBottomNavigation extends StatelessWidget {
     if (tab == currentTab && currentRoute == targetRoute) {
       return;
     }
-    Navigator.of(context).pushNamed(targetRoute);
+    // Keep the top-level Admin navigation stack flat so main sections never
+    // accumulate duplicate routes and always display Settings instead of Back.
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      targetRoute,
+      (route) => false,
+    );
   }
 
   @override
@@ -51,8 +56,51 @@ class AdminBottomNavigation extends StatelessWidget {
         ? AppColors.inverseSurface
         : AppColors.surfaceContainer;
 
+    const tabs = <AdminNavTab>[
+      AdminNavTab.home,
+      AdminNavTab.products,
+      AdminNavTab.reports,
+      AdminNavTab.devices,
+      AdminNavTab.account,
+    ];
+    final items = <(AdminNavTab, IconData, String, Key)>[
+      (
+        AdminNavTab.home,
+        Icons.dashboard_outlined,
+        strings.navHome,
+        const Key('admin_nav_tab_home'),
+      ),
+      (
+        AdminNavTab.products,
+        Icons.view_in_ar_outlined,
+        strings.navProducts,
+        const Key('admin_nav_tab_products'),
+      ),
+      (
+        AdminNavTab.reports,
+        Icons.bar_chart_rounded,
+        strings.navReports,
+        const Key('admin_nav_tab_reports'),
+      ),
+      (
+        AdminNavTab.devices,
+        Icons.memory_outlined,
+        strings.navDevices,
+        const Key('admin_nav_tab_devices'),
+      ),
+      (
+        AdminNavTab.account,
+        Icons.manage_accounts_outlined,
+        strings.navMyAccount,
+        const Key('admin_nav_tab_account'),
+      ),
+    ];
+    final selectedIndex = tabs.indexOf(currentTab).clamp(0, tabs.length - 1);
+    const circleSize = 38.0;
+    const barHeight = 74.0;
+
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Container(
         key: const Key('admin_bottom_nav'),
         decoration: BoxDecoration(
@@ -77,52 +125,51 @@ class AdminBottomNavigation extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 74,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                // 1. الرئيسية (Rightmost in RTL)
-                _AdminNavItem(
-                  key: const Key('admin_nav_tab_home'),
-                  icon: Icons.dashboard_outlined,
-                  label: strings.navHome,
-                  isSelected: currentTab == AdminNavTab.home,
-                  onTap: () => _onTapTab(context, AdminNavTab.home),
-                ),
-                // 2. المنتجات
-                _AdminNavItem(
-                  key: const Key('admin_nav_tab_products'),
-                  icon: Icons.view_in_ar_outlined,
-                  label: strings.navProducts,
-                  isSelected: currentTab == AdminNavTab.products,
-                  onTap: () => _onTapTab(context, AdminNavTab.products),
-                ),
-                // 3. التقارير (Center item)
-                _AdminNavItem(
-                  key: const Key('admin_nav_tab_reports'),
-                  icon: Icons.bar_chart_rounded,
-                  label: strings.navReports,
-                  isSelected: currentTab == AdminNavTab.reports,
-                  isCenterItem: true,
-                  onTap: () => _onTapTab(context, AdminNavTab.reports),
-                ),
-                // 4. الأجهزة
-                _AdminNavItem(
-                  key: const Key('admin_nav_tab_devices'),
-                  icon: Icons.memory_outlined,
-                  label: strings.navDevices,
-                  isSelected: currentTab == AdminNavTab.devices,
-                  onTap: () => _onTapTab(context, AdminNavTab.devices),
-                ),
-                // 5. حسابي (Leftmost in RTL)
-                _AdminNavItem(
-                  key: const Key('admin_nav_tab_account'),
-                  icon: Icons.manage_accounts_outlined,
-                  label: strings.navMyAccount,
-                  isSelected: currentTab == AdminNavTab.account,
-                  onTap: () => _onTapTab(context, AdminNavTab.account),
-                ),
-              ],
+            height: barHeight,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final slotWidth = constraints.maxWidth / tabs.length;
+                final indicatorStart =
+                    slotWidth * selectedIndex + (slotWidth - circleSize) / 2;
+                return Stack(
+                  children: [
+                    AnimatedPositionedDirectional(
+                      key: const Key('admin_bottom_nav_active_indicator'),
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      start: indicatorStart,
+                      top: 8,
+                      child: Container(
+                        width: circleSize,
+                        height: circleSize,
+                        decoration: const BoxDecoration(
+                          color: AppColors.tertiary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x331E4E12),
+                              blurRadius: 8,
+                              offset: Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (final item in items)
+                          _AdminNavItem(
+                            key: item.$4,
+                            icon: item.$2,
+                            label: item.$3,
+                            isSelected: currentTab == item.$1,
+                            onTap: () => _onTapTab(context, item.$1),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -138,13 +185,11 @@ class _AdminNavItem extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
-    this.isCenterItem = false,
   });
 
   final IconData icon;
   final String label;
   final bool isSelected;
-  final bool isCenterItem;
   final VoidCallback onTap;
 
   @override
@@ -161,28 +206,33 @@ class _AdminNavItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            if (isSelected)
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.tertiary,
-                  shape: BoxShape.circle,
+            const SizedBox(height: 8),
+            SizedBox(
+              width: 38,
+              height: 38,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Icon(
+                    icon,
+                    key: ValueKey('${icon.codePoint}_$isSelected'),
+                    size: 20,
+                    color: isSelected ? Colors.white : inactiveColor,
+                  ),
                 ),
-                child: Icon(icon, color: Colors.white, size: 21),
-              )
-            else
-              SizedBox(
-                height: 30,
-                child: Icon(icon, size: 23, color: inactiveColor),
               ),
-            SizedBox(height: isSelected ? 2 : 4),
+            ),
+            const SizedBox(height: 2),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: AppTextStyles.labelSm.copyWith(
-                fontSize: 11.5,
+                fontSize: 10.5,
+                height: 1.1,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                 color: textColor,
               ),

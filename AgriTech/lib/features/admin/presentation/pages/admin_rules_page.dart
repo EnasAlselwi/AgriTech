@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 5: Agricultural Rules and Recommendations Management
 /// (`إدارة القواعد والتوصيات الزراعية`).
@@ -53,7 +54,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: Padding(
                 key: const Key('admin_add_rule_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -71,7 +72,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'إضافة قاعدة وتوصية زراعية',
+                            AppStrings.tr('إضافة قاعدة وتوصية زراعية'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -88,22 +89,22 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                         key: const Key('admin_rule_title_field'),
                         controller: titleCtrl,
                         decoration: InputDecoration(
-                          labelText: 'عنوان القاعدة الزراعية',
+                          labelText: AppStrings.tr('عنوان القاعدة الزراعية'),
                           hintText:
-                              'مثال: قاعدة ري المدرجات عند انخفاض الرطوبة',
+                              AppStrings.tr('مثال: قاعدة ري المدرجات عند انخفاض الرطوبة'),
                           errorText: errorMsg,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: parameter,
-                        decoration: const InputDecoration(
-                          labelText: 'المؤشر المقاس (Metric)',
+                        decoration: InputDecoration(
+                          labelText: AppStrings.tr('المؤشر المقاس (Metric)'),
                         ),
-                        items: const [
-                          ('soil_humidity', 'رطوبة التربة (%)'),
-                          ('temperature', 'درجة الحرارة (°C)'),
-                          ('air_humidity', 'رطوبة الهواء (%)'),
+                        items: [
+                          ('soil_humidity', AppStrings.tr('رطوبة التربة (%)')),
+                          ('temperature', AppStrings.tr('درجة الحرارة (°C)')),
+                          ('air_humidity', AppStrings.tr('رطوبة الهواء (%)')),
                         ]
                             .map(
                               (m) => DropdownMenuItem(
@@ -130,7 +131,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                             child: DropdownButtonFormField<String>(
                               value: category,
                               items:
-                                  const [
+                                  [
                                         'الري والرطوبة',
                                         'المناخ والحرارة',
                                         'التسميد والوقاية',
@@ -138,7 +139,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                                       .map(
                                         (c) => DropdownMenuItem(
                                           value: c,
-                                          child: Text(c),
+                                          child: Text(AppStrings.tr(c)),
                                         ),
                                       )
                                       .toList(),
@@ -153,11 +154,11 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                           Expanded(
                             child: DropdownButtonFormField<String>(
                               value: priority,
-                              items: const ['عاجلة', 'متوسطة', 'وقائية']
+                              items: ['عاجلة', 'متوسطة', 'وقائية']
                                   .map(
                                     (p) => DropdownMenuItem(
                                       value: p,
-                                      child: Text(p),
+                                      child: Text(AppStrings.tr(p)),
                                     ),
                                   )
                                   .toList(),
@@ -170,16 +171,16 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: parameter,
-                        decoration: const InputDecoration(
-                          labelText: 'المؤشر المقاس (Metric)',
+                        decoration: InputDecoration(
+                          labelText: AppStrings.tr('المؤشر المقاس (Metric)'),
                         ),
-                        items: const [
-                          ('soil_humidity', 'رطوبة التربة (%)'),
-                          ('temperature', 'درجة الحرارة (°C)'),
-                          ('air_humidity', 'رطوبة الهواء (%)'),
+                        items: [
+                          ('soil_humidity', AppStrings.tr('رطوبة التربة (%)')),
+                          ('temperature', AppStrings.tr('درجة الحرارة (°C)')),
+                          ('air_humidity', AppStrings.tr('رطوبة الهواء (%)')),
                         ]
                             .map(
                               (m) => DropdownMenuItem(
@@ -199,37 +200,37 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                           }
                         },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
                             child: TextField(
                               controller: minCtrl,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'الحد الأدنى',
+                              decoration: InputDecoration(
+                                labelText: AppStrings.tr('الحد الأدنى'),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: TextField(
                               controller: maxCtrl,
                               keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'الحد الأعلى',
+                              decoration: InputDecoration(
+                                labelText: AppStrings.tr('الحد الأعلى'),
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       TextField(
                         controller: recCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'نص التوصية التلقائية للمزارع',
-                          hintText: 'اكتب الإجراء الزراعي المقترح...',
+                        decoration: InputDecoration(
+                          labelText: AppStrings.tr('نص التوصية التلقائية للمزارع'),
+                          hintText: AppStrings.tr('اكتب الإجراء الزراعي المقترح...'),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -242,7 +243,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                               onPressed: () {
                                 if (titleCtrl.text.trim().isEmpty) {
                                   setSheetState(() {
-                                    errorMsg = 'يرجى إدخال عنوان القاعدة';
+                                    errorMsg = AppStrings.tr('يرجى إدخال عنوان القاعدة');
                                   });
                                   return;
                                 }
@@ -260,26 +261,26 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                                   priority: priority,
                                   recommendationText:
                                       recCtrl.text.trim().isEmpty
-                                      ? 'تطبيق الإجراء الزراعي الموصى به وفق قراءة الحساس.'
+                                      ? AppStrings.tr('تطبيق الإجراء الزراعي الموصى به وفق قراءة الحساس.')
                                       : recCtrl.text.trim(),
                                 );
                                 Navigator.of(sheetContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'تمت إضافة القاعدة الزراعية وتفعيلها بنجاح',
+                                      AppStrings.tr('تمت إضافة القاعدة الزراعية وتفعيلها بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('حفظ القاعدة'),
+                              child: Text(AppStrings.tr('حفظ القاعدة')),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -327,7 +328,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
     }).toList();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -336,9 +337,9 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة القواعد والتوصيات',
-              subtitle: 'ضبط عتبات الحساسات وقواعد التوصيات الزراعية التلقائية',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('إدارة القواعد والتوصيات'),
+              subtitle: AppStrings.tr('ضبط عتبات الحساسات وقواعد التوصيات الزراعية التلقائية'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -350,15 +351,15 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                     key: const Key('admin_open_add_rule_btn'),
                     onPressed: () => _showAddRuleModal(context),
                     icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text('إضافة قاعدة زراعية جديدة'),
+                    label: Text(AppStrings.tr('إضافة قاعدة زراعية جديدة')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('admin_rules_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث برمز القاعدة أو عنوانها أو نوع الحساس...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.tr('ابحث برمز القاعدة أو عنوانها أو نوع الحساس...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -366,16 +367,16 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final item in const [
-                          ('all', 'الكل'),
-                          ('الري والرطوبة', 'الري والرطوبة'),
-                          ('المناخ والحرارة', 'المناخ والحرارة'),
-                          ('التسميد والوقاية', 'التسميد والوقاية'),
+                        for (final item in [
+                          ('all', AppStrings.tr('الكل')),
+                          ('الري والرطوبة', AppStrings.tr('الري والرطوبة')),
+                          ('المناخ والحرارة', AppStrings.tr('المناخ والحرارة')),
+                          ('التسميد والوقاية', AppStrings.tr('التسميد والوقاية')),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
@@ -458,7 +459,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                                     color: AppColors.error,
                                     size: 20,
                                   ),
-                                  tooltip: 'حذف القاعدة',
+                                  tooltip: AppStrings.tr('حذف القاعدة'),
                                   onPressed: () =>
                                       appState.deleteAdminRule(rule.id),
                                 ),
@@ -472,7 +473,7 @@ class _AdminRulesPageState extends State<AdminRulesPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'المؤشر: ${rule.parameterName} • النطاق المعتمد: (${rule.rangeLabel}) • الأولوية: ${rule.priority}',
+                              AppStrings.tr('المؤشر: ${rule.parameterName} • النطاق المعتمد: (${rule.rangeLabel}) • الأولوية: ${rule.priority}'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,

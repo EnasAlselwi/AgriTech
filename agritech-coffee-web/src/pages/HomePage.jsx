@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Sparkles, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, PackageOpen, AlertCircle, Loader2, Sparkles, Store } from 'lucide-react';
 import Hero from '../components/home/Hero';
 import ProductCard from '../components/home/ProductCard';
 import ProductModal from '../components/modals/ProductModal';
@@ -12,6 +12,8 @@ import { useSettings } from '../context/SettingsContext';
 // الصفحة الرئيسية: الواجهة الترحيبية وأبرز المحاصيل المختارة مع زر الانتقال للمتجر
 export default function HomePage({
   products = [],
+  isLoading = false,
+  error = null,
   onWhatsAppOrder = () => {},
 }) {
   const { addToCart } = useCart();
@@ -51,6 +53,8 @@ export default function HomePage({
     <div className="w-full flex flex-col bg-transparent">
       {/* 1. الواجهة الترحيبية مع زر الانتقال المباشر إلى المتجر */}
       <Hero
+        products={products}
+        isLoading={isLoading}
         onSelectProduct={setSelectedProduct}
         onBrowseStore={() => navigate('/store')}
       />
@@ -85,29 +89,60 @@ export default function HomePage({
             </Link>
           </div>
 
-          {/* شبكة أبرز 4 محاصيل */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
-            {featuredProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.4,
-                  delay: index * 0.06,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-              >
-                <ProductCard
-                  product={product}
-                  index={index}
-                  onClick={() => setSelectedProduct(product)}
-                  onAddToCart={(p) => addToCart(p, 1)}
-                  onWhatsAppOrder={onWhatsAppOrder}
-                />
-              </motion.div>
-            ))}
-          </div>
+          {/* شبكة أبرز 4 محاصيل أو حالة فارغة/تحميل/خطأ عند الاتصال بالخادم الحي */}
+          {isLoading ? (
+            <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-3 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15">
+              <Loader2 className="w-7 h-7 animate-spin text-primary dark:text-[#7BC662]" />
+              <p className="text-sm font-semibold text-[#556650] dark:text-gray-300">
+                {isEnglish ? 'Loading approved harvests...' : 'جاري تحميل المحاصيل المعتمدة من الخادم...'}
+              </p>
+            </div>
+          ) : error ? (
+            <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-3 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-red-200 dark:border-red-900/40">
+              <AlertCircle className="w-7 h-7 text-red-600 dark:text-red-400" />
+              <p className="text-sm font-bold text-[#1A2B15] dark:text-white">
+                {isEnglish ? 'Could not load products from server' : 'تعذر تحميل المنتجات من الخادم'}
+              </p>
+              <p className="text-xs text-[#556650] dark:text-gray-300 max-w-md">{error}</p>
+            </div>
+          ) : featuredProducts.length === 0 ? (
+            <div className="py-12 px-6 text-center flex flex-col items-center justify-center gap-3 bg-[#F9FBF7] dark:bg-[#191F1A] rounded-2xl border border-primary/15 dark:border-[#7BC662]/15">
+              <div className="w-12 h-12 rounded-2xl bg-primary-container dark:bg-[#232b24] flex items-center justify-center text-primary dark:text-[#7BC662]">
+                <PackageOpen className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-[#1A2B15] dark:text-white">
+                {isEnglish ? 'No approved products published yet' : 'لا توجد منتجات معتمدة ومنشورة حالياً'}
+              </p>
+              <p className="text-xs text-[#556650] dark:text-gray-400 max-w-md">
+                {isEnglish
+                  ? 'Products appear here once approved by the platform administrator.'
+                  : 'تظهر المنتجات هنا بعد اعتمادها من قِبل مسؤول النظام.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+              {featuredProducts.map((product, index) => (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: index * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <ProductCard
+                    product={product}
+                    index={index}
+                    onClick={() => setSelectedProduct(product)}
+                    onAddToCart={(p) => addToCart(p, 1)}
+                    onWhatsAppOrder={onWhatsAppOrder}
+                  />
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

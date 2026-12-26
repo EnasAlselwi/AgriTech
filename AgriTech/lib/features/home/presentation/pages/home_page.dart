@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -55,8 +56,9 @@ class HomePage extends StatelessWidget {
       (sum, p) => sum + p.reservations.where((r) => !r.isConfirmed).length,
     );
 
+    final strings = AppStrings.of(context);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -65,10 +67,10 @@ class HomePage extends StatelessWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'الرئيسية',
-              subtitle: 'إليك ملخص الحالة الزراعية اليوم',
-              replaceSettingsWithBackWhenCanPop: true,
+            AgriTechInternalHeader(
+              title: strings.homeTitle,
+              subtitle: strings.homeSubtitle,
+              showBackButton: false,
             ),
             if (appState.isSyncingData &&
                 (appState.farms.isNotEmpty || appState.sensors.isNotEmpty))
@@ -93,7 +95,7 @@ class HomePage extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'جاري تحميل بيانات المزرعة والحساسات...',
+                            AppStrings.tr('جاري تحميل بيانات المزرعة والحساسات...'),
                             style: AppTextStyles.bodyMd.copyWith(
                               color: subColor,
                               fontWeight: FontWeight.w600,
@@ -124,7 +126,7 @@ class HomePage extends StatelessWidget {
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
-                                'ملخص الحالة الزراعية',
+                                AppStrings.tr('ملخص الحالة الزراعية'),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -137,7 +139,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'محدّث تلقائيًا',
+                        AppStrings.tr('محدّث تلقائيًا'),
                         style: AppTextStyles.bodySm.copyWith(color: subColor),
                       ),
                     ],
@@ -168,7 +170,7 @@ class HomePage extends StatelessWidget {
                                 iconColor: AppColors.primaryContainer,
                                 iconBg: AppColors.badgeSoftGreen,
                                 value: '${appState.farms.length}',
-                                label: 'المزارع',
+                                label: AppStrings.tr('المزارع'),
                                 valueColor: AppColors.primary,
                                 subColor: subColor,
                               ),
@@ -185,7 +187,7 @@ class HomePage extends StatelessWidget {
                                 iconColor: AppColors.primaryContainer,
                                 iconBg: AppColors.badgeSoftGreen,
                                 value: '$onlineSensorsCount',
-                                label: 'الحساسات المتصلة',
+                                label: AppStrings.tr('الحساسات المتصلة'),
                                 valueColor: AppColors.primary,
                                 subColor: subColor,
                               ),
@@ -198,7 +200,7 @@ class HomePage extends StatelessWidget {
                               iconColor: const Color(0xFFD97706),
                               iconBg: const Color(0xFFFEF3C7),
                               value: '$activeAlertsCount',
-                              label: 'التنبيهات النشطة',
+                              label: AppStrings.tr('التنبيهات النشطة'),
                               valueColor: const Color(0xFFB45309),
                               subColor: subColor,
                             ),
@@ -229,7 +231,7 @@ class HomePage extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'التنبيهات الزراعية',
+                          AppStrings.tr('التنبيهات الزراعية'),
                           style: AppTextStyles.headlineSm.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -266,7 +268,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'لا توجد تنبيهات زراعية نشطة حالياً.',
+                              AppStrings.tr('لا توجد تنبيهات زراعية نشطة حالياً.'),
                               style: AppTextStyles.bodyMd.copyWith(
                                 color: subColor,
                               ),
@@ -317,8 +319,8 @@ class HomePage extends StatelessWidget {
                                         Expanded(
                                           child: Text(
                                             topAlertSensor != null
-                                                ? '${topAlertSensor.name} (${topAlertSensor.currentValue}${topAlertSensor.unit})'
-                                                : topRecommendation!.title,
+                                                ? '${AppStrings.tr(topAlertSensor.name)} (${topAlertSensor.currentValue}${AppStrings.tr(topAlertSensor.unit)})'
+                                                : AppStrings.tr(topRecommendation!.title),
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                               fontWeight: FontWeight.w700,
@@ -339,8 +341,9 @@ class HomePage extends StatelessWidget {
                                             ),
                                           ),
                                           child: Text(
-                                            topRecommendation?.priority ??
-                                                'تنبيه',
+                                            topRecommendation != null
+                                                ? AppStrings.tr(topRecommendation.priority)
+                                                : AppStrings.tr('تنبيه'),
                                             style: AppTextStyles.labelSm
                                                 .copyWith(
                                               color: const Color(0xFFB45309),
@@ -353,10 +356,14 @@ class HomePage extends StatelessWidget {
                                     const SizedBox(height: 6),
                                     Text(
                                       topAlertSensor != null
-                                          ? topAlertSensor
-                                              .evaluateReading()
-                                              .diagnosisText
-                                          : topRecommendation!.diagnosisText,
+                                          ? AppStrings.tr(
+                                              topAlertSensor
+                                                  .evaluateReading()
+                                                  .diagnosisText,
+                                            )
+                                          : AppStrings.tr(
+                                              topRecommendation!.diagnosisText,
+                                            ),
                                       style: AppTextStyles.bodySm.copyWith(
                                         color: subColor,
                                         height: 1.5,
@@ -373,8 +380,11 @@ class HomePage extends StatelessWidget {
                               Icon(Icons.schedule, size: 14, color: subColor),
                               const SizedBox(width: 4),
                               Text(
-                                topAlertSensor?.lastUpdated ??
-                                    topRecommendation!.sectorAndTime,
+                                topAlertSensor != null
+                                    ? AppStrings.tr(topAlertSensor.lastUpdated)
+                                    : AppStrings.tr(
+                                        topRecommendation!.sectorAndTime,
+                                      ),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
@@ -411,7 +421,7 @@ class HomePage extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'التوصيات الزراعية ذات الأولوية',
+                                AppStrings.tr('التوصيات الزراعية ذات الأولوية'),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w700,
@@ -424,7 +434,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'مبنية على الحساسات',
+                        AppStrings.tr('مبنية على الحساسات'),
                         style: AppTextStyles.labelSm.copyWith(color: subColor),
                       ),
                     ],
@@ -482,8 +492,11 @@ class HomePage extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          topRecommendation?.title ??
-                                              'لا توجد توصيات زراعية نشطة حالياً',
+                                          topRecommendation != null
+                                              ? AppStrings.tr(
+                                                  topRecommendation.title,
+                                                )
+                                              : AppStrings.tr('لا توجد توصيات زراعية نشطة حالياً'),
                                           style: AppTextStyles.labelLg.copyWith(
                                             fontWeight: FontWeight.w700,
                                             color: textColor,
@@ -503,8 +516,11 @@ class HomePage extends StatelessWidget {
                                           ),
                                         ),
                                         child: Text(
-                                          topRecommendation?.priority ??
-                                              'محدّث',
+                                          topRecommendation != null
+                                              ? AppStrings.tr(
+                                                  topRecommendation.priority,
+                                                )
+                                              : AppStrings.tr('محدّث'),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: AppColors.primaryContainer,
                                             fontWeight: FontWeight.w700,
@@ -515,8 +531,11 @@ class HomePage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    topRecommendation?.actionText ??
-                                        'ستظهر التوصيات الذكية هنا فور وصول قراءات الحساسات.',
+                                    topRecommendation != null
+                                        ? AppStrings.tr(
+                                            topRecommendation.actionText,
+                                          )
+                                        : AppStrings.tr('ستظهر التوصيات الذكية هنا فور وصول قراءات الحساسات.'),
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: subColor,
                                       height: 1.55,
@@ -540,8 +559,11 @@ class HomePage extends StatelessWidget {
                                 Icon(Icons.tune, size: 15, color: subColor),
                                 const SizedBox(width: 4),
                                 Text(
-                                  topRecommendation?.sectorAndTime ??
-                                      'مبنية على بيانات المزرعة',
+                                  topRecommendation != null
+                                      ? AppStrings.tr(
+                                          topRecommendation.sectorAndTime,
+                                        )
+                                      : AppStrings.tr('مبنية على بيانات المزرعة'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: subColor,
                                   ),
@@ -567,7 +589,7 @@ class HomePage extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'عرض التفاصيل',
+                                      AppStrings.tr('عرض التفاصيل'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: AppColors.primaryContainer,
                                         fontWeight: FontWeight.w700,
@@ -609,7 +631,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'آخر القراءات',
+                        AppStrings.tr('آخر القراءات'),
                         style: AppTextStyles.headlineSm.copyWith(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -637,7 +659,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'لا توجد قراءات حساسات مسجلة بعد.',
+                              AppStrings.tr('لا توجد قراءات حساسات مسجلة بعد.'),
                               style: AppTextStyles.bodyMd.copyWith(
                                 color: subColor,
                               ),
@@ -675,10 +697,10 @@ class HomePage extends StatelessWidget {
                                   dotColor: isWarning
                                       ? const Color(0xFFF59E0B)
                                       : const Color(0xFF10B981),
-                                  label: sensor.shortName,
+                                  label: AppStrings.tr(sensor.shortName),
                                   value: sensor.currentValue,
-                                  unit: sensor.unit,
-                                  timeAgo: sensor.lastUpdated,
+                                  unit: AppStrings.tr(sensor.unit),
+                                  timeAgo: AppStrings.tr(sensor.lastUpdated),
                                   onTap: () {
                                     appState.selectSensor(i);
                                     Navigator.of(
@@ -692,7 +714,7 @@ class HomePage extends StatelessWidget {
                         ],
                       ],
                     ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   InkWell(
                     key: const Key('home_all_readings_button'),
                     onTap: () =>
@@ -710,7 +732,7 @@ class HomePage extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'عرض جميع القراءات',
+                            AppStrings.tr('عرض جميع القراءات'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -737,34 +759,40 @@ class HomePage extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryFixed,
-                              borderRadius: BorderRadius.circular(8),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryFixed,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.storefront_outlined,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
                             ),
-                            child: const Icon(
-                              Icons.storefront_outlined,
-                              size: 18,
-                              color: AppColors.primary,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                AppStrings.tr('السوق الإلكتروني'),
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.headlineSm.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: textColor,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'السوق الإلكتروني',
-                            style: AppTextStyles.headlineSm.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: textColor,
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
-                        'منصة المزارع',
+                        AppStrings.tr('منصة المزارع'),
                         style: AppTextStyles.labelSm.copyWith(color: subColor),
                       ),
                     ],
@@ -815,7 +843,7 @@ class HomePage extends StatelessWidget {
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
-                                          'لوحة المزارع',
+                                          AppStrings.tr('لوحة المزارع'),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w600,
@@ -826,7 +854,7 @@ class HomePage extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'إدارة منتجاتي وطلباتي',
+                                    AppStrings.tr('إدارة منتجاتي وطلباتي'),
                                     style: AppTextStyles.headlineSm.copyWith(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w700,
@@ -852,7 +880,7 @@ class HomePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'أضف منتجاتك واعرضها للمشترين عبر المنصة الإلكترونية، وتابع المنتجات المنشورة والحجوزات والطلبات من تطبيقك.',
+                          AppStrings.tr('أضف منتجاتك واعرضها للمشترين عبر المنصة الإلكترونية، وتابع المنتجات المنشورة والحجوزات والطلبات من تطبيقك.'),
                           style: AppTextStyles.bodySm.copyWith(
                             color: Colors.white.withValues(alpha: 0.88),
                             height: 1.5,
@@ -874,7 +902,7 @@ class HomePage extends StatelessWidget {
                                 Expanded(
                                   child: _MarketDarkStat(
                                     value: '$publishedProductsCount',
-                                    label: 'المنتجات\nالمنشورة',
+                                    label: AppStrings.tr('المنتجات\nالمنشورة'),
                                   ),
                                 ),
                                 VerticalDivider(
@@ -884,7 +912,7 @@ class HomePage extends StatelessWidget {
                                 Expanded(
                                   child: _MarketDarkStat(
                                     value: '$totalReservationsCount',
-                                    label: 'الطلبات\nالجديدة',
+                                    label: AppStrings.tr('الطلبات\nالجديدة'),
                                   ),
                                 ),
                                 VerticalDivider(
@@ -894,7 +922,7 @@ class HomePage extends StatelessWidget {
                                 Expanded(
                                   child: _MarketDarkStat(
                                     value: '$pendingReservationsCount',
-                                    label: 'الحجوزات قيد\nالمتابعة',
+                                    label: AppStrings.tr('الحجوزات قيد\nالمتابعة'),
                                   ),
                                 ),
                               ],
@@ -912,7 +940,7 @@ class HomePage extends StatelessWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                'تظهر المنتجات المنشورة للمشترين عبر المنصة الإلكترونية.',
+                                AppStrings.tr('تظهر المنتجات المنشورة للمشترين عبر المنصة الإلكترونية.'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: Colors.white.withValues(alpha: 0.85),
                                 ),
@@ -943,11 +971,15 @@ class HomePage extends StatelessWidget {
                                 color: AppColors.primary,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'إدارة المنتجات والطلبات',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  AppStrings.tr('إدارة المنتجات والطلبات'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -1092,25 +1124,29 @@ class _ReadingMiniCard extends StatelessWidget {
             const SizedBox(height: 2),
             Directionality(
               textDirection: TextDirection.ltr,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    unit,
-                    style: AppTextStyles.labelSm.copyWith(color: subColor),
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    value,
-                    style: AppTextStyles.headlineSm.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: textColor,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      unit,
+                      style: AppTextStyles.labelSm.copyWith(color: subColor),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 2),
+                    Text(
+                      value,
+                      style: AppTextStyles.headlineSm.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 4),

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 6: Agricultural Content and References Management
 /// (`إدارة المحتوى والمراجع الزراعية`).
@@ -35,7 +36,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
 
     final titleCtrl = TextEditingController();
     final sourceCtrl = TextEditingController(
-      text: 'وحدة الإرشاد الزراعي - AgriTech',
+      text: AppStrings.tr('وحدة الإرشاد الزراعي - AgriTech'),
     );
     final summaryCtrl = TextEditingController();
     String category = 'general';
@@ -52,7 +53,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: Padding(
                 key: const Key('admin_add_content_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -70,7 +71,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'إضافة مرجع أو محتوى إرشادي',
+                            AppStrings.tr('إضافة مرجع أو محتوى إرشادي'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -87,17 +88,17 @@ class _AdminContentPageState extends State<AdminContentPage> {
                         key: const Key('admin_content_title_field'),
                         controller: titleCtrl,
                         decoration: InputDecoration(
-                          labelText: 'عنوان المرجع أو الدليل',
+                          labelText: AppStrings.tr('عنوان المرجع أو الدليل'),
                           errorText: errorMsg,
                         ),
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: category,
-                        items: const [
-                          ('general', 'دليل عام'),
-                          ('disease', 'مرجع أمراض'),
-                          ('treatment', 'مرجع علاجات'),
+                        items: [
+                          ('general', AppStrings.tr('دليل عام')),
+                          ('disease', AppStrings.tr('مرجع أمراض')),
+                          ('treatment', AppStrings.tr('مرجع علاجات')),
                         ]
                             .map(
                               (c) => DropdownMenuItem(
@@ -112,19 +113,19 @@ class _AdminContentPageState extends State<AdminContentPage> {
                           }
                         },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       TextField(
                         controller: sourceCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'الجهة المصدرة / المؤلف',
+                        decoration: InputDecoration(
+                          labelText: AppStrings.tr('الجهة المصدرة / المؤلف'),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       TextField(
                         controller: summaryCtrl,
                         maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'ملخص المحتوى الإرشادي',
+                        decoration: InputDecoration(
+                          labelText: AppStrings.tr('ملخص المحتوى الإرشادي'),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -137,7 +138,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
                               onPressed: () {
                                 if (titleCtrl.text.trim().isEmpty) {
                                   setSheetState(() {
-                                    errorMsg = 'يرجى إدخال عنوان المرجع';
+                                    errorMsg = AppStrings.tr('يرجى إدخال عنوان المرجع');
                                   });
                                   return;
                                 }
@@ -146,26 +147,26 @@ class _AdminContentPageState extends State<AdminContentPage> {
                                   category: category,
                                   authorOrSource: sourceCtrl.text.trim(),
                                   summary: summaryCtrl.text.trim().isEmpty
-                                      ? 'محتوى إرشادي معتمد لمزارعي البن اليمني.'
+                                      ? AppStrings.tr('محتوى إرشادي معتمد لمزارعي البن اليمني.')
                                       : summaryCtrl.text.trim(),
                                 );
                                 Navigator.of(sheetContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'تم نشر المرجع الزراعي بنجاح',
+                                      AppStrings.tr('تم نشر المرجع الزراعي بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('نشر المرجع'),
+                              child: Text(AppStrings.tr('نشر المرجع')),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -212,7 +213,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
     }).toList();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -221,9 +222,9 @@ class _AdminContentPageState extends State<AdminContentPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'إدارة المحتوى والمراجع',
-              subtitle: 'إدارة الأدلة الإرشادية والمراجع العلمية لمزارعي البن',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('إدارة المحتوى والمراجع'),
+              subtitle: AppStrings.tr('إدارة الأدلة الإرشادية والمراجع العلمية لمزارعي البن'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -235,15 +236,15 @@ class _AdminContentPageState extends State<AdminContentPage> {
                     key: const Key('admin_open_add_content_btn'),
                     onPressed: () => _showAddContentModal(context),
                     icon: const Icon(Icons.add_box_outlined, size: 18),
-                    label: const Text('إضافة مرجع أو محتوى إرشادي'),
+                    label: Text(AppStrings.tr('إضافة مرجع أو محتوى إرشادي')),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     key: const Key('admin_content_search_field'),
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث بعنوان الدليل أو جهة الإصدار...',
+                    decoration: InputDecoration(
+                      hintText: AppStrings.tr('ابحث بعنوان الدليل أو جهة الإصدار...'),
                       prefixIcon: Icon(Icons.search, size: 18),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 12,
@@ -256,11 +257,11 @@ class _AdminContentPageState extends State<AdminContentPage> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final item in const [
-                          ('all', 'الكل'),
-                          ('general', 'دليل عام'),
-                          ('disease', 'مرجع أمراض'),
-                          ('treatment', 'مرجع علاجات'),
+                        for (final item in [
+                          ('all', AppStrings.tr('الكل')),
+                          ('general', AppStrings.tr('دليل عام')),
+                          ('disease', AppStrings.tr('مرجع أمراض')),
+                          ('treatment', AppStrings.tr('مرجع علاجات')),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(left: 6),
@@ -295,8 +296,11 @@ class _AdminContentPageState extends State<AdminContentPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 6,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -325,8 +329,8 @@ class _AdminContentPageState extends State<AdminContentPage> {
                                           ),
                                       child: Text(
                                         refItem.isPublished
-                                            ? 'منشور (إيقاف)'
-                                            : 'مسودة (نشر)',
+                                            ? AppStrings.tr('منشور (إيقاف)')
+                                            : AppStrings.tr('مسودة (نشر)'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: AppColors.primary,
                                           fontWeight: FontWeight.w700,
@@ -357,7 +361,7 @@ class _AdminContentPageState extends State<AdminContentPage> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${refItem.authorOrSource} • ${refItem.publishedDate} • ${refItem.viewsCount} قراءة',
+                              AppStrings.tr('${refItem.authorOrSource} • ${refItem.publishedDate} • ${refItem.viewsCount} قراءة'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),

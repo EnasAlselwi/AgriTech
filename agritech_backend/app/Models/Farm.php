@@ -22,6 +22,7 @@ class Farm extends Model
         'district',
         'address',
         'image_url',
+        'client_event_id',
     ];
 
     protected function casts(): array

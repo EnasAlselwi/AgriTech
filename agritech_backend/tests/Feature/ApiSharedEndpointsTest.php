@@ -56,7 +56,8 @@ class ApiSharedEndpointsTest extends TestCase
         $this->patchJson("/api/v1/notifications/{$notif->notification_id}/read")->assertForbidden();
 
         Sanctum::actingAs($buyer);
-        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('meta.total', 1);
+        // 1 ticket status-change notification ('inquiry') + 1 manual reservation notification = 2 total
+        $this->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('meta.total', 2);
         $this->patchJson("/api/v1/notifications/{$notif->notification_id}/read")
             ->assertOk()
             ->assertJsonPath('data.read_status', 'read');

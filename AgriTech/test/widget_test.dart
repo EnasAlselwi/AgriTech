@@ -11,6 +11,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:agritech/core/auth/auth_user.dart';
 import 'package:agritech/core/theme/app_theme.dart';
@@ -62,6 +63,10 @@ ResponseBody _jsonResponse(Map<String, dynamic> body, {int statusCode = 200}) {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets(
     'Phase 1 visual verification screen renders and toggles Light/Dark theme',
     (WidgetTester tester) async {
@@ -137,7 +142,8 @@ void main() {
         await tester.pumpWidget(
           MyApp(key: ValueKey('no_nav_$route'), initialRoute: route),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
         expect(find.byType(AgriTechBottomNav), findsNothing);
         expect(find.byType(AgriTechWhiteSheetContainer), findsOneWidget);
       }
@@ -159,7 +165,8 @@ void main() {
         await tester.pumpWidget(
           MyApp(key: ValueKey('with_nav_$route'), initialRoute: route),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
         expect(find.byType(AgriTechBottomNav), findsOneWidget);
         expect(find.byType(AgriTechWhiteSheetContainer), findsOneWidget);
       }
@@ -250,8 +257,10 @@ void main() {
       await tester.tap(find.byKey(const Key('home_all_readings_button')));
       await tester.pumpAndSettle();
 
-      // On Monitoring, Back button replaces Settings and updated button label is displayed
-      expect(find.byKey(const Key('header_back_button')), findsOneWidget);
+      // Monitoring is one of the 5 main farmer sections, so it displays
+      // Settings instead of Back even after navigating from Home.
+      expect(find.byKey(const Key('header_settings_button')), findsOneWidget);
+      expect(find.byKey(const Key('header_back_button')), findsNothing);
       expect(find.text('عرض سجل القراءات السابقة'), findsOneWidget);
 
       // Tap "عرض سجل القراءات السابقة" to open Sensor Details
@@ -497,6 +506,23 @@ void main() {
       await tester.tap(find.byKey(const Key('login_submit_button')));
       await tester.pumpAndSettle();
 
+      // New farmer must accept Privacy Policy & Terms of Use before entering Home
+      expect(
+        find.byKey(const Key('privacy_terms_consent_page')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('consent_privacy_checkbox')));
+      await tester.ensureVisible(
+        find.byKey(const Key('consent_terms_checkbox')),
+      );
+      await tester.tap(find.byKey(const Key('consent_terms_checkbox')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const Key('consent_continue_button')),
+      );
+      await tester.tap(find.byKey(const Key('consent_continue_button')));
+      await tester.pumpAndSettle();
+
       expect(find.text('إليك ملخص الحالة الزراعية اليوم'), findsOneWidget);
       expect(find.byType(AgriTechBottomNav), findsOneWidget);
       expect(find.byType(AdminBottomNavigation), findsNothing);
@@ -552,7 +578,8 @@ void main() {
             initialRole: UserRole.admin,
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pump(const Duration(milliseconds: 250));
 
         expect(find.byType(AdminBottomNavigation), findsOneWidget);
         expect(find.byType(AgriTechWhiteSheetContainer), findsOneWidget);

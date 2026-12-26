@@ -8,6 +8,7 @@ import '../../../../models/iot_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Screen 4 — Database-Driven Sensor Details (`تفاصيل الحساس`).
 ///
@@ -100,7 +101,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
       setState(() {
         _isLoading = false;
         _errorMessage = appState.isArabic
-            ? 'تعذر تحديث بيانات الحساس من الخادم.'
+            ? AppStrings.tr('تعذر تحديث بيانات الحساس من الخادم.')
             : 'Unable to refresh sensor details from server.';
       });
     }
@@ -135,7 +136,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
       setState(() {
         _isUpdatingStatus = false;
         _errorMessage = appState.isArabic
-            ? 'تعذر تحديث حالة الحساس.'
+            ? AppStrings.tr('تعذر تحديث حالة الحساس.')
             : 'Failed to update sensor status.';
       });
     }
@@ -195,7 +196,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                         const SizedBox(height: 12),
                         Text(
                           isAr
-                              ? 'لا توجد بيانات حساس للعرض.'
+                              ? AppStrings.tr('لا توجد بيانات حساس للعرض.')
                               : 'No sensor selected.',
                           style: AppTextStyles.bodyMd.copyWith(color: subColor),
                         ),
@@ -322,7 +323,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                                       const SizedBox(height: 8),
                                       Text(
                                         isAr
-                                            ? 'لا توجد قراءات حتى الآن'
+                                            ? AppStrings.tr('لا توجد قراءات حتى الآن')
                                             : 'No readings yet',
                                         key: const Key(
                                           'sensor_no_readings_text',
@@ -335,7 +336,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                                       const SizedBox(height: 4),
                                       Text(
                                         isAr
-                                            ? 'ستظهر القراءات فور إرسال وحدة ESP32 أول قراءة معتمدة للخادم.'
+                                            ? AppStrings.tr('ستظهر القراءات فور إرسال وحدة ESP32 أول قراءة معتمدة للخادم.')
                                             : 'Readings will appear once the ESP32 board submits an authenticated reading.',
                                         textAlign: TextAlign.center,
                                         style: AppTextStyles.bodySm.copyWith(
@@ -371,7 +372,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                             children: [
                               Text(
                                 isAr
-                                    ? 'بيانات الحساس والربط'
+                                    ? AppStrings.tr('بيانات الحساس والربط')
                                     : 'Sensor & Assignment Details',
                                 style: AppTextStyles.labelLg.copyWith(
                                   color: textColor,
@@ -456,10 +457,10 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                               Wrap(
                                 spacing: 8,
                                 children: [
-                                  for (final opt in const [
-                                    ('active', 'نشط', 'Active'),
-                                    ('inactive', 'غير نشط', 'Inactive'),
-                                    ('maintenance', 'صيانة', 'Maintenance'),
+                                  for (final opt in [
+                                    ('active', AppStrings.tr('نشط'), 'Active'),
+                                    ('inactive', AppStrings.tr('غير نشط'), 'Inactive'),
+                                    ('maintenance', AppStrings.tr('صيانة'), 'Maintenance'),
                                   ])
                                     ChoiceChip(
                                       label: Text(isAr ? opt.$2 : opt.$3),
@@ -485,7 +486,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
                           icon: const Icon(Icons.history, size: 18),
                           label: Text(
                             isAr
-                                ? 'عرض سجل القراءات التاريخية'
+                                ? AppStrings.tr('عرض سجل القراءات السابقة')
                                 : 'View Reading History',
                           ),
                         ),
@@ -564,7 +565,7 @@ class _IoTSensorDetailsPageState extends State<IoTSensorDetailsPage> {
           const SizedBox(height: 10),
           Text(
             isAr
-                ? 'قيمة YL-69 هي قراءة ADC رقمية خام (0–4095) ولا تُحوَّل إلى نسبة مئوية.'
+                ? AppStrings.tr('قيمة YL-69 هي قراءة ADC رقمية خام (0–4095) ولا تُحوَّل إلى نسبة مئوية.')
                 : 'YL-69 reports an uncalibrated raw 12-bit ADC value (0–4095) and is never converted to a percentage.',
             style: AppTextStyles.labelSm.copyWith(color: subColor),
           ),

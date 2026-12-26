@@ -22,6 +22,7 @@ class Field extends Model
         'area_unit',
         'crop_type',
         'notes',
+        'client_event_id',
     ];
 
     protected function casts(): array

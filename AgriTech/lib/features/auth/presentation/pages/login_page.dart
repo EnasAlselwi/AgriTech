@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -35,9 +36,7 @@ class _LoginPageState extends State<LoginPage> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           appState.consumeSessionExpiredFlag();
-          _showErrorSnackBar(
-            'انتهت صلاحية الجلسة السابقة. يرجى تسجيل الدخول مرة أخرى.',
-          );
+          _showErrorSnackBar(AppStrings.of(context).sessionExpiredBanner);
         });
       }
     }
@@ -90,23 +89,25 @@ class _LoginPageState extends State<LoginPage> {
     final appState = AppStateScope.maybeOf(context);
     if (appState == null) return;
 
+    final strings = AppStrings.of(context);
     setState(() => _isEmailSubmitting = true);
     try {
       final user = await appState.loginWithEmail(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      final targetRoute = await appState.resolvePostAuthRoute(user);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.homeRouteForRole(user.role),
+        targetRoute,
         (route) => false,
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar(e.userMessageAr);
+      _showErrorSnackBar(e.localizedMessage(strings.isAr));
     } catch (_) {
       if (!mounted) return;
-      _showErrorSnackBar('تعذر تسجيل الدخول حالياً. يرجى المحاولة مرة أخرى.');
+      _showErrorSnackBar(strings.loginGenericError);
     } finally {
       if (mounted) {
         setState(() => _isEmailSubmitting = false);
@@ -119,28 +120,28 @@ class _LoginPageState extends State<LoginPage> {
     final appState = AppStateScope.maybeOf(context);
     if (appState == null) return;
 
+    final strings = AppStrings.of(context);
     setState(() => _activeSocialProvider = provider);
     try {
       final user = provider == 'google'
           ? await appState.signInWithGoogle()
           : await appState.signInWithFacebook();
+      final targetRoute = await appState.resolvePostAuthRoute(user);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.homeRouteForRole(user.role),
+        targetRoute,
         (route) => false,
       );
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.isCancelled) {
-        _showInfoSnackBar(e.userMessageAr);
+        _showInfoSnackBar(e.localizedMessage(strings.isAr));
       } else {
-        _showErrorSnackBar(e.userMessageAr);
+        _showErrorSnackBar(e.localizedMessage(strings.isAr));
       }
     } catch (_) {
       if (!mounted) return;
-      _showErrorSnackBar(
-        'تعذر إكمال تسجيل الدخول الاجتماعي. يرجى المحاولة مرة أخرى.',
-      );
+      _showErrorSnackBar(strings.socialLoginGenericError);
     } finally {
       if (mounted) {
         setState(() => _activeSocialProvider = null);
@@ -165,17 +166,18 @@ class _LoginPageState extends State<LoginPage> {
         ? AppColors.onSurface
         : AppColors.surfaceContainerLow;
 
+    final strings = AppStrings.of(context);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Top Agricultural Terrace Banner + Logo + Title (Fixed Header)
-            const AgriTechAuthHeader(
-              title: 'تسجيل الدخول',
-              subtitle: 'سجّل دخولك لمتابعة مزرعتك',
+            AgriTechAuthHeader(
+              title: strings.loginTitle,
+              subtitle: strings.loginSubtitle,
             ),
 
             // Main White Form Sheet (rounded-t-[28px] — Scrollable Content Area)
@@ -198,7 +200,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'البريد الإلكتروني',
+                          strings.emailLabel,
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w600,
@@ -212,7 +214,9 @@ class _LoginPageState extends State<LoginPage> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.right,
+                      textAlign: strings.isAr
+                          ? TextAlign.right
+                          : TextAlign.left,
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
@@ -227,10 +231,10 @@ class _LoginPageState extends State<LoginPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty) {
-                          return 'يرجى إدخال البريد الإلكتروني';
+                          return strings.emailRequiredError;
                         }
                         if (!text.contains('@')) {
-                          return 'يرجى إدخال بريد إلكتروني صحيح';
+                          return strings.emailInvalidError;
                         }
                         return null;
                       },
@@ -250,7 +254,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          'كلمة المرور',
+                          strings.passwordLabel,
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w600,
@@ -266,10 +270,10 @@ class _LoginPageState extends State<LoginPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أدخل كلمة المرور',
+                        hintText: strings.passwordHint,
                         suffixIcon: IconButton(
                           key: const Key('login_password_visibility_toggle'),
-                          tooltip: 'إظهار كلمة المرور',
+                          tooltip: strings.passwordShowTooltip,
                           onPressed: () {
                             setState(() {
                               _obscurePassword = !_obscurePassword;
@@ -286,7 +290,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'يرجى إدخال كلمة المرور';
+                          return strings.passwordRequiredError;
                         }
                         return null;
                       },
@@ -310,7 +314,7 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                'نسيت كلمة المرور؟',
+                                strings.forgotPasswordLink,
                                 style: AppTextStyles.bodySm.copyWith(
                                   color: isDark
                                       ? AppColors.inversePrimary
@@ -351,7 +355,7 @@ class _LoginPageState extends State<LoginPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'تسجيل الدخول',
+                                  strings.loginTitle,
                                   style: AppTextStyles.labelLg.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -369,14 +373,13 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 20),
 
-                    // Divider: أو سجّل الدخول باستخدام
                     Row(
                       children: [
                         const Expanded(child: Divider()),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو سجّل الدخول باستخدام',
+                            strings.orSignInWith,
                             style: AppTextStyles.labelSm.copyWith(
                               color: AppColors.outline,
                             ),
@@ -399,21 +402,22 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 24),
 
                     // Register Navigation Link
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
                       children: [
                         Text(
-                          'ليس لديك حساب؟',
+                          strings.noAccountPrompt,
                           style: AppTextStyles.bodyMd.copyWith(color: subColor),
                         ),
-                        const SizedBox(width: 6),
                         InkWell(
                           key: const Key('go_to_register_link'),
                           onTap: () => Navigator.of(
                             context,
                           ).pushNamed(AppRoutes.register),
                           child: Text(
-                            'إنشاء حساب جديد',
+                            strings.createNewAccountLink,
                             style: AppTextStyles.labelLg.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -431,7 +435,7 @@ class _LoginPageState extends State<LoginPage> {
 
                     const SizedBox(height: 24),
                     Text(
-                      'تطبيق AgriTech للزراعة الذكية',
+                      strings.appFooterText,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 13,

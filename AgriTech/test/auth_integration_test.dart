@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:agritech/core/auth/auth_user.dart';
 import 'package:agritech/core/config/api_config.dart';
@@ -95,6 +96,7 @@ Map<String, dynamic> _buyerUserJson({String? phone}) => {
   'phone': phone,
   'role': 'buyer',
   'account_status': 'active',
+  'email_verified_at': '2026-12-05T20:31:00.000000Z',
   'registration_date': '2026-12-05T20:30:00.000000Z',
   'farmer': null,
   'buyer': {
@@ -182,35 +184,34 @@ void main() {
     );
 
     test(
-      'Farmer and Buyer registration submit exact OpenAPI payloads and block admin role',
+      'Mobile registration submits farmer-only payload with X-Client-Platform header and blocks buyer/admin roles',
       () async {
         Map<String, dynamic>? lastPayload;
+        Map<String, dynamic>? lastHeaders;
         final harness = _createHarness((options) async {
           if (options.path == '/auth/register') {
             lastPayload = Map<String, dynamic>.from(options.data as Map);
-            final isBuyer = lastPayload!['role'] == 'buyer';
+            lastHeaders = Map<String, dynamic>.from(options.headers);
             return _json({
               'success': true,
               'message': 'Account registered successfully.',
               'data': {
-                'token': isBuyer ? '21|buyer_token' : '20|farmer_token',
+                'token': '20|farmer_token',
                 'token_type': 'Bearer',
-                'user': isBuyer ? _buyerUserJson() : _farmerUserJson(),
+                'user': _farmerUserJson(),
               },
             }, status: 201);
           }
           if (options.path == '/auth/me') {
-            final isBuyer =
-                options.headers['Authorization'] == 'Bearer 21|buyer_token';
             return _json({
               'success': true,
-              'data': isBuyer ? _buyerUserJson() : _farmerUserJson(),
+              'data': _farmerUserJson(),
             });
           }
           return _json({'message': 'Not found'}, status: 404);
         });
 
-        // 1. Farmer registration with phone
+        // 1. Farmer registration with phone sends X-Client-Platform: mobile
         final farmer = await harness.repository.registerWithEmail(
           username: 'ahmed_farmer',
           firstName: 'أحمد',
@@ -221,6 +222,7 @@ void main() {
           role: UserRole.farmer,
         );
         expect(farmer.role, UserRole.farmer);
+        expect(lastHeaders?['X-Client-Platform'], 'mobile');
         expect(lastPayload, {
           'username': 'ahmed_farmer',
           'first_name': 'أحمد',
@@ -232,21 +234,25 @@ void main() {
         });
         expect(await harness.storage.readToken(), '20|farmer_token');
 
-        // 2. Buyer registration without phone (optional at registration)
-        final buyer = await harness.repository.registerWithEmail(
-          username: 'fatima_buyer',
-          firstName: 'Fatima',
-          lastName: 'Al-Yemeni',
-          email: 'fatima.buyer@example.com',
-          password: 'Password123',
-          phone: null,
-          role: UserRole.buyer,
+        // 2. Buyer role blocked client-side in mobile app
+        await expectLater(
+          harness.repository.registerWithEmail(
+            username: 'fatima_buyer',
+            firstName: 'Fatima',
+            lastName: 'Al-Yemeni',
+            email: 'fatima.buyer@example.com',
+            password: 'Password123',
+            phone: null,
+            role: UserRole.buyer,
+          ),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.type,
+              'type',
+              ApiErrorType.forbidden,
+            ),
+          ),
         );
-        expect(buyer.role, UserRole.buyer);
-        expect(buyer.hasPhone, isFalse);
-        expect(lastPayload!.containsKey('phone'), isFalse);
-        expect(lastPayload!['role'], 'buyer');
-        expect(await harness.storage.readToken(), '21|buyer_token');
 
         // 3. Admin role blocked client-side
         await expectLater(
@@ -310,9 +316,33 @@ void main() {
     );
 
     test(
-      'Google authentication handles cancellation, missing Firebase config, and rejected non-buyer accounts',
+      'Google authentication accepts farmer accounts and rejects admin accounts cleanly',
       () async {
-        // 1. Cancellation
+        // 1. Existing active farmer succeeds & stores Sanctum token
+        final farmerHarness = _createHarness((options) async {
+          if (options.path == '/auth/social') {
+            return _json({
+              'success': true,
+              'data': {
+                'provider': 'google',
+                'token': '31|sanctum_google_farmer_token',
+                'user': _farmerUserJson(),
+              },
+            });
+          }
+          if (options.path == '/auth/me') {
+            return _json({'success': true, 'data': _farmerUserJson()});
+          }
+          return _json({'message': 'unexpected'}, status: 500);
+        });
+        final farmerUser = await farmerHarness.repository.signInWithGoogle();
+        expect(farmerUser.role, UserRole.farmer);
+        expect(
+          await farmerHarness.storage.readToken(),
+          '31|sanctum_google_farmer_token',
+        );
+
+        // 2. Cancellation
         final cancelHarness = _createHarness(
           (_) async => _json({'message': 'unexpected'}, status: 500),
         );
@@ -328,25 +358,96 @@ void main() {
         );
         expect(cancelHarness.adapter.recordedRequests, isEmpty);
 
-        // 2. Farmer/Admin rejected with 403 -> cleans up Firebase session & stores no token
+        // 3. Admin rejected with 403 -> cleans up Firebase session & shows admin message (NOT buyer-only)
         final rejectHarness = _createHarness((options) async {
           return _json({
             'success': false,
-            'message': 'Social login is restricted to buyer accounts only.',
+            'message':
+                'Social authentication is not permitted for administrator accounts.',
           }, status: 403);
         });
         await expectLater(
           rejectHarness.repository.signInWithGoogle(),
           throwsA(
-            isA<ApiException>().having(
-              (e) => e.type,
-              'type',
-              ApiErrorType.forbidden,
-            ),
+            isA<ApiException>()
+                .having((e) => e.type, 'type', ApiErrorType.forbidden)
+                .having(
+                  (e) => e.userMessageAr,
+                  'userMessageAr',
+                  contains('مسؤولي النظام'),
+                )
+                .having(
+                  (e) => e.userMessageAr,
+                  'userMessageAr',
+                  isNot(contains('المشترين فقط')),
+                ),
           ),
         );
         expect(await rejectHarness.storage.readToken(), isNull);
         expect(rejectHarness.social.signOutCalls, 1);
+
+        // 4. Existing buyer on mobile Google 403 -> shows web-marketplace message (NOT old Google buyer-only)
+        final buyerRejectHarness = _createHarness((options) async {
+          return _json({
+            'success': false,
+            'message':
+                'Buyer accounts use the web marketplace. This mobile app is for farmers only.',
+          }, status: 403);
+        });
+        await expectLater(
+          buyerRejectHarness.repository.signInWithGoogle(),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.type, 'type', ApiErrorType.forbidden)
+                .having(
+                  (e) => e.userMessageAr,
+                  'userMessageAr',
+                  contains('السوق الإلكترونية'),
+                )
+                .having(
+                  (e) => e.userMessageAr,
+                  'userMessageAr',
+                  isNot(contains('متاح لحسابات المشترين فقط')),
+                ),
+          ),
+        );
+
+        // 5. New mobile Google farmer registration sends mobile header and hydrates farmer role
+        final newFarmerHarness = _createHarness((options) async {
+          if (options.path == '/auth/social') {
+            expect(options.headers['X-Client-Platform'], 'mobile');
+            return _json({
+              'success': true,
+              'message':
+                  'Farmer account created and logged in with Google successfully.',
+              'data': {
+                'provider': 'google',
+                'token': '32|new_google_farmer_token',
+                'user': {
+                  ..._farmerUserJson(),
+                  'email_verified_at': '2026-12-23T20:45:00.000000Z',
+                },
+              },
+            }, status: 201);
+          }
+          if (options.path == '/auth/me') {
+            return _json({
+              'success': true,
+              'data': {
+                ..._farmerUserJson(),
+                'email_verified_at': '2026-12-23T20:45:00.000000Z',
+              },
+            });
+          }
+          return _json({'message': 'unexpected'}, status: 500);
+        });
+        final createdFarmer = await newFarmerHarness.repository.signInWithGoogle();
+        expect(createdFarmer.role, UserRole.farmer);
+        expect(createdFarmer.isEmailVerified, isTrue);
+        expect(
+          await newFarmerHarness.storage.readToken(),
+          '32|new_google_farmer_token',
+        );
       },
     );
 
@@ -639,6 +740,14 @@ void main() {
     testWidgets(
       'MyApp restores saved session on startup and navigates directly to Farmer Home',
       (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({
+          'privacy_terms_consent_user_11': jsonEncode({
+            'user_id': 11,
+            'privacy_version': AppState.privacyPolicyVersion,
+            'terms_version': AppState.termsOfUseVersion,
+            'accepted_at': '2026-12-23T00:00:00Z',
+          }),
+        });
         final harness = _createHarness((options) async {
           if (options.path == '/auth/me') {
             return _json({'success': true, 'data': _farmerUserJson()});
@@ -665,33 +774,40 @@ void main() {
     );
 
     testWidgets(
-      'RegisterPage submits Buyer registration without phone and navigates to BuyerHomePage',
+      'RegisterPage hides account-type selector, submits farmer registration with mobile header, and routes to farmer onboarding',
       (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues({});
+        Map<String, dynamic>? lastHeaders;
+        final verifiedFarmer = {
+          ..._farmerUserJson(),
+          'email_verified_at': '2026-12-05T20:31:00.000000Z',
+        };
         final harness = _createHarness((options) async {
           if (options.path == '/auth/register') {
+            lastHeaders = Map<String, dynamic>.from(options.headers);
             final body = Map<String, dynamic>.from(options.data as Map);
-            expect(body['role'], 'buyer');
-            expect(body['username'], 'fatima_buyer');
-            expect(body['first_name'], 'Fatima');
-            expect(body['last_name'], 'Al-Yemeni');
+            expect(body['role'], 'farmer');
+            expect(body['username'], 'ahmed_new_farmer');
+            expect(body['first_name'], 'Ahmed');
+            expect(body['last_name'], 'Al-Harazi');
             return _json({
               'success': true,
               'data': {
-                'token': '91|new_buyer_token',
+                'token': '91|new_farmer_token',
                 'token_type': 'Bearer',
-                'user': _buyerUserJson(),
+                'user': verifiedFarmer,
               },
             }, status: 201);
           }
           if (options.path == '/auth/me') {
-            return _json({'success': true, 'data': _buyerUserJson()});
+            return _json({'success': true, 'data': verifiedFarmer});
           }
           return _json({'message': 'Not found'}, status: 404);
         });
 
         await tester.pumpWidget(
           MyApp(
-            key: const ValueKey('buyer_register_ui_test'),
+            key: const ValueKey('farmer_only_register_ui_test'),
             initialRoute: AppRoutes.register,
             apiClient: harness.apiClient,
             authRepository: harness.repository,
@@ -701,20 +817,21 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('register_role_buyer')));
-        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('register_role_buyer')), findsNothing);
+        expect(find.byKey(const Key('register_role_farmer')), findsNothing);
+        expect(find.text('نوع الحساب'), findsNothing);
 
         await tester.enterText(
           find.byKey(const Key('register_name_field')),
-          'Fatima Al-Yemeni',
+          'Ahmed Al-Harazi',
         );
         await tester.enterText(
           find.byKey(const Key('register_username_field')),
-          'fatima_buyer',
+          'ahmed_new_farmer',
         );
         await tester.enterText(
           find.byKey(const Key('register_email_field')),
-          'fatima.buyer@example.com',
+          'ahmed.new@example.com',
         );
         await tester.enterText(
           find.byKey(const Key('register_password_field')),
@@ -731,8 +848,12 @@ void main() {
         await tester.tap(find.byKey(const Key('register_submit_button')));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('buyer_home_screen')), findsOneWidget);
-        expect(await harness.storage.readToken(), '91|new_buyer_token');
+        expect(lastHeaders?['X-Client-Platform'], 'mobile');
+        expect(
+          find.byKey(const Key('privacy_terms_consent_page')),
+          findsOneWidget,
+        );
+        expect(await harness.storage.readToken(), '91|new_farmer_token');
       },
     );
 

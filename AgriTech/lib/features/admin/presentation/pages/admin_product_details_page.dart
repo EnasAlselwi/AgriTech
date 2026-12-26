@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/admin_models.dart';
 import '../../../../shared/widgets/admin_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../core/localization/app_strings.dart';
 
 /// Admin Screen 10: Product Details (`تفاصيل المنتج`).
 /// Faithful implementation of `design_reference/stitch_agritech_admin/.../agritech_4/code.html`
@@ -21,6 +23,83 @@ class AdminProductDetailsPage extends StatefulWidget {
 
 class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
   int _selectedPhotoIndex = 0;
+  bool _isModerating = false;
+
+  Widget _buildSmartImage(
+    String source,
+    String fallbackAsset, {
+    double? width,
+    double? height,
+  }) {
+    final trimmed = source.trim();
+    final isNetwork =
+        trimmed.startsWith('http://') || trimmed.startsWith('https://');
+    if (isNetwork) {
+      return Image.network(
+        trimmed,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => Image.asset(
+          fallbackAsset,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+    return Image.asset(
+      trimmed.isNotEmpty ? trimmed : fallbackAsset,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+    );
+  }
+
+  Future<void> _runModerationAction({
+    required Future<void> Function() action,
+    required String successMessage,
+  }) async {
+    if (_isModerating) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isModerating = true);
+    try {
+      await action();
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(successMessage),
+            backgroundColor: AppColors.primaryContainer,
+          ),
+        );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.userMessageAr),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.tr('تعذر تنفيذ الإجراء على الخادم. يرجى المحاولة مجدداً.')),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _isModerating = false);
+    }
+  }
 
   Future<void> _showEditProductModal(
     BuildContext context,
@@ -37,12 +116,12 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
     final priceCtrl = TextEditingController(text: product.priceLabel);
     final qtyCtrl = TextEditingController(text: product.quantityLabel);
     final descCtrl = TextEditingController(text: product.fullDescription);
-    final categories = const [
-      'بن يمني',
-      'شتلات زراعية',
-      'أسمدة عضوية',
-      'مبيدات طبيعية',
-      'معدات زراعية',
+    final categories = [
+      AppStrings.tr('بن يمني'),
+      AppStrings.tr('شتلات زراعية'),
+      AppStrings.tr('أسمدة عضوية'),
+      AppStrings.tr('مبيدات طبيعية'),
+      AppStrings.tr('معدات زراعية'),
     ];
     String selectedCategory = categories.contains(product.category)
         ? product.category
@@ -59,7 +138,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: Padding(
                 key: const Key('admin_edit_product_modal'),
                 padding: EdgeInsets.fromLTRB(
@@ -85,7 +164,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'تعديل بيانات المنتج',
+                                AppStrings.tr('تعديل بيانات المنتج'),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   color: textColor,
                                   fontSize: 17,
@@ -102,7 +181,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                       ),
                       const Divider(height: 18),
                       Text(
-                        'اسم المنتج',
+                        AppStrings.tr('اسم المنتج'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -121,7 +200,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'السعر',
+                                  AppStrings.tr('السعر'),
                                   style: AppTextStyles.labelMd.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -138,7 +217,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'الكمية المتاحة',
+                                  AppStrings.tr('الكمية المتاحة'),
                                   style: AppTextStyles.labelMd.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
@@ -153,7 +232,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'الفئة',
+                        AppStrings.tr('الفئة'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -183,7 +262,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'الوصف التفصيلي',
+                        AppStrings.tr('الوصف التفصيلي'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -217,21 +296,21 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 );
                                 Navigator.of(sheetContext).pop();
                                 ScaffoldMessenger.of(this.context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'تم حفظ تعديلات المنتج بنجاح',
+                                      AppStrings.tr('تم حفظ تعديلات المنتج بنجاح'),
                                     ),
                                   ),
                                 );
                               },
-                              child: const Text('حفظ التعديلات'),
+                              child: Text(AppStrings.tr('حفظ التعديلات')),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -267,7 +346,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
       context: context,
       builder: (dialogContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Dialog(
             key: const Key('admin_toggle_publish_dialog'),
             backgroundColor: cardBg,
@@ -295,8 +374,8 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                   const SizedBox(height: 12),
                   Text(
                     isPublished
-                        ? 'تأكيد إيقاف النشر'
-                        : 'تأكيد إعادة تفعيل النشر',
+                        ? AppStrings.tr('تأكيد إيقاف النشر')
+                        : AppStrings.tr('تأكيد إعادة تفعيل النشر'),
                     style: AppTextStyles.headlineSm.copyWith(
                       color: textColor,
                       fontWeight: FontWeight.w700,
@@ -305,8 +384,8 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                   const SizedBox(height: 8),
                   Text(
                     isPublished
-                        ? 'سيتم إخفاء هذا المنتج مؤقتاً من سوق المنصة ولن يتمكن الزبائن من رؤيته حتى تتم إعادة تفعيله.'
-                        : 'سيصبح هذا المنتج ظاهراً لجميع الزوار والمزارعين على المنصة فوراً.',
+                        ? AppStrings.tr('سيتم إخفاء هذا المنتج مؤقتاً من سوق المنصة ولن يتمكن الزبائن من رؤيته حتى تتم إعادة تفعيله.')
+                        : AppStrings.tr('سيصبح هذا المنتج ظاهراً لجميع الزوار والمزارعين على المنصة فوراً.'),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodySm.copyWith(color: subColor),
                   ),
@@ -319,27 +398,69 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFD97706),
                           ),
-                          onPressed: () {
-                            appState.toggleAdminProductPublication(product.id);
-                            Navigator.of(dialogContext).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  isPublished
-                                      ? 'تم إيقاف نشر المنتج بنجاح'
-                                      : 'تمت إعادة تفعيل ونشر المنتج بنجاح',
-                                ),
-                              ),
-                            );
-                          },
-                          child: const Text('تأكيد الإجراء'),
+                          onPressed: _isModerating
+                              ? null
+                              : () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  Navigator.of(dialogContext).pop();
+                                  setState(() => _isModerating = true);
+                                  try {
+                                    await appState.toggleAdminProductPublication(
+                                      product.id,
+                                    );
+                                    if (!mounted) return;
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            isPublished
+                                                ? AppStrings.tr('تم إيقاف نشر المنتج بنجاح')
+                                                : AppStrings.tr('تمت إعادة تفعيل ونشر المنتج بنجاح'),
+                                          ),
+                                          backgroundColor:
+                                              AppColors.primaryContainer,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } on ApiException catch (e) {
+                                    if (!mounted) return;
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(e.userMessageAr),
+                                          backgroundColor: AppColors.error,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } catch (_) {
+                                    if (!mounted) return;
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            AppStrings.tr('تعذر تحديث حالة نشر المنتج على الخادم.'),
+                                          ),
+                                          backgroundColor: AppColors.error,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isModerating = false);
+                                    }
+                                  }
+                                },
+                          child: Text(AppStrings.tr('تأكيد الإجراء')),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(dialogContext).pop(),
-                          child: const Text('إلغاء'),
+                          child: Text(AppStrings.tr('إلغاء')),
                         ),
                       ),
                     ],
@@ -371,7 +492,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
       context: context,
       builder: (dialogContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Dialog(
             key: const Key('admin_delete_product_dialog'),
             backgroundColor: cardBg,
@@ -398,7 +519,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'تأكيد حذف المنتج',
+                    AppStrings.tr('تأكيد حذف المنتج'),
                     style: AppTextStyles.headlineSm.copyWith(
                       color: textColor,
                       fontWeight: FontWeight.w700,
@@ -406,7 +527,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'هل أنت متأكد من رغبتك في حذف هذا المنتج نهائياً من المنصة وقاعدة البيانات؟',
+                    AppStrings.tr('هل أنت متأكد من رغبتك في حذف هذا المنتج نهائياً من المنصة وقاعدة البيانات؟'),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodySm.copyWith(color: subColor),
                   ),
@@ -419,27 +540,72 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.error,
                           ),
-                          onPressed: () {
-                            final code = product.code;
-                            appState.deleteAdminProduct(product.id);
-                            Navigator.of(dialogContext).pop();
-                            if (Navigator.of(context).canPop()) {
-                              Navigator.of(context).pop();
-                            }
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('تم حذف المنتج $code بنجاح'),
-                              ),
-                            );
-                          },
-                          child: const Text('تأكيد الحذف'),
+                          onPressed: _isModerating
+                              ? null
+                              : () async {
+                                  final code = product.code;
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final nav = Navigator.of(context);
+                                  Navigator.of(dialogContext).pop();
+                                  setState(() => _isModerating = true);
+                                  try {
+                                    await appState.deleteAdminProduct(
+                                      product.id,
+                                    );
+                                    if (!mounted) return;
+                                    if (nav.canPop()) {
+                                      nav.pop();
+                                    }
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            AppStrings.tr('تم حذف المنتج $code بنجاح'),
+                                          ),
+                                          backgroundColor:
+                                              AppColors.primaryContainer,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } on ApiException catch (e) {
+                                    if (!mounted) return;
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(e.userMessageAr),
+                                          backgroundColor: AppColors.error,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } catch (_) {
+                                    if (!mounted) return;
+                                    messenger
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            AppStrings.tr('تعذر حذف المنتج من الخادم.'),
+                                          ),
+                                          backgroundColor: AppColors.error,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isModerating = false);
+                                    }
+                                  }
+                                },
+                          child: Text(AppStrings.tr('تأكيد الحذف')),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(dialogContext).pop(),
-                          child: const Text('إلغاء'),
+                          child: Text(AppStrings.tr('إلغاء')),
                         ),
                       ),
                     ],
@@ -472,15 +638,36 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
         ? AppColors.onSurfaceVariant
         : AppColors.borderOutline;
 
-    final photos = product.galleryAssets.isNotEmpty
-        ? product.galleryAssets
-        : [product.imageAsset];
+    final photos = product.galleryUrls.isNotEmpty
+        ? product.galleryUrls
+        : (product.imageUrl != null && product.imageUrl!.trim().isNotEmpty
+              ? [product.imageUrl!]
+              : (product.galleryAssets.isNotEmpty
+                    ? product.galleryAssets
+                    : [product.imageAsset]));
     final safeIdx = _selectedPhotoIndex < photos.length
         ? _selectedPhotoIndex
         : 0;
+    final Color statusBg;
+    final Color statusFg;
+    switch (product.reviewStatus) {
+      case 'approved':
+        statusBg = const Color(0xFFD1FAE5);
+        statusFg = const Color(0xFF065F46);
+      case 'pending':
+        statusBg = const Color(0xFFFFF3E5);
+        statusFg = const Color(0xFFD96700);
+      case 'rejected':
+        statusBg = const Color(0xFFFEEFEF);
+        statusFg = const Color(0xFFC92A2A);
+      case 'suspended':
+      default:
+        statusBg = const Color(0xFFF3F4F6);
+        statusFg = const Color(0xFF4B5563);
+    }
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AdminBottomNavigation(
@@ -489,9 +676,9 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'تفاصيل المنتج',
-              subtitle: 'عرض كامل لبيانات المنتج وإجراءات المراجعة والنشر',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('تفاصيل المنتج'),
+              subtitle: AppStrings.tr('عرض كامل لبيانات المنتج وإجراءات المراجعة والنشر'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -519,11 +706,11 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
-                                    child: Image.asset(
+                                    child: _buildSmartImage(
                                       photos[safeIdx],
+                                      product.imageAsset,
                                       width: 132,
                                       height: 132,
-                                      fit: BoxFit.cover,
                                     ),
                                   ),
                                   Positioned(
@@ -595,9 +782,9 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
-                                          child: Image.asset(
+                                          child: _buildSmartImage(
                                             photos[idx],
-                                            fit: BoxFit.cover,
+                                            product.imageAsset,
                                           ),
                                         ),
                                       ),
@@ -649,7 +836,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'تم نسخ كود المنتج ${product.code} بنجاح!',
+                                            AppStrings.tr('تم نسخ كود المنتج ${product.code} بنجاح!'),
                                           ),
                                         ),
                                       );
@@ -697,30 +884,24 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: product.isPublishedOnPlatform
-                                          ? const Color(0xFFD1FAE5)
-                                          : const Color(0xFFFEF3C7),
+                                      color: statusBg,
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                     child: Text(
-                                      product.isPublishedOnPlatform
-                                          ? '● مفعل'
-                                          : '● موقوف',
+                                      '● ${product.reviewStatusLabelAr}',
                                       style: AppTextStyles.labelSm.copyWith(
                                         fontSize: 10,
-                                        color: product.isPublishedOnPlatform
-                                            ? const Color(0xFF065F46)
-                                            : const Color(0xFF92400E),
+                                        color: statusFg,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 8),
+                              SizedBox(height: 8),
                               _SpecRow(
                                 icon: Icons.sell_outlined,
-                                label: 'الفئة:',
+                                label: AppStrings.tr('الفئة:'),
                                 value: product.category,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -728,7 +909,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               const Divider(height: 10),
                               _SpecRow(
                                 icon: Icons.monetization_on_outlined,
-                                label: 'السعر:',
+                                label: AppStrings.tr('السعر:'),
                                 value: product.priceLabel,
                                 valueColor: AppColors.primary,
                                 textColor: textColor,
@@ -737,7 +918,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               const Divider(height: 10),
                               _SpecRow(
                                 icon: Icons.view_in_ar_outlined,
-                                label: 'الكمية:',
+                                label: AppStrings.tr('الكمية:'),
                                 value: product.quantityLabel,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -745,7 +926,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               const Divider(height: 10),
                               _SpecRow(
                                 icon: Icons.person_outline,
-                                label: 'المزارع:',
+                                label: AppStrings.tr('المزارع:'),
                                 value: product.farmerName,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -753,7 +934,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               const Divider(height: 10),
                               _SpecRow(
                                 icon: Icons.calendar_today_outlined,
-                                label: 'تاريخ الإضافة:',
+                                label: AppStrings.tr('تاريخ الإضافة:'),
                                 value: product.addedDate,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -766,7 +947,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
 
                   // 2. Farm Details Card (`تفاصيل المزرعة`)
                   Container(
@@ -796,7 +977,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'تفاصيل المزرعة',
+                              AppStrings.tr('تفاصيل المزرعة'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -813,32 +994,32 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 children: [
                                   _FarmInfoLine(
                                     icon: Icons.domain_outlined,
-                                    label: 'المزرعة:',
+                                    label: AppStrings.tr('المزرعة:'),
                                     value: product.farmName,
                                     valueColor: AppColors.primary,
                                     textColor: textColor,
                                     subColor: subColor,
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: 6),
                                   _FarmInfoLine(
                                     icon: Icons.location_on_outlined,
-                                    label: 'الموقع:',
+                                    label: AppStrings.tr('الموقع:'),
                                     value: product.farmLocation,
                                     textColor: textColor,
                                     subColor: subColor,
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: 6),
                                   _FarmInfoLine(
                                     icon: Icons.crop_free_outlined,
-                                    label: 'المساحة:',
+                                    label: AppStrings.tr('المساحة:'),
                                     value: product.farmArea,
                                     textColor: textColor,
                                     subColor: subColor,
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: 6),
                                   _FarmInfoLine(
                                     icon: Icons.auto_awesome_outlined,
-                                    label: 'نوع الزراعة:',
+                                    label: AppStrings.tr('نوع الزراعة:'),
                                     value: product.farmCropType,
                                     valueColor: AppColors.primary,
                                     textColor: textColor,
@@ -850,11 +1031,11 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                             const SizedBox(width: 10),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(12),
-                              child: Image.asset(
+                              child: _buildSmartImage(
+                                product.farmImageUrl ?? '',
                                 product.farmImageAsset,
                                 width: 88,
                                 height: 88,
-                                fit: BoxFit.cover,
                               ),
                             ),
                           ],
@@ -893,7 +1074,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'وصف المنتج',
+                              AppStrings.tr('وصف المنتج'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -943,7 +1124,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'معلومات النشر في المنصة',
+                              AppStrings.tr('معلومات النشر في المنصة'),
                               style: AppTextStyles.labelLg.copyWith(
                                 color: textColor,
                                 fontWeight: FontWeight.w700,
@@ -964,7 +1145,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'حالة الظهور:',
+                                  AppStrings.tr('حالة الظهور:'),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: subColor,
                                   ),
@@ -984,8 +1165,8 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               ),
                               child: Text(
                                 product.isPublishedOnPlatform
-                                    ? '● ظاهر في المنصة'
-                                    : '● مخفي من المنصة',
+                                    ? AppStrings.tr('● ظاهر في المنصة')
+                                    : AppStrings.tr('● مخفي من المنصة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: product.isPublishedOnPlatform
                                       ? const Color(0xFF047857)
@@ -1009,7 +1190,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'تاريخ النشر:',
+                                  AppStrings.tr('تاريخ النشر:'),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: subColor,
                                   ),
@@ -1041,7 +1222,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'عدد المشاهدات:',
+                                  AppStrings.tr('عدد المشاهدات:'),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: subColor,
                                   ),
@@ -1058,7 +1239,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                '${product.viewsCount} مشاهدة',
+                                AppStrings.tr('${product.viewsCount} مشاهدة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w700,
@@ -1071,7 +1252,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
 
                   // 5. Product Actions Card (`إجراءات المنتج`)
                   Container(
@@ -1085,7 +1266,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'إجراءات المنتج',
+                          AppStrings.tr('إجراءات المنتج'),
                           style: AppTextStyles.labelLg.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
@@ -1098,21 +1279,19 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                               Expanded(
                                 child: ElevatedButton.icon(
                                   key: const Key('admin_approve_product_btn'),
-                                  onPressed: () {
-                                    appState.approveAdminProduct(product.id);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'تم اعتماد المنتج ونشره على المنصة بنجاح',
+                                  onPressed: _isModerating
+                                      ? null
+                                      : () => _runModerationAction(
+                                          action: () => appState
+                                              .approveAdminProduct(product.id),
+                                          successMessage:
+                                              AppStrings.tr('تم اعتماد المنتج ونشره على المنصة بنجاح'),
                                         ),
-                                      ),
-                                    );
-                                  },
                                   icon: const Icon(Icons.check, size: 16),
-                                  label: const Text('اعتماد المنتج'),
+                                  label: Text(AppStrings.tr('اعتماد المنتج')),
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8),
                               Expanded(
                                 child: OutlinedButton.icon(
                                   key: const Key('admin_reject_product_btn'),
@@ -1122,16 +1301,15 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       color: AppColors.error,
                                     ),
                                   ),
-                                  onPressed: () {
-                                    appState.rejectAdminProduct(product.id);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('تم رفض المنتج'),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: _isModerating
+                                      ? null
+                                      : () => _runModerationAction(
+                                          action: () => appState
+                                              .rejectAdminProduct(product.id),
+                                          successMessage: AppStrings.tr('تم رفض المنتج بنجاح'),
+                                        ),
                                   icon: const Icon(Icons.close, size: 16),
-                                  label: const Text('رفض المنتج'),
+                                  label: Text(AppStrings.tr('رفض المنتج')),
                                 ),
                               ),
                             ],
@@ -1172,7 +1350,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          'تعديل البيانات',
+                                          AppStrings.tr('تعديل البيانات'),
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.labelSm.copyWith(
                                             fontSize: 10.5,
@@ -1229,8 +1407,8 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       Flexible(
                                         child: Text(
                                           product.isPublishedOnPlatform
-                                              ? 'إيقاف النشر'
-                                              : 'إعادة النشر',
+                                              ? AppStrings.tr('إيقاف النشر')
+                                              : AppStrings.tr('إعادة النشر'),
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.labelSm.copyWith(
                                             fontSize: 10.5,
@@ -1278,7 +1456,7 @@ class _AdminProductDetailsPageState extends State<AdminProductDetailsPage> {
                                       const SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
-                                          'حذف المنتج',
+                                          AppStrings.tr('حذف المنتج'),
                                           overflow: TextOverflow.ellipsis,
                                           style: AppTextStyles.labelSm.copyWith(
                                             fontSize: 10.5,

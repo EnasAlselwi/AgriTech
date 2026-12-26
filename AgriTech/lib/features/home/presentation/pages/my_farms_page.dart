@@ -5,12 +5,14 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
+import '../../../../shared/widgets/yemen_location_picker.dart';
 
 /// Screen 11 (`agritech_12` — My Farms / `مزارعي`).
 /// Reproduces `design_reference/stitch_agritech_mobile_auth_redesign/agritech_12/screen.png`
@@ -61,7 +63,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             child: Column(
@@ -80,7 +82,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'ترتيب المزارع حسب',
+                          AppStrings.tr('ترتيب المزارع حسب'),
                           style: AppTextStyles.headlineSm.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
@@ -137,14 +139,14 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  opt.$1,
+                                  AppStrings.tr(opt.$1),
                                   style: AppTextStyles.labelLg.copyWith(
                                     color: textColor,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 Text(
-                                  opt.$2,
+                                  AppStrings.tr(opt.$2),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: subColor,
                                   ),
@@ -191,12 +193,10 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
         .map((e) => e.trim())
         .toList();
     final nameCtrl = TextEditingController(text: existingFarm?.name ?? '');
-    final govCtrl = TextEditingController(
-      text: existingLocParts.isNotEmpty ? existingLocParts.first : '',
-    );
-    final distCtrl = TextEditingController(
-      text: existingLocParts.length > 1 ? existingLocParts[1] : '',
-    );
+    String selectedGov =
+        existingLocParts.isNotEmpty ? existingLocParts.first : '';
+    String selectedDist =
+        existingLocParts.length > 1 ? existingLocParts[1] : '';
     final addressCtrl = TextEditingController(
       text: (existingFarm != null &&
               existingFarm.regionSubtitle != existingFarm.location)
@@ -216,10 +216,11 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
+        final strings = AppStrings.of(sheetContext);
         return StatefulBuilder(
           builder: (context, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: strings.textDirection,
               child: Padding(
                 padding: EdgeInsets.only(
                   right: 20,
@@ -235,27 +236,33 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                existingFarm == null
-                                    ? 'إضافة مزرعة جديدة'
-                                    : 'تعديل بيانات المزرعة',
-                                style: AppTextStyles.headlineSm.copyWith(
-                                  color: textColor,
-                                  fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  existingFarm == null
+                                      ? strings.addFarmTitle
+                                      : strings.editFarmTitle,
+                                  style: AppTextStyles.headlineSm.copyWith(
+                                    color: textColor,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                existingFarm == null
-                                    ? 'أدخل بيانات المزرعة الأساسية، ثم أضف الحقول من إدارة الحقول'
-                                    : 'تحديث الاسم والموقع والعنوان التفصيلي للمزرعة',
-                                style: AppTextStyles.labelSm.copyWith(
-                                  color: subColor,
+                                Text(
+                                  existingFarm == null
+                                      ? (strings.isAr
+                                            ? AppStrings.tr('أدخل بيانات المزرعة الأساسية، ثم أضف الحقول من إدارة الحقول')
+                                            : 'Enter basic farm details, then add fields from Manage Fields')
+                                      : (strings.isAr
+                                            ? AppStrings.tr('تحديث الاسم والموقع والعنوان التفصيلي للمزرعة')
+                                            : 'Update farm name, location, and detailed address'),
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: subColor,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                           IconButton(
                             onPressed: () => Navigator.of(sheetContext).pop(),
@@ -265,7 +272,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                       ),
                       const Divider(height: 22),
                       Text(
-                        'اسم المزرعة *',
+                        '${strings.farmNameLabel} *',
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -274,61 +281,31 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'مثال: مزرعة مدرجات حراز العليا',
+                        decoration: InputDecoration(
+                          hintText: strings.isAr
+                              ? AppStrings.tr('مثال: مزرعة مدرجات حراز العليا')
+                              : 'e.g. Upper Haraz Terrace Farm',
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'المحافظة *',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    color: textColor,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                TextField(
-                                  controller: govCtrl,
-                                  decoration: const InputDecoration(
-                                    hintText: 'مثال: صنعاء',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'المديرية *',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    color: textColor,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                TextField(
-                                  controller: distCtrl,
-                                  decoration: const InputDecoration(
-                                    hintText: 'مثال: مناخة',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      YemenLocationPicker(
+                        key: const Key('farm_location_picker'),
+                        initialGovernorate: selectedGov,
+                        initialDistrict: selectedDist,
+                        isRequired: true,
+                        governorateFieldKey: const Key('farm_gov_picker'),
+                        districtFieldKey: const Key('farm_dist_picker'),
+                        onChanged: (gov, dist) {
+                          setSheetState(() {
+                            selectedGov = gov?.nameAr ?? '';
+                            selectedDist = dist?.nameAr ?? '';
+                            errorMsg = null;
+                          });
+                        },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(
-                        'العنوان التفصيلي (اختياري)',
+                        strings.farmDetailsAddressLabel,
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -338,13 +315,13 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                       TextField(
                         controller: addressCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          hintText: 'مثال: القرية / الطريق الرئيسي / المعلم القريب',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.tr('مثال: القرية / الطريق الرئيسي / المعلم القريب'),
                         ),
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'صورة المزرعة (اختياري - صورة واحدة فقط)',
+                        AppStrings.tr('صورة المزرعة (اختياري - صورة واحدة فقط)'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -375,7 +352,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                           } catch (_) {
                             if (context.mounted) {
                               setSheetState(() {
-                                errorMsg = 'تعذر اختيار الصورة، يرجى المحاولة مجدداً.';
+                                errorMsg = AppStrings.tr('تعذر اختيار الصورة، يرجى المحاولة مجدداً.');
                               });
                             }
                           }
@@ -409,14 +386,14 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                   ? null
                                   : () async {
                                       final name = nameCtrl.text.trim();
-                                      final gov = govCtrl.text.trim();
-                                      final dist = distCtrl.text.trim();
+                                      final gov = selectedGov.trim();
+                                      final dist = selectedDist.trim();
                                       if (name.isEmpty ||
                                           gov.isEmpty ||
                                           dist.isEmpty) {
                                         setSheetState(() {
                                           errorMsg =
-                                              'يرجى إدخال اسم المزرعة والمحافظة والمديرية';
+                                              strings.farmValidationRequired;
                                         });
                                         return;
                                       }
@@ -454,8 +431,8 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                             SnackBar(
                                               content: Text(
                                                 existingFarm == null
-                                                    ? 'تم حفظ المزرعة بنجاح'
-                                                    : 'تم تحديث بيانات المزرعة بنجاح',
+                                                    ? strings.farmSavedToast
+                                                    : strings.farmUpdatedToast,
                                               ),
                                             ),
                                           );
@@ -464,21 +441,24 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                         if (context.mounted) {
                                           setSheetState(() {
                                             isSaving = false;
-                                            errorMsg = e.userMessageAr;
+                                            errorMsg = e.localizedMessage(
+                                              strings.isAr,
+                                            );
                                           });
                                         }
                                       } catch (_) {
                                         if (context.mounted) {
                                           setSheetState(() {
                                             isSaving = false;
-                                            errorMsg =
-                                                'تعذر حفظ المزرعة، يرجى التحقق من الاتصال والصورة.';
+                                            errorMsg = strings.isAr
+                                                ? AppStrings.tr('تعذر حفظ المزرعة، يرجى التحقق من الاتصال والصورة.')
+                                                : 'Could not save the farm. Check connection and image.';
                                           });
                                         }
                                       }
                                     },
                               icon: isSaving
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 18,
                                       height: 18,
                                       child: CircularProgressIndicator(
@@ -489,8 +469,8 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                   : const Icon(Icons.check_circle_outline),
                               label: Text(
                                 existingFarm == null
-                                    ? 'حفظ المزرعة'
-                                    : 'حفظ التعديلات',
+                                    ? strings.saveFarmLabel
+                                    : strings.saveChangesLabel,
                               ),
                             ),
                           ),
@@ -500,7 +480,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                               onPressed: isSaving
                                   ? null
                                   : () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إلغاء'),
+                              child: Text(AppStrings.tr('إلغاء')),
                             ),
                           ),
                         ],
@@ -556,7 +536,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                 ? currentFarm.areaHectares.toInt().toString()
                 : currentFarm.areaHectares.toStringAsFixed(2);
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: ConstrainedBox(
                 key: const Key('farm_details_modal'),
                 constraints: BoxConstraints(maxHeight: maxHeight),
@@ -579,7 +559,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -664,37 +644,37 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                       CrossAxisAlignment.stretch,
                                   children: [
                                     _DetailLine(
-                                      label: 'اسم المزرعة:',
+                                      label: AppStrings.tr('اسم المزرعة:'),
                                       value: currentFarm.name,
                                       textColor: AppColors.primary,
                                       subColor: subColor,
                                     ),
                                     const Divider(height: 18),
                                     _DetailLine(
-                                      label: 'الموقع:',
+                                      label: AppStrings.tr('الموقع:'),
                                       value: currentFarm.location,
                                       textColor: textColor,
                                       subColor: subColor,
                                     ),
-                                    const SizedBox(height: 10),
+                                    SizedBox(height: 10),
                                     _DetailLine(
-                                      label: 'إجمالي المساحة:',
-                                      value: '$areaStr هكتار',
+                                      label: AppStrings.tr('إجمالي المساحة:'),
+                                      value: AppStrings.tr('$areaStr هكتار'),
                                       textColor: AppColors.primary,
                                       subColor: subColor,
                                     ),
-                                    const SizedBox(height: 10),
+                                    SizedBox(height: 10),
                                     _DetailLine(
-                                      label: 'نوع المحصول:',
+                                      label: AppStrings.tr('نوع المحصول:'),
                                       value: currentFarm.cropType,
                                       textColor: textColor,
                                       subColor: subColor,
                                     ),
-                                    const SizedBox(height: 10),
+                                    SizedBox(height: 10),
                                     _DetailLine(
-                                      label: 'عدد الحساسات المرتبطة:',
+                                      label: AppStrings.tr('عدد الحساسات المرتبطة:'),
                                       value:
-                                          '${currentFarm.connectedSensors} حساسات',
+                                          AppStrings.tr('${currentFarm.connectedSensors} حساسات'),
                                       textColor: AppColors.primary,
                                       subColor: subColor,
                                     ),
@@ -717,7 +697,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
-                                        'الحقول والقطاعات (${currentFarm.fields.length})',
+                                        AppStrings.tr('الحقول والقطاعات (${currentFarm.fields.length})'),
                                         style: AppTextStyles.labelLg.copyWith(
                                           color: textColor,
                                           fontWeight: FontWeight.w700,
@@ -738,7 +718,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                       Icons.open_in_new_rounded,
                                       size: 18,
                                     ),
-                                    label: const Text('إدارة الحقول'),
+                                    label: Text(AppStrings.tr('إدارة الحقول')),
                                   ),
                                 ],
                               ),
@@ -755,7 +735,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                     ),
                                   ),
                                   child: Text(
-                                    'لا توجد حقول مضافة بعد. اضغط على "إدارة الحقول" لإضافة الحقول وتحديد المساحات والمحاصيل.',
+                                    AppStrings.tr('لا توجد حقول مضافة بعد. اضغط على "إدارة الحقول" لإضافة الحقول وتحديد المساحات والمحاصيل.'),
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: subColor,
                                     ),
@@ -791,7 +771,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                               ),
                                               if (field.cropType.isNotEmpty)
                                                 Text(
-                                                  'المحصول: ${field.cropType}',
+                                                  AppStrings.tr('المحصول: ${field.cropType}'),
                                                   style: AppTextStyles.bodySm
                                                       .copyWith(
                                                         color: subColor,
@@ -811,7 +791,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                                 BorderRadius.circular(99),
                                           ),
                                           child: Text(
-                                            field.areaDisplayLabel,
+                                            AppStrings.tr(field.areaDisplayLabel),
                                             style: AppTextStyles.labelSm
                                                 .copyWith(
                                                   color: AppColors.primary,
@@ -837,7 +817,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'الحساسات الميدانية النشطة',
+                                    AppStrings.tr('الحساسات الميدانية النشطة'),
                                     style: AppTextStyles.labelLg.copyWith(
                                       color: textColor,
                                       fontWeight: FontWeight.w700,
@@ -908,7 +888,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                           ),
                                         ),
                                         child: Text(
-                                          s.statusLabel,
+                                          AppStrings.tr(s.statusLabel),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: AppColors.primary,
                                             fontWeight: FontWeight.w700,
@@ -943,13 +923,13 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                 );
                               },
                               icon: const Icon(Icons.edit_outlined, size: 18),
-                              label: const Text('تعديل المزرعة'),
+                              label: Text(AppStrings.tr('تعديل المزرعة')),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           IconButton(
                             key: const Key('farm_details_delete_button'),
-                            tooltip: 'حذف المزرعة',
+                            tooltip: AppStrings.tr('حذف المزرعة'),
                             style: IconButton.styleFrom(
                               backgroundColor: AppColors.error.withValues(
                                 alpha: 0.12,
@@ -960,17 +940,17 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                               final ok = await showDialog<bool>(
                                 context: sheetContext,
                                 builder: (dCtx) => Directionality(
-                                  textDirection: TextDirection.rtl,
+                                  textDirection: AppStrings.of(context).textDirection,
                                   child: AlertDialog(
-                                    title: const Text('حذف المزرعة'),
+                                    title: Text(AppStrings.tr('حذف المزرعة')),
                                     content: Text(
-                                      'هل تريد حذف "${currentFarm.name}"؟',
+                                      AppStrings.tr('هل تريد حذف "${currentFarm.name}"؟'),
                                     ),
                                     actions: [
                                       TextButton(
                                         onPressed: () =>
                                             Navigator.of(dCtx).pop(false),
-                                        child: const Text('إلغاء'),
+                                        child: Text(AppStrings.tr('إلغاء')),
                                       ),
                                       ElevatedButton(
                                         style: ElevatedButton.styleFrom(
@@ -978,7 +958,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                         ),
                                         onPressed: () =>
                                             Navigator.of(dCtx).pop(true),
-                                        child: const Text('حذف'),
+                                        child: Text(AppStrings.tr('حذف')),
                                       ),
                                     ],
                                   ),
@@ -1000,12 +980,12 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                             },
                             icon: const Icon(Icons.delete_outline),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton(
                               key: const Key('farm_details_close_button'),
                               onPressed: () => Navigator.of(sheetContext).pop(),
-                              child: const Text('إغلاق'),
+                              child: Text(AppStrings.tr('إغلاق')),
                             ),
                           ),
                         ],
@@ -1046,15 +1026,17 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
       (sum, f) => sum + f.connectedSensors,
     );
 
+    final strings = AppStrings.of(context);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
           children: [
-            const AgriTechInternalHeader(
-              title: 'مزارعي',
-              subtitle: 'إدارة مزارع البن ومعلوماتها',
+            AgriTechInternalHeader(
+              title: strings.myFarmsTitle,
+              subtitle: strings.myFarmsSubtitle,
+              showBackButton: false,
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
@@ -1085,7 +1067,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                           children: [
                             Expanded(
                               child: Text(
-                                'نظرة عامة على الرقعة الزراعية',
+                                AppStrings.tr('نظرة عامة على الرقعة الزراعية'),
                                 style: AppTextStyles.labelLg.copyWith(
                                   color: textColor,
                                   fontWeight: FontWeight.w700,
@@ -1098,9 +1080,9 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                 await appState.syncFromServer();
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
+                                  SnackBar(
                                     content: Text(
-                                      'تم تحديث إحصائيات المزارع والحساسات',
+                                      AppStrings.tr('تم تحديث إحصائيات المزارع والحساسات'),
                                     ),
                                     duration: Duration(seconds: 1),
                                   ),
@@ -1130,27 +1112,27 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                             Expanded(
                               child: _OverviewStatTile(
                                 value: '${appState.farms.length}',
-                                label: 'مزارع مسجلة',
+                                label: AppStrings.tr('مزارع مسجلة'),
                                 isDark: isDark,
                                 textColor: textColor,
                                 subColor: subColor,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: _OverviewStatTile(
                                 value: totalArea.toStringAsFixed(1),
-                                label: 'هكتار بن',
+                                label: AppStrings.tr('هكتار بن'),
                                 isDark: isDark,
                                 textColor: AppColors.primaryContainer,
                                 subColor: subColor,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: _OverviewStatTile(
                                 value: '$totalSensors',
-                                label: 'حساس نشط',
+                                label: AppStrings.tr('حساس نشط'),
                                 isDark: isDark,
                                 textColor: textColor,
                                 subColor: subColor,
@@ -1177,7 +1159,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                     onPressed: () => _showFarmFormSheet(context),
                     icon: const Icon(Icons.add_circle_outline, size: 22),
                     label: Text(
-                      'إضافة مزرعة جديدة',
+                      AppStrings.tr('إضافة مزرعة جديدة'),
                       style: AppTextStyles.labelLg.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -1187,11 +1169,14 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                   const SizedBox(height: 18),
 
                   // 3. Section Header: `المزارع الموثقة (٣)` + Sort Button
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       Text(
-                        'المزارع الموثقة (${sortedFarms.length})',
+                        AppStrings.tr('المزارع الموثقة (${sortedFarms.length})'),
                         style: AppTextStyles.headlineSm.copyWith(
                           color: textColor,
                           fontSize: 17,
@@ -1225,7 +1210,7 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'ترتيب حسب $_sortBy',
+                                AppStrings.tr('ترتيب حسب $_sortBy'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primaryContainer,
                                   fontWeight: FontWeight.w700,
@@ -1389,7 +1374,7 @@ class _FarmCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      farm.isActive ? '● نشطة' : '● غير نشطة',
+                      farm.isActive ? AppStrings.tr('● نشطة') : AppStrings.tr('● غير نشطة'),
                       style: AppTextStyles.labelSm.copyWith(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
@@ -1416,7 +1401,7 @@ class _FarmCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1430,7 +1415,7 @@ class _FarmCard extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          farm.featureBadge,
+                          AppStrings.tr(farm.featureBadge),
                           style: AppTextStyles.labelSm.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
@@ -1454,7 +1439,7 @@ class _FarmCard extends StatelessWidget {
                     Expanded(
                       child: _FarmMetricColumn(
                         icon: Icons.location_on_outlined,
-                        label: 'الموقع',
+                        label: AppStrings.tr('الموقع'),
                         value: farm.location,
                         textColor: textColor,
                         subColor: subColor,
@@ -1468,8 +1453,8 @@ class _FarmCard extends StatelessWidget {
                     Expanded(
                       child: _FarmMetricColumn(
                         icon: Icons.straighten,
-                        label: 'المساحة',
-                        value: '${farm.areaHectares} هكتار',
+                        label: AppStrings.tr('المساحة'),
+                        value: AppStrings.tr('${farm.areaHectares} هكتار'),
                         textColor: textColor,
                         subColor: subColor,
                       ),
@@ -1482,8 +1467,8 @@ class _FarmCard extends StatelessWidget {
                     Expanded(
                       child: _FarmMetricColumn(
                         icon: Icons.sensors,
-                        label: 'الحساسات',
-                        value: '${farm.connectedSensors} متصلة',
+                        label: AppStrings.tr('الحساسات'),
+                        value: AppStrings.tr('${farm.connectedSensors} متصلة'),
                         textColor: AppColors.primaryContainer,
                         subColor: subColor,
                       ),
@@ -1508,7 +1493,7 @@ class _FarmCard extends StatelessWidget {
                         onPressed: onViewDetails,
                         icon: const Icon(Icons.visibility_outlined, size: 18),
                         label: Text(
-                          'عرض التفاصيل',
+                          AppStrings.tr('عرض التفاصيل'),
                           style: AppTextStyles.labelMd.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -1541,7 +1526,7 @@ class _FarmCard extends StatelessWidget {
                           color: textColor,
                         ),
                         label: Text(
-                          'تعديل',
+                          AppStrings.tr('تعديل'),
                           style: AppTextStyles.labelMd.copyWith(
                             color: textColor,
                             fontWeight: FontWeight.w700,
@@ -1575,7 +1560,7 @@ class _FarmCard extends StatelessWidget {
                           color: AppColors.primary,
                         ),
                         label: Text(
-                          'إدارة الحقول (${farm.fields.length})',
+                          AppStrings.tr('إدارة الحقول (${farm.fields.length})'),
                           style: AppTextStyles.labelMd.copyWith(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
@@ -1616,7 +1601,14 @@ class _FarmMetricColumn extends StatelessWidget {
           children: [
             Icon(icon, size: 14, color: subColor),
             const SizedBox(width: 4),
-            Text(label, style: AppTextStyles.labelSm.copyWith(color: subColor)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.labelSm.copyWith(color: subColor),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -1785,7 +1777,7 @@ class _FarmImagePickerSection extends StatelessWidget {
                         color: Colors.white,
                         size: 18,
                       ),
-                      tooltip: 'إزالة الصورة',
+                      tooltip: AppStrings.tr('إزالة الصورة'),
                       onPressed: onClear,
                     ),
                   ),
@@ -1803,9 +1795,9 @@ class _FarmImagePickerSection extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.add_a_photo_outlined, color: subColor, size: 26),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
-                    'اختر صورة واحدة للمزرعة (يتم ضغطها تلقائياً)',
+                    AppStrings.tr('اختر صورة واحدة للمزرعة (يتم ضغطها تلقائياً)'),
                     style: AppTextStyles.labelSm.copyWith(color: subColor),
                   ),
                 ],
@@ -1818,15 +1810,15 @@ class _FarmImagePickerSection extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => onPick(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: const Text('المعرض'),
+                  label: Text(AppStrings.tr('المعرض')),
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => onPick(ImageSource.camera),
                   icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                  label: const Text('الكاميرا'),
+                  label: Text(AppStrings.tr('الكاميرا')),
                 ),
               ),
             ],

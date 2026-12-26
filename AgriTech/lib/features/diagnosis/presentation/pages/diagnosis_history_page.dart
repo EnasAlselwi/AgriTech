@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
@@ -61,10 +62,10 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
     final confirmedCount = allHistory.where((r) => r.statusType == 'confirmed').length;
     final followupCount = allHistory.where((r) => r.statusType == 'followup').length;
     final filters = [
-      'الكل ($totalCount)',
-      'سليمة ($healthyCount)',
-      'مؤكدة ($confirmedCount)',
-      'قيد المتابعة ($followupCount)',
+      AppStrings.tr('الكل ($totalCount)'),
+      AppStrings.tr('سليمة ($healthyCount)'),
+      AppStrings.tr('مؤكدة ($confirmedCount)'),
+      AppStrings.tr('قيد المتابعة ($followupCount)'),
     ];
     final latestTimestamp = allHistory.isNotEmpty ? allHistory.first.timestamp : '-';
     final healthyPercent = totalCount > 0
@@ -86,7 +87,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
         : AppColors.borderOutline;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -95,9 +96,9 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'سجل التشخيصات',
-              subtitle: 'راجع نتائج التشخيص السابقة لمزارعك بدقة',
+            AgriTechInternalHeader(
+              title: AppStrings.tr('سجل التشخيصات'),
+              subtitle: AppStrings.tr('راجع نتائج التشخيص السابقة لمزارعك بدقة'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -117,10 +118,14 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                     ),
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
                                   width: 34,
@@ -135,9 +140,9 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                                     color: AppColors.primaryContainer,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                SizedBox(width: 8),
                                 Text(
-                                  'ملخص الفحوصات',
+                                  AppStrings.tr('ملخص الفحوصات'),
                                   style: AppTextStyles.labelLg.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: textColor,
@@ -155,7 +160,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                'سجل حي',
+                                AppStrings.tr('سجل حي'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.onTertiaryFixed,
                                   fontWeight: FontWeight.w700,
@@ -170,18 +175,18 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                             Expanded(
                               child: _HistorySummaryBox(
                                 title: '$totalCount',
-                                subtitle: 'إجمالي\nالفحوصات',
+                                subtitle: AppStrings.tr('إجمالي\nالفحوصات'),
                                 cardBg: cardBg,
                                 borderColor: borderColor,
                                 valueColor: AppColors.primary,
                                 subColor: subColor,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: _HistorySummaryBox(
-                                title: latestTimestamp,
-                                subtitle: 'أحدث\nتشخيص',
+                                title: AppStrings.tr(latestTimestamp),
+                                subtitle: AppStrings.tr('أحدث\nتشخيص'),
                                 cardBg: cardBg,
                                 borderColor: borderColor,
                                 valueColor: textColor,
@@ -189,11 +194,11 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                                 smallValueFont: true,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Expanded(
                               child: _HistorySummaryBox(
                                 title: healthyPercent,
-                                subtitle: 'نسبة\nالسلامة',
+                                subtitle: AppStrings.tr('نسبة\nالسلامة'),
                                 cardBg: cardBg,
                                 borderColor: borderColor,
                                 valueColor: AppColors.primary,
@@ -214,7 +219,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                     onChanged: (_) => setState(() {}),
                     style: AppTextStyles.bodyMd.copyWith(color: textColor),
                     decoration: InputDecoration(
-                      hintText: 'ابحث عن تشخيص، مزرعة، أو آفة...',
+                      hintText: AppStrings.tr('ابحث عن تشخيص، مزرعة، أو آفة...'),
                       prefixIcon: const Icon(
                         Icons.search,
                         color: AppColors.outline,
@@ -290,7 +295,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'لا توجد تشخيصات مطابقة للبحث',
+                            AppStrings.tr('لا توجد تشخيصات مطابقة للبحث'),
                             style: AppTextStyles.labelLg.copyWith(
                               fontWeight: FontWeight.w700,
                               color: textColor,
@@ -298,7 +303,7 @@ class _DiagnosisHistoryPageState extends State<DiagnosisHistoryPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'قم بالتقاط صورة لورقة شجرة البن للتعرف الفوري على الأمراض وتلقي إرشادات العلاج.',
+                            AppStrings.tr('قم بالتقاط صورة لورقة شجرة البن للتعرف الفوري على الأمراض وتلقي إرشادات العلاج.'),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodySm.copyWith(
                               color: subColor,
@@ -354,7 +359,7 @@ class _HistorySummaryBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 82,
+      constraints: const BoxConstraints(minHeight: 82),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
         color: cardBg,
@@ -377,6 +382,8 @@ class _HistorySummaryBox extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: AppTextStyles.labelSm.copyWith(
               fontSize: 10.5,
@@ -446,20 +453,21 @@ class _DiagnosisHistoryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
                     children: [
-                      Expanded(
-                        child: Text(
-                          record.diseaseName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelLg.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: textColor,
-                          ),
+                      Text(
+                        AppStrings.tr(record.diseaseName),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelLg.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: textColor,
                         ),
                       ),
-                      const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -470,7 +478,7 @@ class _DiagnosisHistoryCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          record.statusLabel,
+                          AppStrings.tr(record.statusLabel),
                           style: AppTextStyles.labelSm.copyWith(
                             fontSize: 10,
                             color: statusText,
@@ -487,7 +495,7 @@ class _DiagnosisHistoryCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '${record.farmName} · ${record.timestamp}',
+                          '${record.farmName} · ${AppStrings.tr(record.timestamp)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bodySm.copyWith(
@@ -499,7 +507,10 @@ class _DiagnosisHistoryCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -519,26 +530,27 @@ class _DiagnosisHistoryCard extends StatelessWidget {
                               color: AppColors.primaryContainer,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'دقة %${record.confidencePercent}',
-                              style: AppTextStyles.labelSm.copyWith(
-                                fontSize: 10.5,
-                                color: AppColors.primaryContainer,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                AppStrings.tr('دقة %${record.confidencePercent}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.labelSm.copyWith(
+                                  fontSize: 10.5,
+                                  color: AppColors.primaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          record.actionSummary,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.labelSm.copyWith(
-                            fontSize: 11,
-                            color: subColor,
-                          ),
+                      Text(
+                        AppStrings.tr(record.actionSummary),
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelSm.copyWith(
+                          fontSize: 11,
+                          color: subColor,
                         ),
                       ),
                     ],

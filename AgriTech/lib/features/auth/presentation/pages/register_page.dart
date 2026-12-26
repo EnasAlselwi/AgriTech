@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/auth/auth_user.dart';
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 import '../../../../shared/widgets/social_auth_buttons.dart';
 
-/// Screen 2: Create Account (`إنشاء حساب جديد`) — Faithful implementation of `agritech_2`.
-/// Supports Farmer (`farmer`) and Buyer (`buyer`) email/password registration
-/// aligned with Laravel `POST /api/v1/auth/register` (never `admin`), plus
-/// buyer-only Google and Facebook social authentication via Firebase.
+/// Screen 2: Create Account (`إنشاء حساب جديد`) — Farmer-only mobile registration.
+/// Creates new Farmer accounts via Laravel `POST /api/v1/auth/register`
+/// (with `X-Client-Platform: mobile`), and supports Google farmer registration/login
+/// via Firebase. Buyer accounts use the separate web marketplace.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -29,7 +30,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  UserRole _selectedRole = UserRole.farmer; // UserRole.farmer | UserRole.buyer
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isSubmitting = false;
@@ -109,12 +109,34 @@ class _RegisterPageState extends State<RegisterPage> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
         phone: phone.isEmpty ? null : phone,
-        role: _selectedRole,
+        role: UserRole.farmer,
       );
       if (!mounted) return;
-      _showInfoSnackBar('تم إنشاء حسابك بنجاح! مرحباً بك في AgriTech');
+      if (!user.isEmailVerified) {
+        final sent = appState.lastVerificationEmailSent;
+        final delivery = appState.lastVerificationMailDelivery;
+        final String msg;
+        if (!sent || delivery == 'failed') {
+          msg =
+              AppStrings.tr('تم إنشاء حسابك، لكن تعذر إرسال رسالة التأكيد حالياً. يمكنك إعادة الإرسال من الشاشة التالية.');
+        } else if (delivery == 'logged_locally') {
+          msg =
+              AppStrings.tr('تم إنشاء حسابك وتوليد رمز التأكيد في سجل الخادم فقط (SMTP غير مهيأ).');
+        } else {
+          msg = AppStrings.tr('تم إنشاء حسابك! يرجى تأكيد بريدك الإلكتروني للمتابعة.');
+        }
+        _showInfoSnackBar(msg);
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.verifyEmail,
+          (route) => false,
+        );
+        return;
+      }
+      final targetRoute = await appState.resolvePostAuthRoute(user);
+      if (!mounted) return;
+      _showInfoSnackBar(AppStrings.of(context).registerSuccessToast);
       Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.homeRouteForRole(user.role),
+        targetRoute,
         (route) => false,
       );
     } on ApiException catch (e) {
@@ -122,7 +144,7 @@ class _RegisterPageState extends State<RegisterPage> {
       _showErrorSnackBar(e.userMessageAr);
     } catch (_) {
       if (!mounted) return;
-      _showErrorSnackBar('تعذر إنشاء الحساب حالياً. يرجى المحاولة مرة أخرى.');
+      _showErrorSnackBar(AppStrings.tr('تعذر إنشاء الحساب حالياً. يرجى المحاولة مرة أخرى.'));
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -140,22 +162,24 @@ class _RegisterPageState extends State<RegisterPage> {
       final user = provider == 'google'
           ? await appState.signInWithGoogle()
           : await appState.signInWithFacebook();
+      final targetRoute = await appState.resolvePostAuthRoute(user);
       if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil(
-        AppRoutes.homeRouteForRole(user.role),
+        targetRoute,
         (route) => false,
       );
     } on ApiException catch (e) {
       if (!mounted) return;
+      final isAr = AppStrings.of(context).isAr;
       if (e.isCancelled) {
-        _showInfoSnackBar(e.userMessageAr);
+        _showInfoSnackBar(e.localizedMessage(isAr));
       } else {
-        _showErrorSnackBar(e.userMessageAr);
+        _showErrorSnackBar(e.localizedMessage(isAr));
       }
     } catch (_) {
       if (!mounted) return;
       _showErrorSnackBar(
-        'تعذر إكمال التسجيل الاجتماعي. يرجى المحاولة مرة أخرى.',
+        AppStrings.tr('تعذر إكمال التسجيل الاجتماعي. يرجى المحاولة مرة أخرى.'),
       );
     } finally {
       if (mounted) {
@@ -178,16 +202,17 @@ class _RegisterPageState extends State<RegisterPage> {
         ? AppColors.onSurface
         : AppColors.surfaceContainerLow;
 
+    final strings = AppStrings.of(context);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechAuthHeader(
-              title: 'إنشاء حساب جديد',
-              subtitle: 'أنشئ حسابك للبدء في استخدام تطبيق AgriTech',
+            AgriTechAuthHeader(
+              title: strings.registerTitle,
+              subtitle: strings.registerSubtitle,
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
@@ -196,72 +221,9 @@ class _RegisterPageState extends State<RegisterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Account Type Selector (Farmer / Buyer — never Admin)
-                    Text(
-                      'نوع الحساب',
-                      style: AppTextStyles.labelMd.copyWith(
-                        color: textColor,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ChoiceChip(
-                            key: const Key('register_role_farmer'),
-                            label: const Center(child: Text('مزارع')),
-                            selected: _selectedRole == UserRole.farmer,
-                            showCheckmark: false,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelMd.copyWith(
-                              color: _selectedRole == UserRole.farmer
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: _selectedRole == UserRole.farmer
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: _isBusy
-                                ? null
-                                : (_) => setState(
-                                    () => _selectedRole = UserRole.farmer,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: ChoiceChip(
-                            key: const Key('register_role_buyer'),
-                            label: const Center(child: Text('مشتري')),
-                            selected: _selectedRole == UserRole.buyer,
-                            showCheckmark: false,
-                            selectedColor: AppColors.primaryContainer
-                                .withValues(alpha: 0.16),
-                            labelStyle: AppTextStyles.labelMd.copyWith(
-                              color: _selectedRole == UserRole.buyer
-                                  ? AppColors.primaryContainer
-                                  : textColor,
-                              fontWeight: _selectedRole == UserRole.buyer
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                            onSelected: _isBusy
-                                ? null
-                                : (_) => setState(
-                                    () => _selectedRole = UserRole.buyer,
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 16),
-
                     // Field 1: Full Name (mapped to first_name & last_name)
                     Text(
-                      'الاسم الكامل',
+                      AppStrings.tr('الاسم الكامل'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -274,7 +236,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أدخل اسمك الكامل (الاسم الأول والأخير)',
+                        hintText: AppStrings.tr('أدخل اسمك الكامل (الاسم الأول والأخير)'),
                         suffixIcon: const Icon(
                           Icons.badge_outlined,
                           size: 20,
@@ -283,7 +245,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'يرجى إدخال الاسم الكامل';
+                          return AppStrings.tr('يرجى إدخال الاسم الكامل');
                         }
                         return null;
                       },
@@ -293,7 +255,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Field 1b: Username (required by OpenAPI RegisterRequest)
                     Text(
-                      'اسم المستخدم',
+                      AppStrings.tr('اسم المستخدم'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -319,10 +281,10 @@ class _RegisterPageState extends State<RegisterPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty) {
-                          return 'يرجى إدخال اسم المستخدم';
+                          return AppStrings.tr('يرجى إدخال اسم المستخدم');
                         }
                         if (text.contains(' ')) {
-                          return 'اسم المستخدم يجب ألا يحتوي على مسافات';
+                          return AppStrings.tr('اسم المستخدم يجب ألا يحتوي على مسافات');
                         }
                         return null;
                       },
@@ -332,7 +294,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Field 2: Email
                     Text(
-                      'البريد الإلكتروني',
+                      AppStrings.tr('البريد الإلكتروني'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -359,17 +321,17 @@ class _RegisterPageState extends State<RegisterPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty || !text.contains('@')) {
-                          return 'يرجى إدخال بريد إلكتروني صحيح';
+                          return AppStrings.tr('يرجى إدخال بريد إلكتروني صحيح');
                         }
                         return null;
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
 
                     // Field 2b: Optional Phone (nullable at registration per OpenAPI v2.0.0)
                     Text(
-                      'رقم الهاتف (اختياري)',
+                      AppStrings.tr('رقم الهاتف (اختياري)'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -399,7 +361,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Field 3: Password
                     Text(
-                      'كلمة المرور',
+                      AppStrings.tr('كلمة المرور'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -413,7 +375,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أدخل كلمة المرور',
+                        hintText: AppStrings.tr('أدخل كلمة المرور'),
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -431,16 +393,16 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       validator: (value) {
                         if (value == null || value.length < 8) {
-                          return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+                          return AppStrings.tr('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
                         }
                         return null;
                       },
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: Text(
-                        '8 أحرف على الأقل، مع حرف كبير وحرف صغير ورقم.',
+                        AppStrings.tr('8 أحرف على الأقل، مع حرف كبير وحرف صغير ورقم.'),
                         style: AppTextStyles.bodySm.copyWith(color: subColor),
                       ),
                     ),
@@ -449,7 +411,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     // Field 4: Confirm Password
                     Text(
-                      'تأكيد كلمة المرور',
+                      AppStrings.tr('تأكيد كلمة المرور'),
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -463,7 +425,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       style: AppTextStyles.bodyMd.copyWith(color: textColor),
                       decoration: InputDecoration(
                         fillColor: inputFillColor,
-                        hintText: 'أعد إدخال كلمة المرور',
+                        hintText: AppStrings.tr('أعد إدخال كلمة المرور'),
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -482,7 +444,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       ),
                       validator: (value) {
                         if (value != _passwordController.text) {
-                          return 'كلمتا المرور غير متطابقتين';
+                          return AppStrings.tr('كلمتا المرور غير متطابقتين');
                         }
                         return null;
                       },
@@ -507,7 +469,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'إنشاء حساب',
+                                  AppStrings.tr('إنشاء حساب'),
                                   style: AppTextStyles.labelLg.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -532,7 +494,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو أنشئ حسابك باستخدام',
+                            AppStrings.tr('أو أنشئ حسابك باستخدام'),
                             style: AppTextStyles.labelSm.copyWith(
                               color: AppColors.outline,
                             ),
@@ -558,7 +520,7 @@ class _RegisterPageState extends State<RegisterPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'لديك حساب بالفعل؟',
+                          AppStrings.tr('لديك حساب بالفعل؟'),
                           style: AppTextStyles.bodyMd.copyWith(color: subColor),
                         ),
                         const SizedBox(width: 6),
@@ -574,7 +536,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             }
                           },
                           child: Text(
-                            'تسجيل الدخول',
+                            AppStrings.tr('تسجيل الدخول'),
                             style: AppTextStyles.labelLg.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -592,7 +554,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
                     const SizedBox(height: 24),
                     Text(
-                      'تطبيق AgriTech للزراعة الذكية',
+                      AppStrings.tr('تطبيق AgriTech للزراعة الذكية'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 13,

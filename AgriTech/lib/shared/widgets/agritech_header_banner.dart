@@ -162,8 +162,13 @@ class AgriTechInternalHeader extends StatelessWidget {
         : AppColors.authBannerBackground;
 
     final canPop = Navigator.of(context).canPop();
-    final shouldShowBack =
-        showBackButton || (replaceSettingsWithBackWhenCanPop && canPop);
+    final routeName = ModalRoute.of(context)?.settings.name;
+    final isMainSection =
+        AppRoutes.isFarmerMainRoute(routeName) ||
+        AppRoutes.isAdminMainRoute(routeName);
+    final shouldShowBack = isMainSection
+        ? false
+        : (showBackButton || (replaceSettingsWithBackWhenCanPop && canPop));
 
     return Stack(
       children: [
@@ -293,11 +298,13 @@ class AgriTechWhiteSheetContainer extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(18, 22, 18, 28),
     this.scrollController,
+    this.onRefresh,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final ScrollController? scrollController;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +312,18 @@ class AgriTechWhiteSheetContainer extends StatelessWidget {
     final sheetColor = isDark
         ? AppColors.inverseSurface
         : AppColors.surfaceContainerLowest;
+
+    final scrollable = Scrollbar(
+      controller: scrollController,
+      child: SingleChildScrollView(
+        controller: scrollController,
+        physics: onRefresh != null
+            ? const AlwaysScrollableScrollPhysics()
+            : null,
+        padding: padding,
+        child: child,
+      ),
+    );
 
     return Expanded(
       child: Container(
@@ -321,14 +340,13 @@ class AgriTechWhiteSheetContainer extends StatelessWidget {
             ),
           ],
         ),
-        child: Scrollbar(
-          controller: scrollController,
-          child: SingleChildScrollView(
-            controller: scrollController,
-            padding: padding,
-            child: child,
-          ),
-        ),
+        child: onRefresh != null
+            ? RefreshIndicator(
+                onRefresh: onRefresh!,
+                color: AppColors.primaryContainer,
+                child: scrollable,
+              )
+            : scrollable,
       ),
     );
   }

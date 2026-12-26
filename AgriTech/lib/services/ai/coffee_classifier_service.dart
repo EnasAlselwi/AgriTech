@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
+import '../../core/localization/app_strings.dart';
 
 class CoffeePredictionResult {
   const CoffeePredictionResult({
@@ -39,7 +40,7 @@ List<Float32List> _buildTtaTensorsIsolate(String imagePath) {
   final bytes = File(imagePath).readAsBytesSync();
   final rawDecoded = img.decodeImage(bytes);
   if (rawDecoded == null) {
-    throw ArgumentError('تعذر فك ترميز ملف الصورة المحدد.');
+    throw ArgumentError(AppStrings.tr('تعذر فك ترميز ملف الصورة المحدد.'));
   }
 
   final decoded = img.bakeOrientation(rawDecoded);
@@ -149,7 +150,7 @@ class CoffeeClassifierService {
     final gkIso = _gatekeeperIsolate;
     final dsIso = _diseaseIsolate;
     if (gkIso == null || dsIso == null) {
-      throw StateError('تعذر تهيئة نماذج التشخيص على الجهاز.');
+      throw StateError(AppStrings.tr('تعذر تهيئة نماذج التشخيص على الجهاز.'));
     }
 
     final ttaTensors = await compute(_buildTtaTensorsIsolate, imageFile.path);
@@ -174,7 +175,7 @@ class CoffeeClassifierService {
         confidence: 0.0,
         probabilities: const {},
         inferenceMs: sw.elapsedMilliseconds,
-        message: 'الصورة الملتقطة لا تحتوي على ورقة بن صالحة.',
+        message: AppStrings.tr('الصورة الملتقطة لا تحتوي على ورقة بن صالحة.'),
       );
     }
 
@@ -223,7 +224,7 @@ class CoffeeClassifierService {
         probabilities: probMap,
         inferenceMs: sw.elapsedMilliseconds,
         message:
-            'التشخيص غير مؤكد بدقة كافية (${(maxConfidence * 100).toStringAsFixed(0)}%). يرجى إعادة التصوير بإضاءة أوضح.',
+            AppStrings.tr('التشخيص غير مؤكد بدقة كافية (${(maxConfidence * 100).toStringAsFixed(0)}%). يرجى إعادة التصوير بإضاءة أوضح.'),
       );
     }
 

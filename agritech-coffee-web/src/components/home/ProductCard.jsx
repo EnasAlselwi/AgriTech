@@ -4,6 +4,7 @@ import { ShoppingBag, Check, MapPin } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useSettings } from '../../context/SettingsContext';
 import { openWhatsAppInquiry } from '../../services/whatsapp';
+import { formatProductPrice, normalizeCurrency } from '../../services/api';
 import WhatsAppIcon from '../icons/WhatsAppIcon';
 
 // مكوّن بطاقة المحصول المستقل بتصميم متجاوب يدعم إضافة السلة المباشرة والاستفسار السريع عبر واتساب
@@ -89,8 +90,12 @@ export default function ProductCard({
     ? (product.subtitle_en || product.subtitle || `${product.weight_en || product.weight || ''} - ${product.roast_level_en || product.roast_level || ''}`)
     : (product.subtitle || `${product.weight || ''} - ${product.roast_level || ''}`);
 
-  // احتساب السعر التقديري بالريال اليمني كإشارة مرجعية
-  const approximateYer = Math.round(product.price * 250).toLocaleString();
+  // عملة المنتج الفعلية مع حساب المقابل التقديري بالريال اليمني فقط عند تسعير المنتج بالدولار
+  const productCurrency = normalizeCurrency(product.currency);
+  const formattedPrice = formatProductPrice(product.price, productCurrency, isEnglish);
+  const approximateYer = productCurrency === 'USD'
+    ? Math.round((Number(product.price) || 0) * 250).toLocaleString()
+    : null;
 
   // معالجة النقر على زر الإضافة للسلة مع تأثير الطيران دون فتح واتساب
   const handleAddClick = (e) => {
@@ -189,14 +194,16 @@ export default function ProductCard({
             {displaySubtitle}
           </p>
 
-          {/* عرض السعر الأساسي ببروز واضح مع المقابل بالريال اليمني */}
+          {/* عرض السعر الأساسي بعملة المنتج الفعلية مع المقابل بالريال اليمني عند التسعير بالدولار */}
           <div className="flex items-baseline gap-1.5 pt-0.5">
             <span className="text-lg sm:text-xl text-primary dark:text-[#7BC662] font-extrabold tracking-tight" dir="ltr">
-              ${Number(product.price).toFixed(2)}
+              {formattedPrice}
             </span>
-            <span className="text-xs text-[#556650] dark:text-gray-400 font-normal">
-              ({approximateYer} {t('product.yerUnit')})
-            </span>
+            {approximateYer && (
+              <span className="text-xs text-[#556650] dark:text-gray-400 font-normal">
+                ({approximateYer} {t('product.yerUnit')})
+              </span>
+            )}
           </div>
 
           <p className="text-xs text-[#556650] dark:text-gray-300 line-clamp-2 leading-relaxed">

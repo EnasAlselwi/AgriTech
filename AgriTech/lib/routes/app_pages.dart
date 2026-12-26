@@ -13,11 +13,16 @@ import '../features/admin/presentation/pages/admin_product_details_page.dart';
 import '../features/admin/presentation/pages/admin_products_page.dart';
 import '../features/admin/presentation/pages/admin_reports_page.dart';
 import '../features/admin/presentation/pages/admin_rules_page.dart';
+import '../features/admin/presentation/pages/admin_support_tickets_page.dart';
 import '../features/admin/presentation/pages/admin_system_settings_page.dart';
 import '../features/admin/presentation/pages/admin_treatments_page.dart';
+import '../features/support/presentation/pages/my_support_tickets_page.dart';
+import '../features/support/presentation/pages/support_ticket_details_page.dart';
 import '../features/auth/presentation/pages/buyer_home_page.dart';
+import '../features/auth/presentation/pages/email_verification_waiting_page.dart';
 import '../features/auth/presentation/pages/forgot_password_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
+import '../features/auth/presentation/pages/privacy_terms_consent_page.dart';
 import '../features/auth/presentation/pages/register_page.dart';
 import '../features/diagnosis/presentation/pages/diagnosis_history_page.dart';
 import '../features/diagnosis/presentation/pages/diagnosis_page.dart';
@@ -47,6 +52,11 @@ abstract final class AppPages {
     AppRoutes.login: (context) => const LoginPage(),
     AppRoutes.register: (context) => const RegisterPage(),
     AppRoutes.forgotPassword: (context) => const ForgotPasswordPage(),
+    AppRoutes.verifyEmail: (context) => const EmailVerificationWaitingPage(),
+    AppRoutes.consent: (context) => const RoleGuard(
+      requiredRole: UserRole.farmer,
+      child: PrivacyTermsConsentPage(),
+    ),
     AppRoutes.buyerHome: (context) =>
         const RoleGuard(requiredRole: UserRole.buyer, child: BuyerHomePage()),
 
@@ -103,6 +113,17 @@ abstract final class AppPages {
         const RoleGuard(requiredRole: UserRole.farmer, child: MyProductsPage()),
     AppRoutes.myAccount: (context) =>
         const RoleGuard(requiredRole: UserRole.farmer, child: MyAccountPage()),
+    AppRoutes.mySupportTickets: (context) => const MySupportTicketsPage(),
+    AppRoutes.supportTicketDetails: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is SupportTicketDetailsArgs) {
+        return SupportTicketDetailsPage(
+          ticketId: args.ticketId,
+          isAdmin: args.isAdmin,
+        );
+      }
+      return const MySupportTicketsPage();
+    },
 
     // 14–15. Settings & General Settings Screens (No Bottom Navigation)
     AppRoutes.settings: (context) => const SettingsPage(),
@@ -158,6 +179,10 @@ abstract final class AppPages {
     AppRoutes.adminAccount: (context) => const RoleGuard(
       requiredRole: UserRole.admin,
       child: AdminAccountPage(),
+    ),
+    AppRoutes.adminSupportTickets: (context) => const RoleGuard(
+      requiredRole: UserRole.admin,
+      child: AdminSupportTicketsPage(),
     ),
   };
 }

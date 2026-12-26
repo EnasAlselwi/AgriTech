@@ -7,6 +7,8 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String forgotPassword = '/forgot-password';
+  static const String verifyEmail = '/verify-email';
+  static const String consent = '/consent';
   static const String buyerHome = '/buyer/home';
 
   // Farmer Application Screens (With Farmer 5-Tab Bottom Navigation Bar)
@@ -26,6 +28,8 @@ abstract final class AppRoutes {
   static const String farmFields = '/farm-fields';
   static const String myProducts = '/my-products';
   static const String myAccount = '/my-account';
+  static const String mySupportTickets = '/support/tickets';
+  static const String supportTicketDetails = '/support/tickets/details';
 
   // Settings Screens (No Bottom Navigation Bar)
   static const String settings = '/settings';
@@ -45,6 +49,15 @@ abstract final class AppRoutes {
   static const String adminReports = '/admin/reports';
   static const String adminDevices = '/admin/devices';
   static const String adminAccount = '/admin/account';
+  static const String adminSupportTickets = '/admin/support/tickets';
+
+  static const Set<String> adminMainRoutes = {
+    adminDashboard,
+    adminProducts,
+    adminReports,
+    adminDevices,
+    adminAccount,
+  };
 
   static const Set<String> adminOnlyRoutes = {
     adminDashboard,
@@ -60,6 +73,15 @@ abstract final class AppRoutes {
     adminReports,
     adminDevices,
     adminAccount,
+    adminSupportTickets,
+  };
+
+  static const Set<String> farmerMainRoutes = {
+    home,
+    monitoring,
+    diagnosis,
+    myFarms,
+    myAccount,
   };
 
   static const Set<String> farmerOnlyRoutes = {
@@ -79,10 +101,17 @@ abstract final class AppRoutes {
     farmFields,
     myProducts,
     myAccount,
+    mySupportTickets,
+    supportTicketDetails,
+    consent,
   };
 
   static bool isAdminRoute(String route) => adminOnlyRoutes.contains(route);
+  static bool isAdminMainRoute(String? route) =>
+      route != null && adminMainRoutes.contains(route);
   static bool isFarmerRoute(String route) => farmerOnlyRoutes.contains(route);
+  static bool isFarmerMainRoute(String? route) =>
+      route != null && farmerMainRoutes.contains(route);
   static bool isBuyerRoute(String route) => route == buyerHome;
 
   static String homeRouteForRole(UserRole role) {

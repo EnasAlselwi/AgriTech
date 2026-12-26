@@ -76,7 +76,7 @@ class FarmImageService
         }
 
         $relativePath = substr($imageUrl, strlen('/storage/'));
-        if ($relativePath !== '') {
+        if ($relativePath !== '' && ! str_contains($relativePath, '..') && ! str_contains($relativePath, '\\')) {
             Storage::disk('public')->delete($relativePath);
         }
     }

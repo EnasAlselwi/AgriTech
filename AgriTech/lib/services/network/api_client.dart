@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../core/config/api_config.dart';
 import '../../core/errors/api_exception.dart';
 import '../storage/secure_token_storage.dart';
+import '../../core/localization/app_strings.dart';
 
 /// Centralized HTTP client for the AgriTech Laravel REST API (`/api/v1`).
 ///
@@ -133,12 +134,17 @@ class ApiClient {
     Object? data,
     bool requiresAuth = true,
     bool skipUnauthorizedCallback = false,
+    Map<String, dynamic>? headers,
   }) async {
     return _sendWithFallback(
       () => _dio.post<dynamic>(
         path,
         data: data,
-        options: _requestOptions(requiresAuth, skipUnauthorizedCallback),
+        options: _requestOptions(
+          requiresAuth,
+          skipUnauthorizedCallback,
+          headers: headers,
+        ),
       ),
     );
   }
@@ -211,9 +217,11 @@ class ApiClient {
     bool requiresAuth,
     bool skipUnauthorizedCallback, {
     String? contentType,
+    Map<String, dynamic>? headers,
   }) {
     return Options(
       contentType: contentType,
+      headers: headers,
       extra: {
         'requiresAuth': requiresAuth,
         'skipUnauthorizedCallback': skipUnauthorizedCallback,
@@ -264,48 +272,117 @@ class ApiClient {
     throw ApiException(
       type: ApiErrorType.unknown,
       statusCode: response.statusCode,
-      userMessageAr: 'تنسيق الاستجابة الواردة من الخادم غير صالح.',
+      userMessageAr: AppStrings.tr('تنسيق الاستجابة الواردة من الخادم غير صالح.'),
     );
   }
 
   ApiException _mapDioException(DioException e) {
+    final targetHost = _formatTargetHost(e.requestOptions);
+    final rawDetail = '${e.error ?? ''} ${e.message ?? ''}'.toLowerCase();
+
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
+        return ApiException(
+          type: ApiErrorType.timeout,
+          serverMessage: 'Connection timed out reaching $targetHost.',
+          userMessageAr:
+              AppStrings.tr('انتهت مهلة الاتصال بالخادم ($targetHost). تأكد من أن الهاتف والكمبيوتر على نفس الشبكة وأن المنفذ مفتوح في جدار الحماية.'),
+        );
       case DioExceptionType.sendTimeout:
+        return ApiException(
+          type: ApiErrorType.timeout,
+          serverMessage: 'Send timeout while posting to $targetHost.',
+          userMessageAr:
+              AppStrings.tr('انتهت مهلة إرسال البيانات إلى الخادم ($targetHost). يرجى التحقق من جودة الشبكة والمحاولة مرة أخرى.'),
+        );
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.transformTimeout:
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.timeout,
+          serverMessage: 'Response timed out from $targetHost.',
           userMessageAr:
-              'انتهت مهلة الاتصال بالخادم. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.',
+              AppStrings.tr('انتهت مهلة انتظار استجابة الخادم ($targetHost). قد يكون الخادم مشغولاً، حاول مجدداً.'),
         );
       case DioExceptionType.connectionError:
-        return const ApiException(
-          type: ApiErrorType.network,
-          userMessageAr:
-              'تعذر الاتصال بالخادم. تأكد من تشغيل الخادم واتصالك بالشبكة.',
-        );
+      case DioExceptionType.unknown:
+        return _classifySocketOrNetworkError(rawDetail, targetHost);
       case DioExceptionType.badCertificate:
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.network,
-          userMessageAr: 'شهادة الأمان الخاصة بالخادم غير صالحة.',
+          serverMessage: 'Invalid TLS certificate from $targetHost.',
+          userMessageAr: AppStrings.tr('شهادة الأمان الخاصة بالخادم ($targetHost) غير صالحة.'),
         );
       case DioExceptionType.cancel:
-        return const ApiException(
+        return ApiException(
           type: ApiErrorType.cancelled,
-          userMessageAr: 'تم إلغاء الطلب.',
+          userMessageAr: AppStrings.tr('تم إلغاء الطلب.'),
         );
       case DioExceptionType.badResponse:
         return ApiException.fromHttpResponse(
           statusCode: e.response?.statusCode,
           data: e.response?.data,
         );
-      case DioExceptionType.unknown:
-        return const ApiException(
-          type: ApiErrorType.network,
-          userMessageAr:
-              'تعذر إكمال الاتصال بالشبكة. يرجى المحاولة مرة أخرى لاحقاً.',
-        );
     }
+  }
+
+  ApiException _classifySocketOrNetworkError(
+    String rawDetail,
+    String targetHost,
+  ) {
+    if (rawDetail.contains('formatexception') ||
+        rawDetail.contains('unexpected character')) {
+      return ApiException(
+        type: ApiErrorType.serverError,
+        serverMessage: 'Malformed non-JSON response received from $targetHost.',
+        userMessageAr:
+            AppStrings.tr('استجابة الخادم ($targetHost) غير صالحة وليست بصيغة JSON. يرجى مراجعة سجلات الخادم.'),
+      );
+    }
+    if (rawDetail.contains('connection refused') ||
+        rawDetail.contains('errno = 111') ||
+        rawDetail.contains('errno = 61')) {
+      return ApiException(
+        type: ApiErrorType.network,
+        serverMessage: 'Connection refused by $targetHost.',
+        userMessageAr:
+            AppStrings.tr('تم رفض الاتصال من الخادم ($targetHost). تأكد من تشغيل خادم Laravel على المنفذ الصحيح وعدم حظره بجدار الحماية.'),
+      );
+    }
+    if (rawDetail.contains('failed host lookup') ||
+        rawDetail.contains('nodename') ||
+        rawDetail.contains('no address associated')) {
+      return ApiException(
+        type: ApiErrorType.network,
+        serverMessage: 'DNS lookup failed for $targetHost.',
+        userMessageAr:
+            AppStrings.tr('تعذر ترجمة اسم مضيف الخادم DNS ($targetHost). تحقق من رابط API واتصال الشبكة.'),
+      );
+    }
+    if (rawDetail.contains('network is unreachable') ||
+        rawDetail.contains('no route to host') ||
+        rawDetail.contains('errno = 101') ||
+        rawDetail.contains('errno = 113') ||
+        rawDetail.contains('errno = 51')) {
+      return ApiException(
+        type: ApiErrorType.network,
+        serverMessage: 'Network unreachable for $targetHost.',
+        userMessageAr:
+            AppStrings.tr('لا توجد شبكة متاحة للوصول إلى الخادم ($targetHost). يرجى تفعيل Wi-Fi والتأكد من الاتصال بنفس شبكة الكمبيوتر.'),
+      );
+    }
+    return ApiException(
+      type: ApiErrorType.network,
+      serverMessage: 'Network connection failed reaching $targetHost.',
+      userMessageAr:
+          AppStrings.tr('تعذر الاتصال بالخادم ($targetHost). تأكد من تشغيل الخادم واتصالك بنفس الشبكة.'),
+    );
+  }
+
+  String _formatTargetHost(RequestOptions options) {
+    final uri = options.uri;
+    if (uri.hasAuthority && uri.authority.isNotEmpty) {
+      return '${uri.scheme}://${uri.authority}';
+    }
+    return options.baseUrl;
   }
 }

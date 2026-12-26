@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from '../config/siteConfig';
+import { formatProductPrice, normalizeCurrency } from './api';
 
 // رقم الهاتف الافتراضي للتواصل وخدمة العملاء من ملف الإعدادات المركزي
 export const DEFAULT_WHATSAPP_PHONE = SITE_CONFIG.contact.whatsappNumber;
@@ -75,12 +76,14 @@ export function formatOrderMessage(order, customerInfo = {}, isEnglish = false) 
   // تكرار عناصر الطلب وتنسيق السعر والكمية لكل منتج
   if (Array.isArray(order.items) && order.items.length > 0) {
     order.items.forEach((item, index) => {
-      const itemTotal = (item.price * item.quantity).toFixed(2);
+      const currency = normalizeCurrency(item.currency);
+      const unitFormatted = formatProductPrice(item.price, currency, isEng);
+      const itemTotalFormatted = formatProductPrice((Number(item.price) || 0) * (Number(item.quantity) || 1), currency, isEng);
       lines.push(`${index + 1}. *${item.name}*`);
       lines.push(
         isEng
-          ? `   Qty: ${item.quantity} | Price: $${Number(item.price).toFixed(2)} | Total: $${itemTotal}`
-          : `   الكمية: ${item.quantity} | السعر: $${Number(item.price).toFixed(2)} | الإجمالي: $${itemTotal}`
+          ? `   Qty: ${item.quantity} | Price: ${unitFormatted} | Total: ${itemTotalFormatted}`
+          : `   الكمية: ${item.quantity} | السعر: ${unitFormatted} | الإجمالي: ${itemTotalFormatted}`
       );
     });
   } else {
@@ -94,8 +97,21 @@ export function formatOrderMessage(order, customerInfo = {}, isEnglish = false) 
   }
 
   // إضافة الإجمالي والملاحظة الختامية المناسبة لنوع الطلب
+  const orderCurrencies = Array.isArray(order.items)
+    ? Array.from(new Set(order.items.map((i) => normalizeCurrency(i.currency))))
+    : ['USD'];
+  const totalFormatted = orderCurrencies.length === 1
+    ? formatProductPrice(order.total_price || 0, orderCurrencies[0], isEng)
+    : orderCurrencies
+        .map((curr) => {
+          const sum = order.items
+            .filter((i) => normalizeCurrency(i.currency) === curr)
+            .reduce((acc, i) => acc + (Number(i.price) || 0) * (Number(i.quantity) || 1), 0);
+          return formatProductPrice(sum, curr, isEng);
+        })
+        .join(' + ');
   lines.push('---------------------------------------');
-  lines.push(`*${isEng ? 'Total Amount' : 'الإجمالي الكلي'}:* $${Number(order.total_price || 0).toFixed(2)}`);
+  lines.push(`*${isEng ? 'Total Amount' : 'الإجمالي الكلي'}:* ${totalFormatted}`);
   lines.push('');
 
   const note = isReservation
@@ -116,7 +132,7 @@ export function formatOrderMessage(order, customerInfo = {}, isEnglish = false) 
 export function formatInquiryMessage(product, isEnglish = false) {
   const name = isEnglish ? (product.name_en || product.name) : product.name;
   const origin = isEnglish ? (product.origin_en || product.origin) : product.origin;
-  const price = Number(product.price).toFixed(2);
+  const priceFormatted = formatProductPrice(product.price, product.currency, isEnglish);
 
   if (isEnglish) {
     const lines = [
@@ -125,7 +141,7 @@ export function formatInquiryMessage(product, isEnglish = false) {
       '---------------------------------------',
       `Product: *${name}*`,
       origin ? `Origin: ${origin}` : '',
-      `Reference Price: $${price}`,
+      `Reference Price: ${priceFormatted}`,
       '',
       `Hello, I would like to inquire about this lot regarding availability, current harvest dispatch, and cupping profile.`,
     ].filter(Boolean);
@@ -138,7 +154,7 @@ export function formatInquiryMessage(product, isEnglish = false) {
     '---------------------------------------',
     `المحصول: *${name}*`,
     origin ? `المصدر: ${origin}` : '',
-    `السعر المرجعي: $${price}`,
+    `السعر المرجعي: ${priceFormatted}`,
     '',
     `مرحباً، أرغب بالاستفسار عن محصول (${name})، ومواعيد توفره والشحن المباشر من المزرعة.`,
   ].filter(Boolean);

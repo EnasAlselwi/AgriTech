@@ -25,6 +25,7 @@ use App\Services\Firebase\FirebaseIdTokenVerifier;
 use App\Services\Firebase\HttpFirebaseMessagingService;
 use App\Services\Firebase\HttpFirebaseRealtimeDatabaseService;
 use App\Services\Firebase\HttpFirebaseStorageService;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -51,5 +52,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(DiseaseCaseLog::class, DiseaseCaseLogPolicy::class);
         Gate::policy(SupportTicket::class, SupportTicketPolicy::class);
         Gate::policy(Notification::class, NotificationPolicy::class);
+
+        if ($this->app->runningInConsole() && class_exists(ServeCommand::class)) {
+            foreach (['TMP', 'TEMP', 'TMPDIR', 'LOCALAPPDATA'] as $envVar) {
+                if (! in_array($envVar, ServeCommand::$passthroughVariables, true)) {
+                    ServeCommand::$passthroughVariables[] = $envVar;
+                }
+            }
+        }
     }
 }

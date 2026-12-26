@@ -8,9 +8,12 @@ use App\Http\Requests\Marketplace\StoreProductRequest;
 use App\Http\Requests\Marketplace\UpdateProductRequest;
 use App\Models\Farm;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\ExchangeRateService;
+use App\Services\NotificationDispatchService;
 use App\Services\ProductImageService;
 use App\Services\ProductModerationService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +24,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly ExchangeRateService $exchangeRates,
         private readonly ProductModerationService $moderation,
+        private readonly NotificationDispatchService $notifications,
     ) {}
 
     public function indexPublic(Request $request): JsonResponse
@@ -164,18 +168,107 @@ class ProductController extends Controller
         $farm = Farm::query()->findOrFail($data['farm_id']);
         Gate::authorize('update', $farm);
 
-        $product = Product::query()->create([
-            ...$data,
-            'publication_status' => 'pending',
-            'published_at' => null,
-        ]);
+        $clientEventId = isset($data['client_event_id']) ? trim((string) $data['client_event_id']) : '';
+        $data['client_event_id'] = $clientEventId !== '' ? $clientEventId : null;
+
+        if ($data['client_event_id'] !== null) {
+            $existing = Product::query()->where('client_event_id', $data['client_event_id'])->first();
+            if ($existing) {
+                return $this->resolveExistingProductResponse($existing, (int) $farm->farm_id, $data);
+            }
+        }
+
+        try {
+            $product = Product::query()->create([
+                ...$data,
+                'publication_status' => 'pending',
+                'published_at' => null,
+            ]);
+        } catch (QueryException $e) {
+            if ($data['client_event_id'] !== null) {
+                $existing = Product::query()->where('client_event_id', $data['client_event_id'])->first();
+                if ($existing) {
+                    return $this->resolveExistingProductResponse($existing, (int) $farm->farm_id, $data);
+                }
+            }
+            throw $e;
+        }
+
+        $this->notifyAdminsNewPendingProduct($product, $request->user());
 
         $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
 
         return response()->json([
             'success' => true,
+            'deduplicated' => false,
             'data' => $this->formatProduct($product->load(['farm', 'images']), $rate),
         ], 201);
+    }
+
+    private function notifyAdminsNewPendingProduct(Product $product, ?User $creator): void
+    {
+        $admins = User::query()
+            ->where('role', 'admin')
+            ->where('account_status', 'active')
+            ->where('notifications_enabled', true)
+            ->get();
+
+        foreach ($admins as $admin) {
+            if ($creator !== null && (int) $admin->user_id === (int) $creator->user_id) {
+                continue;
+            }
+            $isAr = ($admin->preferred_language ?? 'ar') !== 'en';
+            $title = $isAr ? 'منتج جديد بانتظار المراجعة' : 'New Product Awaiting Review';
+            $message = $isAr
+                ? "تمت إضافة المنتج '{$product->product_name}' وهو بانتظار مراجعتك."
+                : "Product '{$product->product_name}' was submitted and is awaiting review.";
+
+            $this->notifications->notifyUser(
+                userId: (int) $admin->user_id,
+                title: $title,
+                message: $message,
+                notificationType: 'system',
+                referenceId: (int) $product->product_id,
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveExistingProductResponse(Product $existing, int $farmId, array $data): JsonResponse
+    {
+        if ((int) $existing->farm_id !== $farmId) {
+            return $this->idempotencyConflictResponse('product');
+        }
+
+        $matches = (string) $existing->product_name === (string) ($data['product_name'] ?? '')
+            && (string) ($existing->description ?? '') === (string) ($data['description'] ?? '')
+            && (int) $existing->price === (int) ($data['price'] ?? -1)
+            && (string) $existing->currency === (string) ($data['currency'] ?? '')
+            && (int) $existing->available_quantity === (int) ($data['available_quantity'] ?? -1)
+            && (string) $existing->unit_of_measure === (string) ($data['unit_of_measure'] ?? '');
+
+        if (! $matches) {
+            return $this->idempotencyConflictResponse('product');
+        }
+
+        $rate = $this->exchangeRates->getCurrentRate()['rate_scaled'];
+
+        return response()->json([
+            'success' => true,
+            'deduplicated' => true,
+            'data' => $this->formatProduct($existing->load(['farm', 'images']), $rate),
+        ]);
+    }
+
+    private function idempotencyConflictResponse(string $resource): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => "Conflict: client_event_id has already been used with a different {$resource} payload.",
+            'error_code' => 'IDEMPOTENCY_PAYLOAD_CONFLICT',
+        ], 409);
     }
 
     public function update(UpdateProductRequest $request, Product $product): JsonResponse

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../routes/app_routes.dart';
@@ -46,7 +47,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'تم إرسال رمز إعادة التعيين إلى ${_emailController.text.trim()} (راجع بريدك أو سجل الخادم المحلي)',
+            AppStrings.tr('تم إرسال رمز إعادة التعيين إلى ${_emailController.text.trim()} (راجع بريدك أو سجل الخادم المحلي)'),
             style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
           ),
           backgroundColor: AppColors.primaryContainer,
@@ -61,8 +62,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذر إرسال الرمز، يرجى المحاولة لاحقاً.'),
+        SnackBar(
+          content: Text(AppStrings.tr('تعذر إرسال الرمز، يرجى المحاولة لاحقاً.')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -83,8 +84,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.'),
+        SnackBar(
+          content: Text(AppStrings.tr('تم تحديث كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.')),
           backgroundColor: AppColors.primaryContainer,
         ),
       );
@@ -117,17 +118,19 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ? AppColors.onSurface
         : AppColors.surfaceContainerLow;
 
+    final strings = AppStrings.of(context);
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechAuthHeader(
-              title: 'استعادة كلمة المرور',
-              subtitle:
-                  'أدخل بريدك الإلكتروني المسجل لإعادة تعيين كلمة المرور.',
+            AgriTechAuthHeader(
+              title: strings.isAr ? 'استعادة كلمة المرور' : 'Reset Password',
+              subtitle: strings.isAr
+                  ? 'أدخل بريدك الإلكتروني المسجل لإعادة تعيين كلمة المرور.'
+                  : 'Enter your registered email address to reset your password.',
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
@@ -137,7 +140,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'البريد الإلكتروني',
+                      strings.emailLabel,
                       style: AppTextStyles.labelMd.copyWith(
                         color: textColor,
                         fontWeight: FontWeight.w600,
@@ -164,7 +167,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       validator: (value) {
                         final text = value?.trim() ?? '';
                         if (text.isEmpty || !text.contains('@')) {
-                          return 'يرجى إدخال بريد إلكتروني صحيح';
+                          return AppStrings.tr('يرجى إدخال بريد إلكتروني صحيح');
                         }
                         return null;
                       },
@@ -173,7 +176,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     if (_codeSent) ...[
                       const SizedBox(height: 14),
                       Text(
-                        'رمز التحقق (6 أرقام)',
+                        AppStrings.tr('رمز التحقق (6 أرقام)'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w600,
@@ -195,14 +198,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         validator: (v) {
                           if (!_codeSent) return null;
                           if ((v?.trim().length ?? 0) != 6) {
-                            return 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+                            return AppStrings.tr('يرجى إدخال رمز التحقق المكون من 6 أرقام');
                           }
                           return null;
                         },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(
-                        'كلمة المرور الجديدة',
+                        AppStrings.tr('كلمة المرور الجديدة'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w600,
@@ -216,7 +219,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         style: AppTextStyles.bodyMd.copyWith(color: textColor),
                         decoration: InputDecoration(
                           fillColor: inputFillColor,
-                          hintText: '8 أحرف على الأقل',
+                          hintText: AppStrings.tr('8 أحرف على الأقل'),
                           suffixIcon: IconButton(
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
@@ -231,14 +234,14 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         validator: (v) {
                           if (!_codeSent) return null;
                           if ((v?.length ?? 0) < 8) {
-                            return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+                            return AppStrings.tr('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
                           }
                           return null;
                         },
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(
-                        'تأكيد كلمة المرور الجديدة',
+                        AppStrings.tr('تأكيد كلمة المرور الجديدة'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w600,
@@ -252,19 +255,19 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         style: AppTextStyles.bodyMd.copyWith(color: textColor),
                         decoration: InputDecoration(
                           fillColor: inputFillColor,
-                          hintText: 'أعد إدخال كلمة المرور',
+                          hintText: AppStrings.tr('أعد إدخال كلمة المرور'),
                         ),
                         validator: (v) {
                           if (!_codeSent) return null;
                           if (v != _passwordController.text) {
-                            return 'كلمتا المرور غير متطابقتين';
+                            return AppStrings.tr('كلمتا المرور غير متطابقتين');
                           }
                           return null;
                         },
                       ),
                     ],
 
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     // Primary Button
                     ElevatedButton(
@@ -290,8 +293,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           ],
                           Text(
                             _codeSent
-                                ? 'تأكيد وتحديث كلمة المرور'
-                                : 'إرسال رمز إعادة التعيين',
+                                ? AppStrings.tr('تأكيد وتحديث كلمة المرور')
+                                : AppStrings.tr('إرسال رمز إعادة التعيين'),
                             style: AppTextStyles.labelLg.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -312,7 +315,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: _isSubmitting ? null : _handleSendResetLink,
-                        child: const Text('إعادة إرسال الرمز'),
+                        child: Text(AppStrings.tr('إعادة إرسال الرمز')),
                       ),
                     ],
 
@@ -325,7 +328,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'أو',
+                            AppStrings.tr('أو'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: subColor,
                             ),
@@ -353,7 +356,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'العودة إلى تسجيل الدخول',
+                            AppStrings.tr('العودة إلى تسجيل الدخول'),
                             style: AppTextStyles.labelMd.copyWith(
                               color: isDark
                                   ? AppColors.inversePrimary
@@ -375,7 +378,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
                     const SizedBox(height: 24),
                     Text(
-                      'تطبيق AgriTech للزراعة الذكية',
+                      AppStrings.tr('تطبيق AgriTech للزراعة الذكية'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 13,

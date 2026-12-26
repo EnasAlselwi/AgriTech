@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../routes/app_routes.dart';
 import '../../shared/widgets/agritech_header_banner.dart';
 import '../config/app_state.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'demo_auth_service.dart';
@@ -34,24 +35,33 @@ class RoleGuard extends StatelessWidget {
         ? AppColors.outlineVariant
         : AppColors.onSurfaceVariant;
 
+    final strings = AppStrings.of(context);
     final targetRoute = AppRoutes.homeRouteForRole(currentRole);
     final targetButtonLabel = switch (currentRole) {
-      UserRole.admin => 'العودة إلى لوحة التحكم',
-      UserRole.buyer => 'العودة إلى حساب المشتري',
-      UserRole.farmer => 'العودة إلى الرئيسية للمزارع',
+      UserRole.admin => strings.isAr
+          ? AppStrings.tr('العودة إلى لوحة التحكم')
+          : 'Back to Admin Dashboard',
+      UserRole.buyer => strings.isAr
+          ? AppStrings.tr('العودة إلى حساب المشتري')
+          : 'Back to Buyer Account',
+      UserRole.farmer => strings.isAr
+          ? AppStrings.tr('العودة إلى الرئيسية للمزارع')
+          : 'Back to Farmer Home',
     };
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: strings.textDirection,
       child: Scaffold(
         key: const Key('rbac_unauthorized_screen'),
         backgroundColor: bgColor,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'وصول غير مصرح',
-              subtitle: 'التحكم بالصلاحيات والأدوار في النظام',
+            AgriTechInternalHeader(
+              title: strings.isAr ? 'وصول غير مصرح' : 'Unauthorized Access',
+              subtitle: strings.isAr
+                  ? 'التحكم بالصلاحيات والأدوار في النظام'
+                  : 'Role-based access control',
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -84,7 +94,7 @@ class RoleGuard extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'غير مصرح بالوصول إلى هذه الواجهة',
+                      AppStrings.tr('غير مصرح بالوصول إلى هذه الواجهة'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.headlineSm.copyWith(
                         color: textColor,
@@ -94,8 +104,8 @@ class RoleGuard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       requiredRole == UserRole.admin
-                          ? 'هذه الواجهة مخصصة لحساب مسؤول النظام (Admin) فقط ولا يمكن لحساب المزارع الوصول إليها.'
-                          : 'هذه الواجهة مخصصة لحساب المزارع فقط، يرجى استخدام لوحة تحكم مسؤول النظام.',
+                          ? AppStrings.tr('هذه الواجهة مخصصة لحساب مسؤول النظام (Admin) فقط ولا يمكن لحساب المزارع الوصول إليها.')
+                          : AppStrings.tr('هذه الواجهة مخصصة لحساب المزارع فقط، يرجى استخدام لوحة تحكم مسؤول النظام.'),
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bodyMd.copyWith(color: subColor),
                     ),

@@ -303,6 +303,211 @@ class SocialAuthenticationTest extends TestCase
         $this->assertNull($admin->refresh()->firebase_uid);
     }
 
+    public function test_google_unified_social_allows_farmer_rejects_admin_and_never_creates_admin(): void
+    {
+        $farmer = User::factory()->farmer()->create(['email' => 'farmer.google@example.com']);
+        Farmer::factory()->create(['user_id' => $farmer->user_id]);
+        $admin = User::factory()->admin()->create(['email' => 'admin.google@example.com']);
+
+        $farmerToken = str_repeat('k', 32).'.google_farmer_unified';
+        $this->fakeVerifier->registerToken($farmerToken, [
+            'uid' => 'google-uid-farmer-unified',
+            'email' => 'farmer.google@example.com',
+            'email_verified' => true,
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        $adminToken = str_repeat('j', 32).'.google_admin_unified';
+        $this->fakeVerifier->registerToken($adminToken, [
+            'uid' => 'google-uid-admin-unified',
+            'email' => 'admin.google@example.com',
+            'email_verified' => true,
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        $newUserToken = str_repeat('h', 32).'.google_new_spoof_admin';
+        $this->fakeVerifier->registerToken($newUserToken, [
+            'uid' => 'google-uid-new-spoof',
+            'email' => 'new.spoof@example.com',
+            'email_verified' => true,
+            'name' => 'New User',
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        // Farmer allowed & role preserved; no buyer profile created
+        $this->postJson('/api/v1/auth/social', [
+            'provider' => 'google',
+            'id_token' => $farmerToken,
+            'role' => 'admin',
+        ])->assertOk()
+            ->assertJsonPath('data.user.user_id', $farmer->user_id)
+            ->assertJsonPath('data.user.role', 'farmer');
+        $this->assertSame('google-uid-farmer-unified', $farmer->refresh()->firebase_uid);
+        $this->assertDatabaseMissing('buyers', ['user_id' => $farmer->user_id]);
+
+        // Admin strictly rejected
+        $this->postJson('/api/v1/auth/social', [
+            'provider' => 'google',
+            'id_token' => $adminToken,
+        ])->assertForbidden();
+        $this->assertNull($admin->refresh()->firebase_uid);
+
+        // Brand-new Google user spoofing role=admin MUST become buyer (web marketplace)
+        $this->postJson('/api/v1/auth/social', [
+            'provider' => 'google',
+            'id_token' => $newUserToken,
+            'role' => 'admin',
+        ])->assertCreated()
+            ->assertJsonPath('data.user.role', 'buyer');
+    }
+
+    public function test_mobile_google_auth_creates_farmers_only_and_rejects_existing_buyer_and_admin(): void
+    {
+        $existingFarmer = User::factory()->farmer()->create(['email' => 'existing.mobile.farmer@example.com']);
+        Farmer::factory()->create(['user_id' => $existingFarmer->user_id]);
+
+        $existingBuyer = User::factory()->buyer()->create(['email' => 'existing.mobile.buyer@example.com']);
+        Buyer::factory()->create(['user_id' => $existingBuyer->user_id]);
+
+        $existingAdmin = User::factory()->admin()->create(['email' => 'existing.mobile.admin@example.com']);
+
+        $newFarmerToken = str_repeat('m', 32).'.google_mobile_new_farmer';
+        $this->fakeVerifier->registerToken($newFarmerToken, [
+            'uid' => 'google-uid-mobile-new-farmer',
+            'email' => 'brandnew.farmer@example.com',
+            'email_verified' => true,
+            'name' => 'Saleh',
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        $existingFarmerToken = str_repeat('n', 32).'.google_mobile_existing_farmer';
+        $this->fakeVerifier->registerToken($existingFarmerToken, [
+            'uid' => 'google-uid-mobile-existing-farmer',
+            'email' => 'existing.mobile.farmer@example.com',
+            'email_verified' => true,
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        $existingBuyerToken = str_repeat('o', 32).'.google_mobile_existing_buyer';
+        $this->fakeVerifier->registerToken($existingBuyerToken, [
+            'uid' => 'google-uid-mobile-existing-buyer',
+            'email' => 'existing.mobile.buyer@example.com',
+            'email_verified' => true,
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        $existingAdminToken = str_repeat('p', 32).'.google_mobile_existing_admin';
+        $this->fakeVerifier->registerToken($existingAdminToken, [
+            'uid' => 'google-uid-mobile-existing-admin',
+            'email' => 'existing.mobile.admin@example.com',
+            'email_verified' => true,
+            'sign_in_provider' => 'google.com',
+        ]);
+
+        // 1. New mobile Google account creates farmer (ignoring spoofed buyer/admin role)
+        $created = $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/social', [
+                'provider' => 'google',
+                'id_token' => $newFarmerToken,
+                'role' => 'buyer',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('message', 'Farmer account created and logged in with Google successfully.')
+            ->assertJsonPath('data.user.role', 'farmer')
+            ->assertJsonPath('data.user.last_name', 'Farmer')
+            ->assertJsonPath('data.user.buyer', null);
+        $newFarmerId = (int) $created->json('data.user.user_id');
+        $this->assertNotNull($created->json('data.user.farmer'));
+        $this->assertDatabaseHas('farmers', ['user_id' => $newFarmerId]);
+        $this->assertDatabaseMissing('buyers', ['user_id' => $newFarmerId]);
+        $this->assertNotNull(User::find($newFarmerId)?->email_verified_at);
+
+        // Repeat login reuses same farmer (no duplicate)
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/social', [
+                'provider' => 'google',
+                'id_token' => $newFarmerToken,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.user.user_id', $newFarmerId);
+
+        // 2. Existing farmer links firebase_uid safely
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/social', [
+                'provider' => 'google',
+                'id_token' => $existingFarmerToken,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.user.user_id', $existingFarmer->user_id)
+            ->assertJsonPath('data.user.role', 'farmer');
+        $this->assertSame('google-uid-mobile-existing-farmer', $existingFarmer->refresh()->firebase_uid);
+        $this->assertDatabaseMissing('buyers', ['user_id' => $existingFarmer->user_id]);
+
+        // 3. Existing buyer rejected (403) without linking or conversion
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/social', [
+                'provider' => 'google',
+                'id_token' => $existingBuyerToken,
+            ])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Buyer accounts use the web marketplace. This mobile app is for farmers only.');
+        $this->assertSame('buyer', $existingBuyer->refresh()->role);
+        $this->assertNull($existingBuyer->firebase_uid);
+        $this->assertDatabaseHas('buyers', ['user_id' => $existingBuyer->user_id]);
+
+        // 4. Existing admin rejected (403)
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/social', [
+                'provider' => 'google',
+                'id_token' => $existingAdminToken,
+            ])
+            ->assertForbidden();
+        $this->assertNull($existingAdmin->refresh()->firebase_uid);
+
+        // 5. Mobile email/password registration rejects buyer and admin (422) and creates farmer
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/register', [
+                'username' => 'mob_buyer_blocked',
+                'first_name' => 'Test',
+                'last_name' => 'Buyer',
+                'email' => 'mob.buyer.blocked@example.com',
+                'password' => 'Password123',
+                'role' => 'buyer',
+            ])->assertStatus(422);
+
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/register', [
+                'username' => 'mob_admin_blocked',
+                'first_name' => 'Test',
+                'last_name' => 'Admin',
+                'email' => 'mob.admin.blocked@example.com',
+                'password' => 'Password123',
+                'role' => 'admin',
+            ])->assertStatus(422);
+
+        $this->withHeaders(['X-Client-Platform' => 'mobile'])
+            ->postJson('/api/v1/auth/register', [
+                'username' => 'mob_farmer_default',
+                'first_name' => 'Ali',
+                'last_name' => 'Farmer',
+                'email' => 'mob.farmer.default@example.com',
+                'password' => 'Password123',
+            ])->assertCreated()
+            ->assertJsonPath('data.user.role', 'farmer');
+
+        // 6. Web marketplace (no mobile header) still registers buyers
+        $this->defaultHeaders = [];
+        $this->postJson('/api/v1/auth/register', [
+            'username' => 'web_buyer_ok',
+            'first_name' => 'Mona',
+            'last_name' => 'Buyer',
+            'email' => 'web.buyer.ok@example.com',
+            'password' => 'Password123',
+            'role' => 'buyer',
+        ])->assertCreated()
+            ->assertJsonPath('data.user.role', 'buyer');
+    }
+
     public function test_facebook_rejects_conflicting_firebase_uid_links(): void
     {
         $buyerA = User::factory()->buyer()->create([

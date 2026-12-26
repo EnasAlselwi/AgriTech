@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/localization/app_strings.dart';
 
 /// Social login buttons ("المتابعة باستخدام Google" and "المتابعة باستخدام Facebook")
 /// matching the exact SVG logos and containers in `agritech_8` and `agritech_2`.
@@ -34,12 +35,12 @@ class SocialAuthButtons extends StatelessWidget {
       children: [
         _SocialButtonTile(
           key: const Key('social_google_button'),
-          label: 'المتابعة باستخدام Google',
+          label: AppStrings.tr('المتابعة باستخدام Google'),
           bgColor: bgColor,
           borderColor: borderColor,
           isLoading: loadingProvider == 'google',
           isDisabled: isDisabled,
-          leadingIcon: const SizedBox(
+          leadingIcon: SizedBox(
             width: 20,
             height: 20,
             child: CustomPaint(painter: _GoogleLogoPainter()),
@@ -49,7 +50,7 @@ class SocialAuthButtons extends StatelessWidget {
         const SizedBox(height: 12),
         _SocialButtonTile(
           key: const Key('social_facebook_button'),
-          label: 'المتابعة باستخدام Facebook',
+          label: AppStrings.tr('المتابعة باستخدام Facebook'),
           bgColor: bgColor,
           borderColor: borderColor,
           isLoading: loadingProvider == 'facebook',
@@ -116,11 +117,15 @@ class _SocialButtonTile extends StatelessWidget {
                 else
                   leadingIcon,
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: AppTextStyles.labelMd.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

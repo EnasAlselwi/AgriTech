@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
 use Database\Seeders\ExchangeRateSettingSeeder;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -150,5 +151,117 @@ class Phase1cMarketplaceTest extends TestCase
             ->assertJsonPath('data.order_status', 'cancelled');
 
         $this->assertSame(100, $product->fresh()->available_quantity);
+    }
+
+    public function test_serve_command_passes_temp_env_vars_for_windows_file_uploads(): void
+    {
+        $this->assertContains('TMP', ServeCommand::$passthroughVariables);
+        $this->assertContains('TEMP', ServeCommand::$passthroughVariables);
+        $this->assertContains('TMPDIR', ServeCommand::$passthroughVariables);
+        $this->assertContains('LOCALAPPDATA', ServeCommand::$passthroughVariables);
+    }
+
+    public function test_product_create_workflow_permissions_validation_and_approval_visibility(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $farmer = Farmer::factory()->create();
+        $otherFarmer = Farmer::factory()->create();
+        $buyer = Buyer::factory()->create();
+        $farm = Farm::factory()->create(['farmer_id' => $farmer->farmer_id]);
+
+        $payload = [
+            'farm_id' => $farm->farm_id,
+            'product_name' => 'بن حرازي',
+            'description' => 'محصول بن يمني مختار بعناية.',
+            'price' => 150000,
+            'currency' => 'YER',
+            'available_quantity' => 5,
+            'unit_of_measure' => 'kg',
+            'processing_method' => 'بن مختص',
+            'agricultural_region' => 'تعز - قدس',
+            'client_event_id' => 'evt-harazi-001',
+        ];
+
+        // Guest -> 401
+        $this->postJson('/api/v1/products', $payload)->assertUnauthorized();
+
+        // Buyer -> 403
+        Sanctum::actingAs($buyer->user);
+        $this->postJson('/api/v1/products', $payload)->assertForbidden();
+
+        // Admin cannot create products on behalf of farmers -> 403
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/products', $payload)->assertForbidden();
+
+        // Other farmer cannot create product on someone else's farm -> 403
+        Sanctum::actingAs($otherFarmer->user);
+        $this->postJson('/api/v1/products', $payload)->assertForbidden();
+
+        // Validation failure returns 422 with field errors
+        Sanctum::actingAs($farmer->user);
+        $this->postJson('/api/v1/products', [
+            'farm_id' => $farm->farm_id,
+            'product_name' => '',
+            'price' => -10,
+            'currency' => 'SAR',
+            'available_quantity' => -1,
+            'unit_of_measure' => 'invalid_unit',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'product_name',
+                'price',
+                'currency',
+                'available_quantity',
+                'unit_of_measure',
+            ]);
+
+        // Valid creation without image -> 201 pending owned by farmer
+        $createdRes = $this->postJson('/api/v1/products', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.product_name', 'بن حرازي')
+            ->assertJsonPath('data.processing_method', 'بن مختص')
+            ->assertJsonPath('data.available_quantity', 5)
+            ->assertJsonPath('data.unit_of_measure', 'kg')
+            ->assertJsonPath('data.price', 150000)
+            ->assertJsonPath('data.currency', 'YER')
+            ->assertJsonPath('data.publication_status', 'pending');
+
+        $productId = (int) $createdRes->json('data.product_id');
+
+        // Retrying with same client_event_id does not duplicate
+        $this->postJson('/api/v1/products', $payload)
+            ->assertOk()
+            ->assertJsonPath('deduplicated', true)
+            ->assertJsonPath('data.product_id', $productId);
+        $this->assertDatabaseCount('products', 1);
+
+        // Visible in farmer's list, hidden from public marketplace until approved
+        $this->getJson('/api/v1/farmer/products')
+            ->assertOk()
+            ->assertJsonPath('data.0.product_id', $productId);
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        // Editing works and preserves ownership
+        $this->patchJson("/api/v1/products/{$productId}", [
+            'product_name' => 'بن حرازي فاخر',
+            'available_quantity' => 7,
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.product_name', 'بن حرازي فاخر')
+            ->assertJsonPath('data.available_quantity', 7);
+
+        // Admin approves -> appears in public marketplace
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/admin/products/{$productId}/moderation", [
+            'publication_status' => 'approved',
+        ])->assertOk();
+
+        $this->getJson('/api/v1/products')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.product_id', $productId);
     }
 }

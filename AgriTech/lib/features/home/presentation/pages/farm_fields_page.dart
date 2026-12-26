@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -21,13 +22,13 @@ class FarmFieldsPage extends StatefulWidget {
 }
 
 class _FarmFieldsPageState extends State<FarmFieldsPage> {
-  static const List<String> _cropOptions = [
-    'بن يمني أصيل',
-    'بن يمني دوائري',
-    'بن يمني مطري',
-    'عديني',
-    'تفاحي',
-    'برعي',
+  List<String> get _cropOptions => [
+    AppStrings.tr('بن يمني أصيل'),
+    AppStrings.tr('بن يمني دوائري'),
+    AppStrings.tr('بن يمني مطري'),
+    AppStrings.tr('عديني'),
+    AppStrings.tr('تفاحي'),
+    AppStrings.tr('برعي'),
   ];
 
   Future<void> _showFieldFormSheet(
@@ -59,10 +60,10 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
     bool isSaving = false;
     String? errorMsg;
 
-    final units = const [
-      ('hectare', 'هكتار'),
-      ('m2', 'م²'),
-      ('acre', 'فدان'),
+    final units = [
+      ('hectare', AppStrings.tr('هكتار')),
+      ('m2', AppStrings.tr('م²')),
+      ('acre', AppStrings.tr('فدان')),
     ];
 
     await showModalBottomSheet<void>(
@@ -76,7 +77,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppStrings.of(context).textDirection,
               child: Padding(
                 padding: EdgeInsets.only(
                   right: 20,
@@ -94,8 +95,8 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                         children: [
                           Text(
                             existingField == null
-                                ? 'إضافة حقل جديد'
-                                : 'تعديل بيانات الحقل',
+                                ? AppStrings.tr('إضافة حقل جديد')
+                                : AppStrings.tr('تعديل بيانات الحقل'),
                             style: AppTextStyles.headlineSm.copyWith(
                               color: textColor,
                               fontWeight: FontWeight.w700,
@@ -111,23 +112,23 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                       ),
                       const Divider(height: 18),
                       Text(
-                        'اسم الحقل *',
+                        AppStrings.tr('اسم الحقل *'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       TextField(
                         key: const Key('field_name_input'),
                         controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          hintText: 'مثال: الحقل الشرقي',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.tr('مثال: الحقل الشرقي'),
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'نوع المحصول',
+                        AppStrings.tr('نوع المحصول'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -156,13 +157,13 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                       TextField(
                         controller: cropCtrl,
                         onChanged: (_) => setSheetState(() {}),
-                        decoration: const InputDecoration(
-                          hintText: 'أو اكتب نوع المحصول يدوياً...',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.tr('أو اكتب نوع المحصول يدوياً...'),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(
-                        'مساحة الحقل',
+                        AppStrings.tr('مساحة الحقل'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -180,8 +181,8 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              decoration: const InputDecoration(
-                                hintText: 'مثال: 1.5',
+                              decoration: InputDecoration(
+                                hintText: AppStrings.tr('مثال: 1.5'),
                               ),
                             ),
                           ),
@@ -204,9 +205,9 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       Text(
-                        'ملاحظات الحقل',
+                        AppStrings.tr('ملاحظات الحقل'),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
@@ -217,8 +218,8 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                         key: const Key('field_notes_input'),
                         controller: notesCtrl,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          hintText: 'تفاصيل التربة أو شبكة الري...',
+                        decoration: InputDecoration(
+                          hintText: AppStrings.tr('تفاصيل التربة أو شبكة الري...'),
                         ),
                       ),
                       if (errorMsg != null) ...[
@@ -247,7 +248,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                 final fieldName = nameCtrl.text.trim();
                                 if (fieldName.isEmpty) {
                                   setSheetState(
-                                    () => errorMsg = 'يرجى إدخال اسم الحقل',
+                                    () => errorMsg = AppStrings.tr('يرجى إدخال اسم الحقل'),
                                   );
                                   return;
                                 }
@@ -259,7 +260,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                     (parsedArea == null || parsedArea <= 0)) {
                                   setSheetState(
                                     () => errorMsg =
-                                        'يرجى إدخال مساحة صحيحة أكبر من صفر',
+                                        AppStrings.tr('يرجى إدخال مساحة صحيحة أكبر من صفر'),
                                   );
                                   return;
                                 }
@@ -300,16 +301,16 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                   setSheetState(() {
                                     isSaving = false;
                                     errorMsg =
-                                        'تعذر حفظ بيانات الحقل. يرجى المحاولة مرة أخرى.';
+                                        AppStrings.tr('تعذر حفظ بيانات الحقل. يرجى المحاولة مرة أخرى.');
                                   });
                                 }
                               },
                         child: Text(
                           isSaving
-                              ? 'جاري الحفظ...'
+                              ? AppStrings.tr('جاري الحفظ...')
                               : (existingField == null
-                                    ? 'إضافة الحقل'
-                                    : 'حفظ التعديلات'),
+                                    ? AppStrings.tr('إضافة الحقل')
+                                    : AppStrings.tr('حفظ التعديلات')),
                         ),
                       ),
                     ],
@@ -332,19 +333,19 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppStrings.of(context).textDirection,
         child: AlertDialog(
-          title: const Text('حذف الحقل'),
-          content: Text('هل تريد حذف "${field.name}" من "${farm.name}"؟'),
+          title: Text(AppStrings.tr('حذف الحقل')),
+          content: Text(AppStrings.tr('هل تريد حذف "${field.name}" من "${farm.name}"؟')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء'),
+              child: Text(AppStrings.tr('إلغاء')),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
               onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('حذف'),
+              child: Text(AppStrings.tr('حذف')),
             ),
           ],
         ),
@@ -362,8 +363,8 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تعذر حذف الحقل (قد يكون مرتبطاً بحساسات نشطة).'),
+          SnackBar(
+            content: Text(AppStrings.tr('تعذر حذف الحقل (قد يكون مرتبطاً بحساسات نشطة).')),
           ),
         );
       }
@@ -399,23 +400,23 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
 
     if (farm == null) {
       return Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppStrings.of(context).textDirection,
         child: Scaffold(
           backgroundColor: bgColor,
           bottomNavigationBar: const AgriTechBottomNav(
             currentTab: AgriTechNavTab.farms,
           ),
-          body: const Column(
+          body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AgriTechInternalHeader(
-                title: 'إدارة الحقول',
-                subtitle: 'لا توجد مزرعة محددة',
+                title: AppStrings.tr('إدارة الحقول'),
+                subtitle: AppStrings.tr('لا توجد مزرعة محددة'),
                 showBackButton: true,
               ),
               AgriTechWhiteSheetContainer(
                 padding: EdgeInsets.all(24),
-                child: Center(child: Text('يرجى إضافة مزرعة أولاً.')),
+                child: Center(child: Text(AppStrings.tr('يرجى إضافة مزرعة أولاً.'))),
               ),
             ],
           ),
@@ -428,7 +429,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
         : farm.areaHectares.toStringAsFixed(2);
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         key: const Key('farm_fields_page'),
         backgroundColor: bgColor,
@@ -439,8 +440,8 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AgriTechInternalHeader(
-              title: 'حقول ${farm.name}',
-              subtitle: '${farm.location} • إجمالي المساحة $areaStr هكتار',
+              title: AppStrings.tr('حقول ${farm.name}'),
+              subtitle: AppStrings.tr('${farm.location} • إجمالي المساحة $areaStr هكتار'),
               showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
@@ -463,7 +464,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'عدد الحقول',
+                                AppStrings.tr('عدد الحقول'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
@@ -480,20 +481,20 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                           ),
                         ),
                         Container(width: 1, height: 34, color: borderColor),
-                        const SizedBox(width: 14),
+                        SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'المساحة الإجمالية للمزرعة',
+                                AppStrings.tr('المساحة الإجمالية للمزرعة'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '$areaStr هكتار',
+                                AppStrings.tr('$areaStr هكتار'),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w800,
@@ -512,9 +513,9 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                     onPressed: () =>
                         _showFieldFormSheet(context, appState, farm: farm),
                     icon: const Icon(Icons.add_circle_outline, size: 20),
-                    label: const Text('إضافة حقل جديد'),
+                    label: Text(AppStrings.tr('إضافة حقل جديد')),
                   ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
@@ -522,16 +523,16 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.fieldSensors),
                           icon: const Icon(Icons.sensors, size: 18),
-                          label: const Text('إدارة الحساسات'),
+                          label: Text(AppStrings.tr('إدارة الحساسات')),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => Navigator.of(context)
                               .pushNamed(AppRoutes.esp32Connect),
                           icon: const Icon(Icons.bluetooth_connected, size: 18),
-                          label: const Text('ربط ESP32'),
+                          label: Text(AppStrings.tr('ربط ESP32')),
                         ),
                       ),
                     ],
@@ -555,7 +556,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            'لا توجد حقول مضافة لهذه المزرعة بعد.',
+                            AppStrings.tr('لا توجد حقول مضافة لهذه المزرعة بعد.'),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodyMd.copyWith(
                               color: subColor,
@@ -597,7 +598,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
-                                    field.areaDisplayLabel,
+                                    AppStrings.tr(field.areaDisplayLabel),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.w700,
@@ -617,7 +618,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'المحصول: ${field.cropType}',
+                                    AppStrings.tr('المحصول: ${field.cropType}'),
                                     style: AppTextStyles.bodySm.copyWith(
                                       color: subColor,
                                     ),
@@ -626,7 +627,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                               ),
                             ],
                             if (field.notes.isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6),
                               Text(
                                 field.notes,
                                 style: AppTextStyles.bodySm.copyWith(
@@ -649,9 +650,9 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                     Icons.edit_outlined,
                                     size: 18,
                                   ),
-                                  label: const Text('تعديل'),
+                                  label: Text(AppStrings.tr('تعديل')),
                                 ),
-                                const SizedBox(width: 8),
+                                SizedBox(width: 8),
                                 TextButton.icon(
                                   style: TextButton.styleFrom(
                                     foregroundColor: AppColors.error,
@@ -666,7 +667,7 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                     Icons.delete_outline,
                                     size: 18,
                                   ),
-                                  label: const Text('حذف'),
+                                  label: Text(AppStrings.tr('حذف')),
                                 ),
                               ],
                             ),

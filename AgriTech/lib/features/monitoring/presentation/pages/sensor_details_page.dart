@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_state.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../models/agritech_models.dart';
@@ -100,7 +101,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
         SnackBar(
           duration: const Duration(seconds: 5),
           content: Text(
-            'تم حفظ ملف CSV في مجلد التنزيلات:\n$savedPath',
+            AppStrings.tr('تم حفظ ملف CSV في مجلد التنزيلات:\n$savedPath'),
             style: AppTextStyles.bodySm.copyWith(color: Colors.white),
           ),
           backgroundColor: AppColors.inverseSurface,
@@ -109,7 +110,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تصدير ملف CSV حالياً.')),
+        SnackBar(content: Text(AppStrings.tr('تعذر تصدير ملف CSV حالياً.'))),
       );
     }
   }
@@ -145,7 +146,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppStrings.of(context).textDirection,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
             child: Column(
@@ -153,7 +154,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'اختر الحساس لعرض تفاصيله',
+                  AppStrings.tr('اختر الحساس لعرض تفاصيله'),
                   style: AppTextStyles.headlineSm.copyWith(
                     color: textColor,
                     fontWeight: FontWeight.w700,
@@ -185,14 +186,14 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                         color: AppColors.primaryContainer,
                       ),
                       title: Text(
-                        s.shortName,
+                        AppStrings.tr(s.shortName),
                         style: AppTextStyles.labelMd.copyWith(
                           color: textColor,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       subtitle: Text(
-                        '${s.measurementType} • ${s.currentValue} ${s.unit}',
+                        '${AppStrings.tr(s.measurementType)} • ${s.currentValue} ${s.unit}',
                         style: AppTextStyles.bodySm.copyWith(color: subColor),
                       ),
                       trailing: isSelected
@@ -221,7 +222,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
     final appState = AppStateScope.of(context);
     if (appState.sensors.isEmpty) {
       return Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppStrings.of(context).textDirection,
         child: Scaffold(
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? AppColors.onSurface
@@ -229,16 +230,16 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AgriTechInternalHeader(
-                title: 'تفاصيل الحساس',
-                subtitle: 'لا توجد قراءات مسجلة',
+              AgriTechInternalHeader(
+                title: AppStrings.tr('تفاصيل الحساس'),
+                subtitle: AppStrings.tr('لا توجد قراءات مسجلة'),
                 showBackButton: true,
               ),
               AgriTechWhiteSheetContainer(
                 padding: const EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    'لا توجد قراءات حساسات متاحة بعد لهذه المزرعة.',
+                    AppStrings.tr('لا توجد قراءات حساسات متاحة بعد لهذه المزرعة.'),
                     textAlign: TextAlign.center,
                     style: AppTextStyles.bodyMd,
                   ),
@@ -287,7 +288,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                     : Icons.trending_up));
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppStrings.of(context).textDirection,
       child: Scaffold(
         backgroundColor: bgColor,
         bottomNavigationBar: const AgriTechBottomNav(
@@ -296,10 +297,10 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AgriTechInternalHeader(
-              title: 'تفاصيل الحساس',
-              subtitle: 'متابعة القراءات وتغيرها بمرور الوقت',
-              replaceSettingsWithBackWhenCanPop: true,
+            AgriTechInternalHeader(
+              title: AppStrings.tr('تفاصيل الحساس'),
+              subtitle: AppStrings.tr('متابعة القراءات وتغيرها بمرور الوقت'),
+              showBackButton: true,
             ),
             AgriTechWhiteSheetContainer(
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
@@ -308,7 +309,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                 children: [
                   // --- 1. الحساس المحدد ---
                   Text(
-                    'الحساس المحدد',
+                    AppStrings.tr('الحساس المحدد'),
                     style: AppTextStyles.labelSm.copyWith(color: subColor),
                   ),
                   const SizedBox(height: 8),
@@ -371,7 +372,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                         borderRadius: BorderRadius.circular(99),
                                       ),
                                       child: Text(
-                                        sensor.isOnline ? 'نشط' : 'غير متصل',
+                                        sensor.isOnline ? AppStrings.tr('نشط') : AppStrings.tr('غير متصل'),
                                         style: AppTextStyles.labelSm.copyWith(
                                           color: sensor.isOnline
                                               ? AppColors.onPrimaryFixed
@@ -384,7 +385,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${sensor.measurementType} • ${sensor.updateInterval}',
+                                  '${AppStrings.tr(sensor.measurementType)} • ${AppStrings.tr(sensor.updateInterval)}',
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: subColor,
                                   ),
@@ -437,13 +438,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'نوع القياس',
+                                AppStrings.tr('نوع القياس'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: subColor,
                                 ),
                               ),
                               Text(
-                                sensor.measurementType,
+                                AppStrings.tr(sensor.measurementType),
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontWeight: FontWeight.w700,
                                   color: textColor,
@@ -456,13 +457,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              'معدل التحديث',
+                              AppStrings.tr('معدل التحديث'),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),
                             ),
                             Text(
-                              sensor.updateInterval,
+                              AppStrings.tr(sensor.updateInterval),
                               style: AppTextStyles.labelMd.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primaryContainer,
@@ -487,10 +488,14 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
                                   Icons.sensors,
@@ -498,11 +503,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   color: AppColors.primaryContainer,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'معلومات الحساس',
-                                  style: AppTextStyles.labelLg.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: textColor,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.tr('معلومات الحساس'),
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: textColor,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -519,7 +526,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                sensor.isOnline ? 'حساس متصل' : 'غير متصل',
+                                sensor.isOnline ? AppStrings.tr('حساس متصل') : AppStrings.tr('غير متصل'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: sensor.isOnline
                                       ? AppColors.onPrimaryFixed
@@ -532,7 +539,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'اسم الحساس والمعرف المكاني',
+                          AppStrings.tr('اسم الحساس والمعرف المكاني'),
                           style: AppTextStyles.labelSm.copyWith(
                             color: subColor,
                           ),
@@ -561,7 +568,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'المزرعة التابعة',
+                                      AppStrings.tr('المزرعة التابعة'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -598,7 +605,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'حالة الاتصال',
+                                      AppStrings.tr('حالة الاتصال'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -619,7 +626,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
-                                            sensor.statusText,
+                                            AppStrings.tr(sensor.statusText),
                                             overflow: TextOverflow.ellipsis,
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
@@ -631,7 +638,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                       ],
                                     ),
                                     Text(
-                                      'آخر تحديث: ${sensor.lastUpdated}',
+                                      AppStrings.tr('آخر تحديث: ${sensor.lastUpdated}'),
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
@@ -654,10 +661,14 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 : AppColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
                             children: [
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.fingerprint,
@@ -666,7 +677,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    'المعرف: ${sensor.id}',
+                                    AppStrings.tr('المعرف: ${sensor.id}'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                     ),
@@ -674,6 +685,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ],
                               ),
                               Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.wifi_tethering,
@@ -681,10 +693,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                     color: subColor,
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'بروتوكول: ${sensor.protocol}',
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      color: subColor,
+                                  Flexible(
+                                    child: Text(
+                                      AppStrings.tr('بروتوكول: ${sensor.protocol}'),
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: subColor,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -735,7 +750,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'القراءة الحالية',
+                                  AppStrings.tr('القراءة الحالية'),
                                   style: AppTextStyles.labelLg.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: textColor,
@@ -754,7 +769,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                             textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
-                                sensor.unit,
+                                AppStrings.tr(sensor.unit),
                                 style: AppTextStyles.headlineSm.copyWith(
                                   color: subColor,
                                 ),
@@ -815,10 +830,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                           children: [
                             Icon(Icons.schedule, size: 14, color: subColor),
                             const SizedBox(width: 4),
-                            Text(
-                              'وقت القراءة: ${sensor.lastUpdated}',
-                              style: AppTextStyles.labelSm.copyWith(
-                                color: subColor,
+                            Flexible(
+                              child: Text(
+                                AppStrings.tr('وقت القراءة: ${sensor.lastUpdated}'),
+                                textAlign: TextAlign.center,
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: subColor,
+                                ),
                               ),
                             ),
                           ],
@@ -868,7 +886,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'حالة المؤشر: ${eval.directionLabel}',
+                                  AppStrings.tr('حالة المؤشر: ${eval.directionLabel}'),
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: statusBadgeFg,
                                     fontWeight: FontWeight.w700,
@@ -876,7 +894,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  eval.diagnosisText,
+                                  AppStrings.tr(eval.diagnosisText),
                                   style: AppTextStyles.bodySm.copyWith(
                                     color: AppColors.onSurface,
                                     height: 1.5,
@@ -901,7 +919,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                       const SizedBox(width: 6),
                                       Expanded(
                                         child: Text(
-                                          'الإجراء الموصى به: ${eval.recommendedAction}',
+                                          AppStrings.tr('الإجراء الموصى به: ${eval.recommendedAction}'),
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: AppColors.primary,
                                             fontWeight: FontWeight.w700,
@@ -933,31 +951,32 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'مخطط تغير القراءات',
-                                    style: AppTextStyles.labelLg.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: textColor,
-                                    ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.tr('مخطط تغير القراءات'),
+                                  style: AppTextStyles.labelLg.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: textColor,
                                   ),
-                                  Text(
-                                    _isLoadingHistory
-                                        ? 'جاري تحميل البيانات التاريخية...'
-                                        : 'بيانات تاريخية حية (${_chartPoints.length} نقطة)',
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      color: subColor,
-                                      fontSize: 10.5,
-                                    ),
+                                ),
+                                Text(
+                                  _isLoadingHistory
+                                      ? AppStrings.tr('جاري تحميل البيانات التاريخية...')
+                                      : AppStrings.tr('بيانات تاريخية حية (${_chartPoints.length} نقطة)'),
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: subColor,
+                                    fontSize: 10.5,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                             // Range Tabs
                             Container(
@@ -968,34 +987,37 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                     : AppColors.surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _RangeTabChip(
-                                    label: '24 ساعة',
-                                    selected: _selectedRangeIndex == 0,
-                                    onTap: () {
-                                      setState(() => _selectedRangeIndex = 0);
-                                      _loadSensorData(appState, sensor);
-                                    },
-                                  ),
-                                  _RangeTabChip(
-                                    label: '7 أيام',
-                                    selected: _selectedRangeIndex == 1,
-                                    onTap: () {
-                                      setState(() => _selectedRangeIndex = 1);
-                                      _loadSensorData(appState, sensor);
-                                    },
-                                  ),
-                                  _RangeTabChip(
-                                    label: '30 يومًا',
-                                    selected: _selectedRangeIndex == 2,
-                                    onTap: () {
-                                      setState(() => _selectedRangeIndex = 2);
-                                      _loadSensorData(appState, sensor);
-                                    },
-                                  ),
-                                ],
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _RangeTabChip(
+                                      label: AppStrings.tr('24 ساعة'),
+                                      selected: _selectedRangeIndex == 0,
+                                      onTap: () {
+                                        setState(() => _selectedRangeIndex = 0);
+                                        _loadSensorData(appState, sensor);
+                                      },
+                                    ),
+                                    _RangeTabChip(
+                                      label: AppStrings.tr('7 أيام'),
+                                      selected: _selectedRangeIndex == 1,
+                                      onTap: () {
+                                        setState(() => _selectedRangeIndex = 1);
+                                        _loadSensorData(appState, sensor);
+                                      },
+                                    ),
+                                    _RangeTabChip(
+                                      label: AppStrings.tr('30 يومًا'),
+                                      selected: _selectedRangeIndex == 2,
+                                      onTap: () {
+                                        setState(() => _selectedRangeIndex = 2);
+                                        _loadSensorData(appState, sensor);
+                                      },
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -1013,7 +1035,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${sensor.currentValue}${sensor.unit} • ${sensor.lastUpdated}',
+                              '${sensor.currentValue}${sensor.unit} • ${AppStrings.tr(sensor.lastUpdated)}',
                               style: AppTextStyles.labelSm.copyWith(
                                 color: Colors.white,
                                 fontSize: 10.5,
@@ -1044,7 +1066,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                         : [sensor.lastUpdated])
                                     .map(
                                       (t) => Text(
-                                        t,
+                                        AppStrings.tr(t),
                                         style: AppTextStyles.labelSm.copyWith(
                                           fontSize: 10,
                                           color: subColor,
@@ -1062,7 +1084,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                           runSpacing: 4,
                           children: [
                             Text(
-                              sensor.optimalRangeLabel,
+                              AppStrings.tr(sensor.optimalRangeLabel),
                               style: AppTextStyles.labelSm.copyWith(
                                 color: subColor,
                               ),
@@ -1078,11 +1100,13 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                   color: statusBadgeFg,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  eval.chartFooterStatus,
-                                  style: AppTextStyles.labelSm.copyWith(
-                                    color: statusBadgeFg,
-                                    fontWeight: FontWeight.w700,
+                                Flexible(
+                                  child: Text(
+                                    AppStrings.tr(eval.chartFooterStatus),
+                                    style: AppTextStyles.labelSm.copyWith(
+                                      color: statusBadgeFg,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1115,14 +1139,14 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'سجل القراءات',
+                                    AppStrings.tr('سجل القراءات'),
                                     style: AppTextStyles.labelLg.copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: textColor,
                                     ),
                                   ),
                                   Text(
-                                    'أحدث ${(_historyLogs ?? sensor.recentReadings).length} قراءات مسجلة مرتبة من الأحدث إلى الأقدم',
+                                    AppStrings.tr('أحدث ${(_historyLogs ?? sensor.recentReadings).length} قراءات مسجلة مرتبة من الأحدث إلى الأقدم'),
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: subColor,
                                       fontSize: 10.5,
@@ -1144,13 +1168,17 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                             badgeValue: (_historyLogs ?? sensor.recentReadings)[i].value,
                             readingText:
                                 '${(_historyLogs ?? sensor.recentReadings)[i].value} ${(_historyLogs ?? sensor.recentReadings)[i].unit}',
-                            timeText: (_historyLogs ?? sensor.recentReadings)[i].timeText,
-                            statusLabel: (_historyLogs ?? sensor.recentReadings)[i].statusLabel,
+                            timeText: AppStrings.tr(
+                              (_historyLogs ?? sensor.recentReadings)[i].timeText,
+                            ),
+                            statusLabel: AppStrings.tr(
+                              (_historyLogs ?? sensor.recentReadings)[i].statusLabel,
+                            ),
                             isWarning: (_historyLogs ?? sensor.recentReadings)[i].isWarning,
                           ),
                           if (i < (_historyLogs ?? sensor.recentReadings).length - 1 &&
                               i < 9)
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                         ],
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
@@ -1160,7 +1188,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                             _historyLogs ?? sensor.recentReadings,
                           ),
                           icon: const Icon(Icons.download_outlined, size: 18),
-                          label: const Text('تصدير السجل الكامل (CSV)'),
+                          label: Text(AppStrings.tr('تصدير السجل الكامل (CSV)')),
                         ),
                       ],
                     ),
@@ -1212,7 +1240,7 @@ class _SensorDetailsPageState extends State<SensorDetailsPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${eval.diagnosisText}\nالإجراء الموصى به: ${eval.recommendedAction}',
+                                AppStrings.tr('${eval.diagnosisText}\nالإجراء الموصى به: ${eval.recommendedAction}'),
                                 style: AppTextStyles.bodySm.copyWith(
                                   color: subColor,
                                   height: 1.55,

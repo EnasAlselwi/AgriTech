@@ -2,16 +2,17 @@
 
 namespace App\Services;
 
-use App\Jobs\SendFcmNotificationJob;
-use App\Models\Notification;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class ProductModerationService
 {
+    public function __construct(
+        private readonly ?NotificationDispatchService $notifications = null,
+    ) {}
+
     public function approve(User $admin, Product $product, ?string $note = null): Product
     {
         $this->assertAdmin($admin);
@@ -25,10 +26,14 @@ class ProductModerationService
         $product->moderated_at = $now;
         $product->save();
 
+        $owner = $product->farm?->farmer?->user;
+        $isAr = ($owner?->preferred_language ?? 'ar') !== 'en';
         $this->notifyOwner(
             $product,
-            'تم اعتماد المنتج للنشر',
-            "تمت الموافقة على نشر منتجك '{$product->product_name}' في السوق.",
+            $isAr ? 'تم اعتماد المنتج للنشر' : 'Product Approved for Publishing',
+            $isAr
+                ? "تمت الموافقة على نشر منتجك '{$product->product_name}' في السوق."
+                : "Your product '{$product->product_name}' has been approved for the marketplace.",
         );
 
         return $product->refresh();
@@ -45,10 +50,14 @@ class ProductModerationService
         $product->moderated_at = Carbon::now();
         $product->save();
 
+        $owner = $product->farm?->farmer?->user;
+        $isAr = ($owner?->preferred_language ?? 'ar') !== 'en';
         $this->notifyOwner(
             $product,
-            'تم رفض نشر المنتج',
-            "تم رفض منتجك '{$product->product_name}'".($note ? ": {$note}" : '.'),
+            $isAr ? 'تم رفض نشر المنتج' : 'Product Rejected',
+            $isAr
+                ? "تم رفض منتجك '{$product->product_name}'".($note ? ": {$note}" : '.')
+                : "Your product '{$product->product_name}' was rejected".($note ? ": {$note}" : '.'),
         );
 
         return $product->refresh();
@@ -65,10 +74,14 @@ class ProductModerationService
         $product->moderated_at = Carbon::now();
         $product->save();
 
+        $owner = $product->farm?->farmer?->user;
+        $isAr = ($owner?->preferred_language ?? 'ar') !== 'en';
         $this->notifyOwner(
             $product,
-            'تم إيقاف عرض المنتج',
-            "تم إيقاف عرض منتجك '{$product->product_name}' مؤقتاً".($note ? ": {$note}" : '.'),
+            $isAr ? 'تم إيقاف عرض المنتج' : 'Product Suspended',
+            $isAr
+                ? "تم إيقاف عرض منتجك '{$product->product_name}' مؤقتاً".($note ? ": {$note}" : '.')
+                : "Your product '{$product->product_name}' has been temporarily suspended".($note ? ": {$note}" : '.'),
         );
 
         return $product->refresh();
@@ -76,24 +89,19 @@ class ProductModerationService
 
     private function notifyOwner(Product $product, string $title, string $message): void
     {
-        $ownerUserId = $product->farm?->farmer?->user_id;
-        if ($ownerUserId === null) {
+        $owner = $product->farm?->farmer?->user;
+        if ($owner === null || ! $owner->notifications_enabled) {
             return;
         }
 
-        $notification = Notification::query()->create([
-            'user_id' => $ownerUserId,
-            'notification_type' => 'system',
-            'title' => $title,
-            'message' => $message,
-            'read_status' => 'unread',
-            'notification_timestamp' => Carbon::now()->toDateTimeString(),
-            'reference_id' => $product->product_id,
-        ]);
-
-        DB::afterCommit(static function () use ($notification): void {
-            SendFcmNotificationJob::dispatch($notification->notification_id);
-        });
+        $dispatcher = $this->notifications ?? app(NotificationDispatchService::class);
+        $dispatcher->notifyUser(
+            userId: (int) $owner->user_id,
+            title: $title,
+            message: $message,
+            notificationType: 'system',
+            referenceId: (int) $product->product_id,
+        );
     }
 
     private function assertAdmin(User $user): void

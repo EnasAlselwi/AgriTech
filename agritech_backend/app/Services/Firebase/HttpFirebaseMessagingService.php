@@ -40,7 +40,12 @@ class HttpFirebaseMessagingService implements FirebaseMessagingInterface
         ];
 
         if ($platform === 'android') {
-            $message['android'] = ['priority' => 'high'];
+            $message['android'] = [
+                'priority' => 'high',
+                'notification' => [
+                    'channel_id' => 'agritech_notifications',
+                ],
+            ];
         } elseif ($platform === 'web') {
             $message['webpush'] = ['headers' => ['Urgency' => 'high']];
         } elseif ($platform === 'ios') {

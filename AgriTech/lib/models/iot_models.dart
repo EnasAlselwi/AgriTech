@@ -3,6 +3,8 @@
 /// contracts. Never fabricates readings or converts YL-69 raw ADC to percentage.
 library;
 
+import '../core/localization/app_strings.dart';
+
 class SensorTypeModel {
   const SensorTypeModel({
     required this.id,
@@ -215,7 +217,7 @@ class SensorReadingModel {
     if (soilMoistureRawAdc != null) {
       parts.add(
         isArabic
-            ? '$soilMoistureRawAdc ADC خام'
+            ? AppStrings.tr('$soilMoistureRawAdc ADC خام')
             : '$soilMoistureRawAdc raw ADC',
       );
     } else if (legacySoilHumidity != null) {

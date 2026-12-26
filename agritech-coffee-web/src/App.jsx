@@ -105,26 +105,35 @@ function AppContent() {
     document.title = `${SITE_CONFIG.brand.name} | ${SITE_CONFIG.brand.subtitle[lang]}`;
   }, [isEnglish]);
 
-  // قائمة المنتجات المعروضة في المتجر (محاكاة أو من خادم Laravel)
-  const [products, setProducts] = useState(mockProducts);
+  // قائمة المنتجات المعروضة في المتجر (محاكاة فقط عند تفعيل وضع المحاكاة الصريح)
+  const [products, setProducts] = useState(USE_MOCK_API ? mockProducts : []);
+  const [productsLoading, setProductsLoading] = useState(!USE_MOCK_API);
+  const [productsError, setProductsError] = useState(null);
 
-  // جلب المنتجات من خادم الـ API الحقيقي عند تفعيل الوضع الحي
+  // جلب المنتجات المعتمدة من خادم Laravel عند تفعيل الوضع الحي (دون أي رجوع للبيانات التجريبية)
   useEffect(() => {
     if (USE_MOCK_API) return;
 
     let isMounted = true;
+
     productsApi
       .list({ per_page: 50 })
       .then((res) => {
         if (!isMounted) return;
-        const apiList = res?.data;
-        if (Array.isArray(apiList) && apiList.length > 0) {
-          const formatted = apiList.map(formatApiProduct).filter(Boolean);
-          setProducts(formatted);
-        }
+        const apiList = Array.isArray(res?.data) ? res.data : [];
+        const formatted = apiList.map(formatApiProduct).filter(Boolean);
+        setProducts(formatted);
       })
       .catch((err) => {
-        console.warn('تعذر جلب المنتجات من خادم Laravel، استخدام البيانات البديلة:', err?.message);
+        if (!isMounted) return;
+        setProducts([]);
+        setProductsError(
+          err?.message ||
+            'تعذر جلب المنتجات من خادم Laravel. تأكد من تشغيل الخادم المحلي.'
+        );
+      })
+      .finally(() => {
+        if (isMounted) setProductsLoading(false);
       });
 
     return () => {
@@ -153,6 +162,7 @@ function AppContent() {
           name: product.name,
           quantity: product.quantity || 1,
           price: product.price,
+          currency: product.currency,
         },
       ],
     };
@@ -234,6 +244,8 @@ function AppContent() {
                 element={
                   <HomePage
                     products={products}
+                    isLoading={productsLoading}
+                    error={productsError}
                     onWhatsAppOrder={handleWhatsAppOrder}
                   />
                 }
@@ -243,6 +255,8 @@ function AppContent() {
                 element={
                   <StorePage
                     products={products}
+                    isLoading={productsLoading}
+                    error={productsError}
                     onWhatsAppOrder={handleWhatsAppOrder}
                   />
                 }
