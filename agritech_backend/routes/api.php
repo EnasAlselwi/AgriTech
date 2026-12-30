@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\AdminDirectoryController;
 use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AgriculturalReferenceController;
+use App\Http\Controllers\Api\AgriculturalReferenceDataController;
 use App\Http\Controllers\Api\AgriculturalRuleController;
+use App\Http\Controllers\Api\SoilCalibrationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\DeviceTokenController;
@@ -49,6 +51,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/sensor-types', [SensorController::class, 'sensorTypes']);
     Route::get('/settings/exchange-rate', [ExchangeRateController::class, 'show']);
     Route::get('/agricultural-rules', [AgriculturalRuleController::class, 'index']);
+    Route::get('/agricultural-reference-data', [AgriculturalReferenceDataController::class, 'index']);
     Route::get('/diseases', [DiseaseController::class, 'index']);
     Route::get('/diseases/{disease}', [DiseaseController::class, 'show']);
     Route::get('/products', [ProductController::class, 'indexPublic']);
@@ -115,7 +118,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/fields/{field}/readings/latest', [SensorReadingController::class, 'latestByField']);
         Route::get('/farms/{farm}/readings/latest', [SensorReadingController::class, 'latestByFarm']);
 
-        // 4. Agricultural Intelligence (Recommendations & Diagnosis History)
+        // 4. Agricultural Intelligence (Recommendations, Soil Profiles, Calibrations & Diagnosis History)
+        Route::get('/farms/{farm}/soil-profiles', [SoilCalibrationController::class, 'soilProfiles']);
+        Route::get('/sensors/{sensor}/calibrations', [SoilCalibrationController::class, 'sensorCalibrations']);
+        Route::get('/sensor-readings/{reading}/recommendations', [RecommendationController::class, 'indexByReading']);
         Route::get('/farms/{farm}/recommendations', [RecommendationController::class, 'indexByFarm']);
         Route::patch('/recommendations/{recommendation}/complete', [RecommendationController::class, 'complete']);
         Route::get('/diagnoses', [DiagnosisController::class, 'index']);
@@ -198,6 +204,11 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/agricultural-rules', [AgriculturalRuleController::class, 'store']);
             Route::patch('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'update']);
             Route::delete('/agricultural-rules/{rule}', [AgriculturalRuleController::class, 'destroy']);
+
+            Route::post('/farms/{farm}/soil-profiles', [SoilCalibrationController::class, 'storeSoilProfile']);
+            Route::patch('/soil-profiles/{soilProfile}/review', [SoilCalibrationController::class, 'reviewSoilProfile']);
+            Route::post('/sensors/{sensor}/calibrations', [SoilCalibrationController::class, 'storeCalibration']);
+            Route::patch('/calibrations/{calibration}/review', [SoilCalibrationController::class, 'reviewCalibration']);
 
             Route::get('/references', [AgriculturalReferenceController::class, 'index']);
             Route::post('/references', [AgriculturalReferenceController::class, 'store']);

@@ -25,6 +25,8 @@ class Esp32ConnectionPage extends StatefulWidget {
   State<Esp32ConnectionPage> createState() => _Esp32ConnectionPageState();
 }
 
+enum _BleProvState { notAttempted, inProgress, writeCompletedLegacy, verified, failed }
+
 class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
     with WidgetsBindingObserver {
   int _selectedTab = 0; // 0 = Bluetooth BLE, 1 = Wi-Fi
@@ -66,6 +68,18 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
   Esp32DeviceStatusModel? _serverDeviceStatus;
   String? _wifiError;
 
+  // In-memory pending key protection (NEVER logged or persisted):
+  // reuses the same unconfirmed key on BLE retries instead of issuing/revoking
+  // new keys on every attempt.
+  String? _pendingProvisionKey;
+  int? _pendingProvisionDeviceId;
+  bool _issueNewDeviceKey = false;
+  _BleProvState _bleProvState = _BleProvState.notAttempted;
+  int? _bleProvDeviceId;
+  String? _bleProvErrorCode;
+  String? _bleProvMeta;
+  bool _lastBleWifiConnected = false;
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +97,8 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pendingProvisionKey = null;
+    _pendingProvisionDeviceId = null;
     _wifiSsidCtrl.dispose();
     _wifiPassCtrl.dispose();
     _localHostCtrl.dispose();
@@ -349,6 +365,8 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
     if (!mounted) return;
     setState(() {
       _bleConnection = null;
+      _pendingProvisionKey = null;
+      _pendingProvisionDeviceId = null;
       _bleInfo = appState.isArabic
           ? AppStrings.tr('تم قطع اتصال البلوتوث.')
           : 'Bluetooth GATT connection closed.';
@@ -361,6 +379,18 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
     final ssid = _wifiSsidCtrl.text.trim();
     final pass = _wifiPassCtrl.text;
 
+    if (_bleConnection == null || !_bleConnection!.connected) {
+      setState(() {
+        _bleProvState = _BleProvState.failed;
+        _bleProvDeviceId = _selectedDeviceId;
+        _bleProvErrorCode = 'BLE_NOT_CONNECTED';
+        _bleError = isAr
+            ? 'لا يوجد اتصال BLE نشط بوحدة ESP32. اتصل بالوحدة أولاً قبل إرسال الإعدادات.'
+            : 'No active BLE connection to ESP32. Connect to the board first.';
+      });
+      return;
+    }
+
     if (ssid.isEmpty) {
       setState(() {
         _bleError = isAr
@@ -370,58 +400,134 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
       return;
     }
 
+    if (pass.isNotEmpty && (pass.length < 8 || pass.length > 63)) {
+      setState(() {
+        _bleError = isAr
+            ? 'كلمة مرور Wi-Fi (WPA/WPA2) يجب أن تكون فارغة للشبكات المفتوحة أو بين 8 و63 حرفاً.'
+            : 'WPA/WPA2 Wi-Fi password must be empty (open network) or 8–63 characters.';
+      });
+      return;
+    }
+
+    final targetDeviceId = _selectedDeviceId;
     setState(() {
       _isProvisioning = true;
+      _bleProvState = _BleProvState.inProgress;
+      _bleProvDeviceId = targetDeviceId;
+      _bleProvErrorCode = null;
+      _bleProvMeta = null;
       _bleError = null;
       _bleInfo = null;
     });
 
     String deviceKey = '';
-    if (_selectedDeviceId != null && appState.currentUser != null) {
-      try {
-        deviceKey = await appState.iotRepository.provisionDeviceKey(
-          deviceId: _selectedDeviceId!,
-        );
-      } on ApiException catch (e) {
-        if (!mounted) return;
-        setState(() {
-          _isProvisioning = false;
-          _bleError = e.localizedMessage(isAr);
-        });
-        return;
+    if (targetDeviceId != null && appState.currentUser != null) {
+      final hasCachedPendingKey = _pendingProvisionKey != null &&
+          _pendingProvisionKey!.isNotEmpty &&
+          _pendingProvisionDeviceId == targetDeviceId;
+      final alreadyConfirmed = _serverDeviceStatus?.deviceId == targetDeviceId &&
+          _serverDeviceStatus?.hasConfirmedKey == true;
+
+      if (hasCachedPendingKey && !_issueNewDeviceKey) {
+        deviceKey = _pendingProvisionKey!;
+        debugPrint('[BLE-UI] Reusing cached pending key for device $targetDeviceId');
+      } else if (_issueNewDeviceKey || !alreadyConfirmed) {
+        try {
+          deviceKey = await appState.iotRepository.provisionDeviceKey(
+            deviceId: targetDeviceId,
+            revokePrevious: false,
+          );
+          _pendingProvisionKey = deviceKey;
+          _pendingProvisionDeviceId = targetDeviceId;
+          _issueNewDeviceKey = false;
+          debugPrint('[BLE-UI] Issued deferred key for device $targetDeviceId');
+        } on ApiException catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _isProvisioning = false;
+            _bleProvState = _BleProvState.failed;
+            _bleProvErrorCode = 'KEY_PROVISION_FAILED';
+            _bleError = e.localizedMessage(isAr);
+          });
+          return;
+        }
       }
     }
 
+    debugPrint('[BLE-UI] Invoking provisionWifiOverBle (device=$targetDeviceId ssidLen=${ssid.length} passLen=${pass.length} hasKey=${deviceKey.isNotEmpty})');
     final result = await appState.esp32Connectivity.provisionWifiOverBle(
       ssid: ssid,
       password: pass,
       apiBaseUrl: ApiConfig.baseUrl,
       deviceKey: deviceKey,
     );
+    debugPrint('[BLE-UI] Result: sent=${result.sent} ack=${result.acknowledged} verified=${result.verifiedOnDevice} mtu=${result.negotiatedMtu} chunks=${result.chunksSent} err=${result.errorCode}');
 
     if (!mounted) return;
-    // Clear password field immediately after sending so it does not linger.
-    _wifiPassCtrl.clear();
 
     setState(() {
       _isProvisioning = false;
-      if (result.sent) {
+      if (result.sent && result.acknowledged && result.verifiedOnDevice) {
+        _wifiPassCtrl.clear();
+        final meta = 'MTU ${result.negotiatedMtu} • ${result.chunksSent} '
+            '${isAr ? 'حزمة' : 'chunk(s)'}';
+        _bleProvState = _BleProvState.verified;
+        _bleProvDeviceId = targetDeviceId;
+        _bleProvMeta = meta;
+        _bleProvErrorCode = null;
+        _lastBleWifiConnected = result.wifiConnected;
         _bleInfo = isAr
             ? (deviceKey.isNotEmpty
-                  ? AppStrings.tr('تم إصدار مفتاح الجهاز وإرسال إعدادات Wi-Fi والمفتاح إلى وحدة ESP32 عبر BLE. تحقق من اتصال اللوحة بالخادم في تبويب Wi-Fi بعد إعادة تشغيلها.')
-                  : AppStrings.tr('تم إرسال إعدادات Wi-Fi إلى وحدة ESP32 عبر BLE. تحقق من اتصال اللوحة بالخادم في تبويب Wi-Fi بعد إعادة تشغيلها.'))
+                  ? 'تم التحقق من استلام وحفظ إعدادات Wi-Fi والمفتاح على وحدة ESP32 عبر BLE ($meta). يبقى المفتاح السابق فعالاً حتى توثّق اللوحة اتصالها بالخادم بالمفتاح الجديد.'
+                  : 'تم التحقق من استلام وحفظ إعدادات Wi-Fi على وحدة ESP32 عبر BLE ($meta). انتقل إلى تبويب Wi-Fi للتحقق من اتصال اللوحة بالخادم.')
             : (deviceKey.isNotEmpty
-                  ? 'Device key issued and Wi-Fi credentials sent over BLE. Verify live check-in on the Wi-Fi tab once the board connects.'
-                  : 'Wi-Fi configuration sent over BLE. Verify live controller check-in on the Wi-Fi tab once the board connects.');
+                  ? 'ESP32 verified and saved Wi-Fi credentials and device key over BLE ($meta). Previous key stays active until the board authenticates with the new key.'
+                  : 'ESP32 verified and saved Wi-Fi credentials over BLE ($meta). Switch to the Wi-Fi tab to verify backend check-in.');
+      } else if (result.sent &&
+          result.writeAcknowledged &&
+          result.firmwareMode == 'legacy_json') {
+        // Existing physical firmware accepted raw JSON write (GATT_SUCCESS) without ACK notify protocol.
+        _wifiPassCtrl.clear();
+        final meta = 'Legacy JSON • MTU ${result.negotiatedMtu}';
+        _bleProvState = _BleProvState.writeCompletedLegacy;
+        _bleProvDeviceId = targetDeviceId;
+        _bleProvMeta = meta;
+        _bleProvErrorCode = null;
+        _lastBleWifiConnected = false;
+        _bleInfo = isAr
+            ? (deviceKey.isNotEmpty
+                  ? 'اكتملت كتابة إعدادات Wi-Fi ومفتاح الجهاز إلى اللوحة عبر BLE ($meta). البرنامج الثابت الحالي لا يرسل تأكيد حفظ داخلي عبر BLE، لذا انتقل إلى تبويب Wi-Fi للتحقق من اتصال اللوحة بالراوتر والخادم.'
+                  : 'اكتملت كتابة إعدادات Wi-Fi إلى اللوحة عبر BLE ($meta). انتقل إلى تبويب Wi-Fi للتحقق من اتصال اللوحة بالراوتر والخادم.')
+            : (deviceKey.isNotEmpty
+                  ? 'BLE write completed in legacy JSON mode ($meta). This firmware does not send a BLE NVS verification ACK; check the Wi-Fi tab to verify real router and Laravel check-in.'
+                  : 'BLE Wi-Fi write completed in legacy JSON mode ($meta). Check the Wi-Fi tab to verify real router and Laravel check-in.');
+      } else if (result.sent && !result.acknowledged) {
+        _bleProvState = _BleProvState.failed;
+        _bleProvDeviceId = targetDeviceId;
+        _bleProvErrorCode = 'BLE_ACK_MISSING';
+        _bleError = isAr
+            ? 'تم بدء الكتابة عبر BLE لكن وحدة ESP32 لم ترسل تأكيد الحفظ والتحقق.'
+            : 'BLE write started, but the ESP32 did not return a storage verification ACK.';
       } else {
+        _bleProvState = _BleProvState.failed;
+        _bleProvDeviceId = targetDeviceId;
+        _bleProvErrorCode = result.errorCode ?? 'BLE_WRITE_FAILED';
         _bleError = result.errorCode == 'FIRMWARE_PROTOCOL_UNSUPPORTED'
             ? (isAr
                   ? AppStrings.tr('البرنامج الثابت على وحدة ESP32 لا يدعم خدمة تهيئة Wi-Fi عبر BLE بعد.')
                   : 'ESP32 firmware does not expose the AgriTech BLE Wi-Fi provisioning characteristic yet.')
-            : (result.errorMessage ??
-                  (isAr
-                      ? AppStrings.tr('فشل إرسال إعدادات Wi-Fi عبر BLE.')
-                      : 'Failed to transmit Wi-Fi configuration over BLE.'));
+            : result.errorCode == 'BLE_PAYLOAD_EXCEEDS_MTU'
+                ? (isAr
+                      ? 'حجم بيانات التهيئة يتجاوز حد MTU المتفق عليه حالياً. اقترب من اللوحة وأعد الاتصال عبر BLE ثم حاول مجدداً.'
+                      : 'Provisioning payload exceeds the negotiated BLE MTU write limit. Move closer, reconnect over BLE, and retry.')
+                : result.errorCode == 'BLE_ACK_TIMEOUT'
+                    ? (isAr
+                          ? 'تم إرسال حزم BLE لكن اللوحة لم ترسل تأكيد الحفظ والتحقق (BLE_ACK_TIMEOUT).'
+                          : 'BLE chunks were written, but the ESP32 did not return a verification ACK (BLE_ACK_TIMEOUT).')
+                    : (result.errorMessage ??
+                          (isAr
+                              ? AppStrings.tr('فشل إرسال إعدادات Wi-Fi عبر BLE.')
+                              : 'Failed to transmit Wi-Fi configuration over BLE.'));
       }
     });
   }
@@ -494,6 +600,11 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
       setState(() {
         _isCheckingDeviceStatus = false;
         _serverDeviceStatus = status;
+        // Once the board confirms authentication on the server, drop any pending in-memory key.
+        if (status.hasConfirmedKey && !status.hasPendingKey && _pendingProvisionDeviceId == deviceId) {
+          _pendingProvisionKey = null;
+          _pendingProvisionDeviceId = null;
+        }
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -931,14 +1042,29 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        isAr
-                            ? AppStrings.tr('متصل عبر BLE: ${_bleConnection!.deviceId}')
-                            : 'BLE Connected: ${_bleConnection!.deviceId}',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: textColor,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isAr
+                                ? AppStrings.tr('متصل عبر BLE: ${_bleConnection!.deviceId}')
+                                : 'BLE Connected: ${_bleConnection!.deviceId}',
+                            style: AppTextStyles.labelMd.copyWith(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (_bleConnection!.provisioningSupported)
+                            Text(
+                              isAr
+                                  ? 'الوضع: ${_bleConnection!.supportsFirmwareAck ? "حزم مؤكدة" : "متوافق Legacy JSON"} • MTU ${_bleConnection!.negotiatedMtu} (حتى ${_bleConnection!.maxWriteSize} بايت)'
+                                  : 'Mode: ${_bleConnection!.supportsFirmwareAck ? "Framed ACK" : "Legacy JSON"} • MTU ${_bleConnection!.negotiatedMtu} (max ${_bleConnection!.maxWriteSize} B)',
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: subColor,
+                                fontSize: 11,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                     TextButton(
@@ -1017,8 +1143,14 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
                                 ),
                               )
                               .toList(),
-                          onChanged: (val) =>
-                              setState(() => _selectedDeviceId = val),
+                          onChanged: (val) => setState(() {
+                            if (_selectedDeviceId != val) {
+                              _selectedDeviceId = val;
+                              _pendingProvisionKey = null;
+                              _pendingProvisionDeviceId = null;
+                              _issueNewDeviceKey = false;
+                            }
+                          }),
                         ),
                       );
                     },
@@ -1050,10 +1182,30 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
                     ),
                   ),
                   const SizedBox(height: 8),
+                  if (_selectedDeviceId != null)
+                    CheckboxListTile(
+                      key: const Key('ble_rotate_key_checkbox'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _issueNewDeviceKey,
+                      onChanged: (v) =>
+                          setState(() => _issueNewDeviceKey = v == true),
+                      title: Text(
+                        isAr
+                            ? 'إصدار مفتاح جهاز جديد (لا يُلغى المفتاح السابق قبل نجاح توثيق اللوحة)'
+                            : 'Issue a new device key (previous key stays active until board authenticates)',
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: textColor,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 6),
                   Text(
                     isAr
-                        ? AppStrings.tr('ملاحظة أمنية: يتم إصدار مفتاح X-Device-Key وإرساله مع بيانات Wi-Fi مباشرة عبر BLE ولا يُسجل أي منهما في السجلات.')
-                        : 'Security note: X-Device-Key and Wi-Fi credentials are sent directly over BLE and are never logged.',
+                        ? AppStrings.tr('ملاحظة أمنية: يتم نقل بيانات Wi-Fi والمفتاح مباشرة عبر BLE حسب الوضع الذي تدعمه اللوحة (Legacy JSON أو حزم مؤكدة)، ولا يُسجل أي منهما في السجلات.')
+                        : 'Security note: Wi-Fi credentials and device key transfer directly over BLE in the mode supported by your board (Legacy JSON or Framed ACK) and are never logged.',
                     style: AppTextStyles.labelSm.copyWith(color: subColor),
                   ),
                   const SizedBox(height: 12),
@@ -1304,7 +1456,7 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
         ),
         const SizedBox(height: 14),
 
-        // 2. Local ESP32 SoftAP / LAN TCP Probe
+        // 2. Local ESP32 SoftAP / LAN HTTP JSON Probe (optional — separate from Laravel!)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -1317,14 +1469,31 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
             children: [
               Text(
                 isAr
-                    ? AppStrings.tr('اختبار الوصول المحلي إلى ESP32 (SoftAP / LAN)')
-                    : 'Local ESP32 Connectivity Check (SoftAP / LAN)',
+                    ? AppStrings.tr('اختبار الوصول المحلي إلى ESP32 (اختياري عبر SoftAP / LAN)')
+                    : 'Local ESP32 Connectivity Check (Optional SoftAP / LAN)',
                 style: AppTextStyles.labelMd.copyWith(
                   color: textColor,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  isAr
+                      ? 'العنوان 192.168.4.1 يعمل فقط عند اتصال الهاتف مباشرة بشبكة اللوحة (AgriTech-ESP32-Setup). فشل هذا الاختبار أثناء اتصال هاتفك بالراوتر المنزلي طبيعي ولا يعني تعذر اتصال ESP32 بخادم AgriTech.'
+                      : '192.168.4.1 is reachable only when your phone joins the ESP32 SoftAP (AgriTech-ESP32-Setup) directly. A timeout while your phone is on the home router is expected and does NOT mean the ESP32 cannot reach the Laravel backend.',
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: const Color(0xFF92400E),
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -1360,22 +1529,26 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
                   _isProbingLocal
                       ? (isAr ? 'جاري الفحص...' : 'Checking...')
                       : (isAr
-                            ? 'فحص الاتصال المحلي باللوحة'
-                            : 'Probe Local ESP32 Endpoint'),
+                            ? 'فحص الاتصال المحلي باللوحة (HTTP)'
+                            : 'Probe Local ESP32 Endpoint (HTTP)'),
                 ),
               ),
               if (_probeResult != null) ...[
                 const SizedBox(height: 10),
                 _NoticeBox(
                   key: const Key('wifi_probe_result_box'),
-                  isError: !_probeResult!.reachable,
-                  message: _probeResult!.reachable
+                  isError: !_probeResult!.reachable || !_probeResult!.isHttpJsonValid,
+                  message: _probeResult!.reachable && _probeResult!.isHttpJsonValid
                       ? (isAr
-                            ? AppStrings.tr('وحدة ESP32 تستجيب محلياً على ${_probeResult!.host}:${_probeResult!.port} (${_probeResult!.latencyMs} مللي ثانية).')
-                            : 'ESP32 reachable locally at ${_probeResult!.host}:${_probeResult!.port} (${_probeResult!.latencyMs} ms).')
-                      : (isAr
-                            ? AppStrings.tr('تعذر الوصول إلى ${_probeResult!.host}:${_probeResult!.port}: ${_probeResult!.errorMessage ?? "لا توجد استجابة"}')
-                            : 'Cannot reach ${_probeResult!.host}:${_probeResult!.port}: ${_probeResult!.errorMessage ?? "No response"}'),
+                            ? 'تم التحقق من استجابة ${_probeResult!.deviceName ?? "ESP32"} محلياً (${_probeResult!.latencyMs} مللي ثانية) • Wi-Fi: ${_probeResult!.wifiConnected == true ? "متصل (${_probeResult!.staIp ?? "-"})" : "غير متصل"} • قراءات مخزنة: ${_probeResult!.bufferedReadings ?? 0} • توثيق الخادم: ${_probeResult!.authOk == true ? "ناجح" : "قيد الانتظار"}'
+                            : 'Verified ${_probeResult!.deviceName ?? "ESP32"} HTTP JSON at ${_probeResult!.host}:${_probeResult!.port} (${_probeResult!.latencyMs} ms) • Wi-Fi: ${_probeResult!.wifiConnected == true ? "connected (${_probeResult!.staIp ?? "-"})" : "disconnected"} • Buffered: ${_probeResult!.bufferedReadings ?? 0} • Backend Auth: ${_probeResult!.authOk == true ? "OK" : "pending"}')
+                      : _probeResult!.reachable
+                          ? (isAr
+                                ? 'استجاب المنفذ ${_probeResult!.host}:${_probeResult!.port} عبر TCP لكنه لم يُرجع بيانات JSON الخاصة بوحدة AgriTech ESP32.'
+                                : 'TCP connected to ${_probeResult!.host}:${_probeResult!.port}, but it did not return valid AgriTech ESP32 JSON.')
+                          : (isAr
+                                ? 'تعذر الوصول محلياً إلى ${_probeResult!.host}:${_probeResult!.port} (${_probeResult!.errorMessage ?? "لا توجد استجابة"}). تأكد من اتصال الهاتف مباشرة بشبكة AgriTech-ESP32-Setup لاختبار SoftAP، أو استخدم قسم التحقق من الخادم أدناه.'
+                                : 'Local probe to ${_probeResult!.host}:${_probeResult!.port} failed (${_probeResult!.errorMessage ?? "No response"}). Connect directly to AgriTech-ESP32-Setup to probe SoftAP, or use the independent backend check below.'),
                 ),
               ],
             ],
@@ -1430,7 +1603,14 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _selectedDeviceId = v),
+                  onChanged: (v) => setState(() {
+                    if (_selectedDeviceId != v) {
+                      _selectedDeviceId = v;
+                      _serverDeviceStatus = null;
+                      _pendingProvisionKey = null;
+                      _pendingProvisionDeviceId = null;
+                    }
+                  }),
                 ),
                 const SizedBox(height: 10),
                 ElevatedButton.icon(
@@ -1455,42 +1635,107 @@ class _Esp32ConnectionPageState extends State<Esp32ConnectionPage>
               if (_serverDeviceStatus != null) ...[
                 const SizedBox(height: 12),
                 _StatusRow(
-                  label: isAr ? 'حالة الاتصال الفعلية' : 'Connection State',
-                  value: _serverDeviceStatus!.effectiveConnectionState ==
-                          'connected'
+                  label: isAr ? '1. تسجيل الوحدة في الخادم' : '1. Device Registered',
+                  value: isAr ? 'مسجلة (${_serverDeviceStatus!.deviceCode})' : 'Registered',
+                  positive: true,
+                  textColor: textColor,
+                  subColor: subColor,
+                ),
+                _StatusRow(
+                  label: isAr ? '2. حالة اتصال/كتابة BLE' : '2. BLE Connection / Write',
+                  value: (_bleProvDeviceId == _serverDeviceStatus!.deviceId)
+                      ? switch (_bleProvState) {
+                          _BleProvState.verified => isAr
+                              ? 'مؤكدة من اللوحة (${_bleProvMeta ?? 'OK'})'
+                              : 'Verified (${_bleProvMeta ?? 'OK'})',
+                          _BleProvState.writeCompletedLegacy => isAr
+                              ? 'اكتملت الكتابة (Legacy — دون تأكيد داخلي)'
+                              : 'Write completed (Legacy — no firmware ACK)',
+                          _BleProvState.inProgress => isAr
+                              ? 'جاري الإرسال...'
+                              : 'In progress...',
+                          _BleProvState.failed => isAr
+                              ? 'فشلت (${_bleProvErrorCode ?? 'ERROR'})'
+                              : 'Failed (${_bleProvErrorCode ?? 'ERROR'})',
+                          _BleProvState.notAttempted => _bleConnection?.connected == true
+                              ? (isAr ? 'متصل عبر BLE (لم تُرسل الإعدادات بعد)' : 'BLE connected (config not sent)')
+                              : (isAr ? 'لم تُنفذ في هذه الجلسة' : 'Not executed this session'),
+                        }
+                      : (_bleConnection?.connected == true
+                            ? (isAr ? 'متصل عبر BLE (لم تُرسل الإعدادات بعد)' : 'BLE connected (config not sent)')
+                            : (isAr ? 'لم تُنفذ في هذه الجلسة' : 'Not executed this session')),
+                  positive: _bleProvDeviceId == _serverDeviceStatus!.deviceId &&
+                      (_bleProvState == _BleProvState.verified ||
+                          _bleProvState == _BleProvState.writeCompletedLegacy),
+                  textColor: textColor,
+                  subColor: subColor,
+                ),
+                _StatusRow(
+                  label: isAr ? '3. اتصال ESP32 بشبكة Wi-Fi' : '3. ESP32 Wi-Fi Link',
+                  value: (_probeResult?.wifiConnected == true ||
+                          (_bleProvDeviceId == _serverDeviceStatus!.deviceId &&
+                              _bleProvState == _BleProvState.verified &&
+                              _lastBleWifiConnected) ||
+                          _serverDeviceStatus!.lastSeenAt != null)
                       ? (isAr ? 'متصل' : 'Connected')
-                      : _serverDeviceStatus!.effectiveConnectionState ==
-                              'disconnected'
-                          ? (isAr ? 'منقطع الاتصال' : 'Disconnected')
-                          : (isAr ? 'لم يتصل بالخادم بعد' : 'Not Connected Yet'),
-                  positive: _serverDeviceStatus!.effectiveConnectionState ==
-                      'connected',
+                      : (isAr ? 'غير مؤكد بعد' : 'Not confirmed yet'),
+                  positive: _probeResult?.wifiConnected == true ||
+                      (_bleProvDeviceId == _serverDeviceStatus!.deviceId &&
+                          _bleProvState == _BleProvState.verified &&
+                          _lastBleWifiConnected) ||
+                      _serverDeviceStatus!.lastSeenAt != null,
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 _StatusRow(
-                  label: isAr ? 'مفتاح جهاز فعّال (X-Device-Key)' : 'Active Board Key',
-                  value: _serverDeviceStatus!.hasActiveKey
-                      ? (isAr ? 'مُفعّل' : 'Provisioned')
-                      : (isAr ? 'غير مُصدر بعد' : 'Not Provisioned'),
-                  positive: _serverDeviceStatus!.hasActiveKey,
+                  label: isAr ? '4. توثيق X-Device-Key مع Laravel' : '4. Laravel Key Auth',
+                  value: _serverDeviceStatus!.hasConfirmedKey
+                      ? (isAr ? 'مُوثّق وفعّال' : 'Authenticated')
+                      : _serverDeviceStatus!.hasActiveKey
+                          ? (isAr ? 'صادر (لم يوثق بعد)' : 'Issued (unconfirmed)')
+                          : (isAr ? 'غير مُصدر بعد' : 'Not provisioned'),
+                  positive: _serverDeviceStatus!.hasConfirmedKey,
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 _StatusRow(
-                  label: isAr ? 'آخر اتصال مسجل' : 'Last Seen',
+                  label: isAr ? '5. نبضة الاتصال (Heartbeat)' : '5. Device Heartbeat',
                   value: _serverDeviceStatus!.lastSeenAt != null
                       ? _formatTs(_serverDeviceStatus!.lastSeenAt!)
-                      : (isAr ? 'لم يرسل أي قراءة بعد' : 'Never checked in'),
+                      : (isAr ? 'لم يُستقبل بعد' : 'Not received yet'),
                   positive: _serverDeviceStatus!.lastSeenAt != null,
                   textColor: textColor,
                   subColor: subColor,
                 ),
                 _StatusRow(
-                  label: isAr ? 'الحساسات المتصلة' : 'Connected Sensors',
-                  value:
-                      '${_serverDeviceStatus!.connectedSensorCount} / ${_serverDeviceStatus!.sensorCount}',
-                  positive: _serverDeviceStatus!.connectedSensorCount > 0,
+                  label: isAr ? '6. استلام قراءات الحساسات' : '6. Sensor Readings',
+                  value: _serverDeviceStatus!.readingsCount > 0
+                      ? (isAr
+                            ? '${_serverDeviceStatus!.readingsCount} قراءة • ${_serverDeviceStatus!.connectedSensorCount}/${_serverDeviceStatus!.sensorCount}'
+                            : '${_serverDeviceStatus!.readingsCount} read(s) • ${_serverDeviceStatus!.connectedSensorCount}/${_serverDeviceStatus!.sensorCount}')
+                      : (isAr
+                            ? '0 قراءة • ${_serverDeviceStatus!.connectedSensorCount}/${_serverDeviceStatus!.sensorCount}'
+                            : '0 readings • ${_serverDeviceStatus!.connectedSensorCount}/${_serverDeviceStatus!.sensorCount}'),
+                  positive: _serverDeviceStatus!.readingsCount > 0,
+                  textColor: textColor,
+                  subColor: subColor,
+                ),
+                if (_serverDeviceStatus!.lastReadingAt != null)
+                  _StatusRow(
+                    label: isAr ? 'آخر قراءة مستلمة' : 'Last Reading At',
+                    value: _formatTs(_serverDeviceStatus!.lastReadingAt!),
+                    positive: true,
+                    textColor: textColor,
+                    subColor: subColor,
+                  ),
+                _StatusRow(
+                  label: isAr ? 'الحالة الإجمالية بالخادم' : 'Overall Server State',
+                  value: _serverDeviceStatus!.effectiveConnectionState == 'connected'
+                      ? (isAr ? 'متصل' : 'Connected')
+                      : _serverDeviceStatus!.effectiveConnectionState == 'disconnected'
+                          ? (isAr ? 'منقطع الاتصال' : 'Disconnected')
+                          : (isAr ? 'لم يتصل بالخادم بعد' : 'Not Connected Yet'),
+                  positive: _serverDeviceStatus!.effectiveConnectionState == 'connected',
                   textColor: textColor,
                   subColor: subColor,
                 ),
@@ -1588,21 +1833,25 @@ class _StatusRow extends StatelessWidget {
               style: AppTextStyles.bodySm.copyWith(color: subColor),
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: positive
-                  ? AppColors.badgeSoftGreen
-                  : const Color(0xFFFEF3C7),
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(
-              value,
-              style: AppTextStyles.labelSm.copyWith(
+          const SizedBox(width: 8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
                 color: positive
-                    ? AppColors.primaryContainer
-                    : const Color(0xFFB45309),
-                fontWeight: FontWeight.w700,
+                    ? AppColors.badgeSoftGreen
+                    : const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: AppTextStyles.labelSm.copyWith(
+                  color: positive
+                      ? AppColors.primaryContainer
+                      : const Color(0xFFB45309),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

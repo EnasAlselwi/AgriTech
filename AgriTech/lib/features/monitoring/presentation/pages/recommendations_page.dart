@@ -18,11 +18,27 @@ class RecommendationsPage extends StatefulWidget {
 
 class _RecommendationsPageState extends State<RecommendationsPage> {
   int _selectedFilterIndex = 0;
-  // All recommendation cards display their full diagnosis and action instructions
+  bool _initialized = false;
+  // All recommendation cards display their recommended action instructions
   // by default so no agricultural text is hidden or clipped; users can optionally
   // collapse individual cards.
   final Set<String> _collapsedIds = {};
   bool _showCompletedSection = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final appState = AppStateScope.of(context);
+        if (appState.currentUser != null && !appState.isSyncingData) {
+          appState.refreshFarmMonitoring();
+        }
+      });
+    }
+  }
 
   List<RecommendationModel> _filteredList(List<RecommendationModel> all) {
     return all.where((r) {
@@ -36,10 +52,17 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
   @override
   Widget build(BuildContext context) {
     final appState = AppStateScope.of(context);
-    final activeRecs =
-        appState.recommendations.where((r) => !r.isCompleted).toList();
-    final completedRecs =
-        appState.recommendations.where((r) => r.isCompleted).toList();
+    final selectedFarmId = appState.farms.isNotEmpty
+        ? appState.farms[appState.selectedFarmIndex].id
+        : '';
+    final scopedRecs = appState.recommendations
+        .where((r) =>
+            r.farmId.isEmpty ||
+            selectedFarmId.isEmpty ||
+            r.farmId == selectedFarmId)
+        .toList();
+    final activeRecs = scopedRecs.where((r) => !r.isCompleted).toList();
+    final completedRecs = scopedRecs.where((r) => r.isCompleted).toList();
     final urgentCount = activeRecs.where((r) => r.priority == 'عاجلة').length;
     final mediumCount = activeRecs.where((r) => r.priority == 'متوسطة').length;
     final lowCount = activeRecs.where((r) => r.priority == 'منخفضة').length;
@@ -122,25 +145,39 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                                 ),
                               ],
                             ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.inverseSurface
-                                    : AppColors.surfaceContainerLow,
-                                borderRadius: BorderRadius.circular(99),
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: Text(
-                                appState.isSyncingData
-                                    ? AppStrings.tr('جاري التحديث...')
-                                    : AppStrings.tr('محدثة من الحساسات'),
-                                style: AppTextStyles.labelSm.copyWith(
-                                  fontSize: 10.5,
-                                  color: subColor,
+                            InkWell(
+                              key: const Key('recommendations_refresh_button'),
+                              onTap: appState.isSyncingData
+                                  ? null
+                                  : () => appState.refreshFarmMonitoring(),
+                              borderRadius: BorderRadius.circular(99),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.inverseSurface
+                                      : AppColors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(color: borderColor),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.refresh, size: 13, color: subColor),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      appState.isSyncingData
+                                          ? AppStrings.tr('جاري التحديث...')
+                                          : AppStrings.tr('محدثة من الحساسات'),
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        fontSize: 10.5,
+                                        color: subColor,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -255,7 +292,13 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            AppStrings.tr('لا توجد توصيات مطابقة'),
+                            appState.sensors.isEmpty
+                                ? AppStrings.tr('بانتظار وصول القراءات')
+                                : (appState.agriculturalRulesLoaded &&
+                                        appState.activeAgriculturalRulesCount == 0
+                                    ? AppStrings.tr('لا توجد قواعد زراعية معتمدة ومفعّلة حالياً')
+                                    : AppStrings.tr('لا توجد توصيات مطابقة')),
+                            textAlign: TextAlign.center,
                             style: AppTextStyles.labelLg.copyWith(
                               fontWeight: FontWeight.w700,
                               color: textColor,
@@ -263,7 +306,12 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            AppStrings.tr('جميع الحقول والمحاصيل تعمل ضمن المستويات المثالية لهذه الفئة.'),
+                            appState.sensors.isEmpty
+                                ? AppStrings.tr('لم تصل قراءات حساسات بعد، لذلك لا يمكن توليد توصيات زراعية حالياً.')
+                                : (appState.agriculturalRulesLoaded &&
+                                        appState.activeAgriculturalRulesCount == 0
+                                    ? AppStrings.tr('تم استلام قراءات الحساسات، لكن القواعد الزراعية المرجعية ما زالت بانتظار التحقق المحلي أو معايرة حساس التربة قبل التفعيل.')
+                                    : AppStrings.tr('جميع القراءات الحالية ضمن النطاقات المفعّلة في القواعد الزراعية لهذه الفئة.')),
                             textAlign: TextAlign.center,
                             style: AppTextStyles.bodySm.copyWith(
                               color: subColor,
@@ -289,19 +337,35 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                               }
                             });
                           },
-                          onCompleteAction: () {
-                            appState.completeRecommendation(rec.id);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppStrings.tr('تم توثيق تنفيذ الإجراء: ${rec.title}'),
-                                  style: AppTextStyles.bodyMd.copyWith(
-                                    color: Colors.white,
+                          onCompleteAction: () async {
+                            try {
+                              await appState.completeRecommendation(rec.id);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    AppStrings.tr('تم توثيق تنفيذ الإجراء: ${rec.title}'),
+                                    style: AppTextStyles.bodyMd.copyWith(
+                                      color: Colors.white,
+                                    ),
                                   ),
+                                  backgroundColor: AppColors.inverseSurface,
                                 ),
-                                backgroundColor: AppColors.inverseSurface,
-                              ),
-                            );
+                              );
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    AppStrings.tr('تعذر تحديث حالة التوصية في الخادم. يرجى المحاولة مرة أخرى.'),
+                                    style: AppTextStyles.bodyMd.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  backgroundColor: const Color(0xFF991B1B),
+                                ),
+                              );
+                            }
                           },
                         ),
                       );
@@ -368,10 +432,7 @@ class _RecommendationsPageState extends State<RecommendationsPage> {
                               )
                             else
                               ...completedRecs.map(
-                                (r) => _CompletedRecItem(
-                                  title: r.title,
-                                  time: r.sectorAndTime,
-                                ),
+                                (r) => _CompletedRecItem(rec: r),
                               ),
                           ],
                         ],
@@ -526,11 +587,10 @@ class _RecommendationCard extends StatelessWidget {
                         color: textColor,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      AppStrings.tr(rec.sectorAndTime),
-                      softWrap: true,
-                      style: AppTextStyles.bodySm.copyWith(color: subColor),
+                    const SizedBox(height: 4),
+                    _RecMetaWrap(
+                      rec: rec,
+                      subColor: subColor,
                     ),
                   ],
                 ),
@@ -608,11 +668,25 @@ class _RecommendationCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Text(
-                      AppStrings.tr(rec.metricTarget),
-                      softWrap: true,
-                      style: AppTextStyles.labelSm.copyWith(color: subColor),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        AppStrings.tr(rec.metricTarget),
+                        softWrap: true,
+                        style: AppTextStyles.labelSm.copyWith(color: subColor),
+                      ),
                     ),
+                    if (rec.conditionLabel.isNotEmpty)
+                      Text(
+                        '• ${AppStrings.tr(rec.conditionLabel)}',
+                        softWrap: true,
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: isUrgent
+                              ? const Color(0xFF991B1B)
+                              : const Color(0xFF795B36),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -632,35 +706,38 @@ class _RecommendationCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: AppColors.primaryContainer,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          AppStrings.tr('التشخيص الزراعي:'),
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: textColor,
+                  if (rec.diagnosisText.trim().isNotEmpty &&
+                      rec.diagnosisText.trim() != rec.actionText.trim()) ...[
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: AppColors.primaryContainer,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            AppStrings.tr('التشخيص الزراعي:'),
+                            style: AppTextStyles.labelMd.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: textColor,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppStrings.tr(rec.diagnosisText),
-                    softWrap: true,
-                    style: AppTextStyles.bodySm.copyWith(
-                      color: subColor,
-                      height: 1.55,
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 4),
+                    Text(
+                      AppStrings.tr(rec.diagnosisText),
+                      softWrap: true,
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: subColor,
+                        height: 1.55,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   Row(
                     children: [
                       const Icon(
@@ -689,6 +766,17 @@ class _RecommendationCard extends StatelessWidget {
                       height: 1.55,
                     ),
                   ),
+                  if (rec.sourceLabel.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${AppStrings.tr('المصدر العلمي:')} ${rec.sourceLabel}',
+                      softWrap: true,
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: subColor,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     onPressed: rec.isCompleted ? null : onCompleteAction,
@@ -753,11 +841,51 @@ class _RecommendationCard extends StatelessWidget {
   }
 }
 
-class _CompletedRecItem extends StatelessWidget {
-  const _CompletedRecItem({required this.title, required this.time});
+class _RecMetaWrap extends StatelessWidget {
+  const _RecMetaWrap({required this.rec, required this.subColor});
 
-  final String title;
-  final String time;
+  final RecommendationModel rec;
+  final Color subColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTextStyles.bodySm.copyWith(color: subColor, height: 1.35);
+    if (rec.fieldName.isEmpty &&
+        rec.sensorSerial.isEmpty &&
+        rec.readingTimestamp.isEmpty) {
+      return Text(
+        AppStrings.tr(rec.sectorAndTime),
+        softWrap: true,
+        style: style,
+      );
+    }
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (rec.fieldName.isNotEmpty)
+          Text(rec.fieldName, softWrap: true, style: style),
+        if (rec.sensorSerial.isNotEmpty)
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(rec.sensorSerial, softWrap: true, style: style),
+          ),
+        if (rec.readingTimestamp.isNotEmpty)
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(rec.readingTimestamp, softWrap: true, style: style),
+          ),
+      ],
+    );
+  }
+}
+
+class _CompletedRecItem extends StatelessWidget {
+  const _CompletedRecItem({required this.rec});
+
+  final RecommendationModel rec;
 
   @override
   Widget build(BuildContext context) {
@@ -766,30 +894,144 @@ class _CompletedRecItem extends StatelessWidget {
     final subColor = isDark
         ? AppColors.outlineVariant
         : AppColors.onSurfaceVariant;
+    final softBg = isDark
+        ? AppColors.inverseSurface
+        : AppColors.surfaceContainerLow;
+    final borderColor = isDark
+        ? AppColors.onSurfaceVariant
+        : AppColors.borderOutline;
+    final hasDistinctDiagnosis = rec.diagnosisText.trim().isNotEmpty &&
+        rec.diagnosisText.trim() != rec.actionText.trim();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: softBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Icon(
-              Icons.check_circle,
-              size: 16,
-              color: AppColors.primaryContainer,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: AppColors.primaryContainer,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.tr(rec.title),
+                      softWrap: true,
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    _RecMetaWrap(rec: rec, subColor: subColor),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFB3F496),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  AppStrings.tr('مكتملة'),
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              title,
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                AppStrings.tr(rec.metricTitle),
+                softWrap: true,
+                style: AppTextStyles.labelSm.copyWith(color: subColor),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  rec.metricValue,
+                  style: AppTextStyles.labelSm.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  AppStrings.tr(rec.metricTarget),
+                  softWrap: true,
+                  style: AppTextStyles.labelSm.copyWith(color: subColor),
+                ),
+              ),
+              if (rec.conditionLabel.isNotEmpty)
+                Text(
+                  '• ${AppStrings.tr(rec.conditionLabel)}',
+                  softWrap: true,
+                  style: AppTextStyles.labelSm.copyWith(color: subColor),
+                ),
+            ],
+          ),
+          if (hasDistinctDiagnosis) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${AppStrings.tr('التشخيص الزراعي:')} ${AppStrings.tr(rec.diagnosisText)}',
               softWrap: true,
-              style: AppTextStyles.bodySm.copyWith(color: textColor),
+              style: AppTextStyles.bodySm.copyWith(
+                color: subColor,
+                height: 1.45,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(time, style: AppTextStyles.labelSm.copyWith(color: subColor)),
+          ],
+          if (rec.actionText.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${AppStrings.tr('الإجراء الموصى به:')} ${AppStrings.tr(rec.actionText)}',
+              softWrap: true,
+              style: AppTextStyles.bodySm.copyWith(
+                color: textColor,
+                height: 1.45,
+              ),
+            ),
+          ],
+          if (rec.sourceLabel.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${AppStrings.tr('المصدر العلمي:')} ${rec.sourceLabel}',
+              softWrap: true,
+              style: AppTextStyles.labelSm.copyWith(
+                color: subColor,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -260,4 +260,110 @@ class Esp32HardwareIntegrationTest extends TestCase
             'connection_state' => 'connected',
         ]);
     }
+
+    public function test_owner_key_provisioning_preserves_previous_key_until_new_key_authenticates_and_reports_status_fields(): void
+    {
+        $this->seed(SensorTypeSeeder::class);
+
+        $user = User::query()->create([
+            'username' => 'rot_farmer',
+            'first_name' => 'Saleh',
+            'last_name' => 'Haraz',
+            'email' => 'rot.farmer@example.com',
+            'password_hash' => Hash::make('Secret123!'),
+            'role' => 'farmer',
+            'account_status' => 'active',
+        ]);
+        $farmer = Farmer::query()->create([
+            'user_id' => $user->user_id,
+            'full_name' => 'Saleh Haraz',
+        ]);
+        $farm = Farm::factory()->create(['farmer_id' => $farmer->farmer_id]);
+        $field = Field::factory()->create(['farm_id' => $farm->farm_id]);
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        $deviceId = (int) $this->withToken($token)
+            ->postJson('/api/v1/devices', ['device_code' => 'ESP32-SAFE-ROT'])
+            ->assertCreated()
+            ->json('data.device_id');
+
+        $this->withToken($token)
+            ->postJson("/api/v1/fields/{$field->field_id}/sensors", [
+                'device_id' => $deviceId,
+                'serial_number' => 'YL69-RAIL-1',
+                'sensor_type' => 'YL-69',
+                'unit_of_measure' => 'ADC (0-4095)',
+                'status' => 'active',
+            ])
+            ->assertCreated();
+
+        // Issue key 1 and authenticate it so board is connected with a confirmed key.
+        $key1 = (string) $this->withToken($token)
+            ->postJson("/api/v1/devices/{$deviceId}/provision-key")
+            ->assertCreated()
+            ->assertJsonPath('data.rotation_pending', false)
+            ->json('data.plain_key');
+
+        // Active key alone does NOT mean connected yet.
+        $this->withToken($token)
+            ->getJson("/api/v1/devices/{$deviceId}/status")
+            ->assertOk()
+            ->assertJsonPath('data.effective_connection_state', 'not_connected')
+            ->assertJsonPath('data.has_active_key', true)
+            ->assertJsonPath('data.has_confirmed_key', false)
+            ->assertJsonPath('data.has_pending_key', true)
+            ->assertJsonPath('data.readings_count', 0);
+
+        $this->withHeader('X-Device-Key', $key1)
+            ->postJson('/api/v1/device/heartbeat')
+            ->assertOk();
+
+        // Provision key 2 with default settings (deferred rotation: key 1 MUST stay valid!).
+        $key2Res = $this->withToken($token)
+            ->postJson("/api/v1/devices/{$deviceId}/provision-key")
+            ->assertCreated()
+            ->assertJsonPath('data.rotation_pending', true)
+            ->assertJsonPath('data.revoked_previous_count', 0);
+        $key2 = (string) $key2Res->json('data.plain_key');
+
+        // Key 1 MUST still work if BLE provisioning failed / key 2 hasn't checked in yet.
+        $this->withHeader('X-Device-Key', $key1)
+            ->postJson('/api/v1/device/heartbeat')
+            ->assertOk();
+
+        $this->withToken($token)
+            ->getJson("/api/v1/devices/{$deviceId}/status")
+            ->assertOk()
+            ->assertJsonPath('data.has_confirmed_key', true)
+            ->assertJsonPath('data.has_pending_key', true);
+
+        // Once the board authenticates with key 2, key 1 is atomically revoked.
+        $this->withHeader('X-Device-Key', $key2)
+            ->getJson('/api/v1/device/config')
+            ->assertOk()
+            ->assertJsonPath('data.sensors.0.serial_number', 'YL69-RAIL-1');
+
+        $this->withHeader('X-Device-Key', $key1)
+            ->postJson('/api/v1/device/heartbeat')
+            ->assertForbidden();
+
+        // Raw ADC 4095 (dry air / rail max) is stored as raw integer without fabricating percentage.
+        $this->withHeader('X-Device-Key', $key2)
+            ->postJson('/api/v1/device/readings', [
+                'serial_number' => 'YL69-RAIL-1',
+                'client_event_id' => 'evt-rail-4095',
+                'soil_moisture_raw_adc' => 4095,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.soil_moisture_raw_adc', 4095)
+            ->assertJsonPath('data.soil_humidity', null);
+
+        $this->withToken($token)
+            ->getJson("/api/v1/devices/{$deviceId}/status")
+            ->assertOk()
+            ->assertJsonPath('data.has_confirmed_key', true)
+            ->assertJsonPath('data.has_pending_key', false)
+            ->assertJsonPath('data.readings_count', 1)
+            ->assertJsonPath('data.connected_sensor_count', 1);
+    }
 }

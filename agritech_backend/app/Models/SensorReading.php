@@ -21,6 +21,13 @@ class SensorReading extends Model
         'air_humidity',
         'soil_humidity',
         'soil_moisture_raw_adc',
+        'calibration_id',
+        'soil_profile_id',
+        'soil_moisture_vwc_fraction',
+        'soil_moisture_depletion_percent',
+        'data_quality_status',
+        'data_quality_notes',
+        'firmware_version',
         'reading_timestamp',
         'sync_status',
         'client_event_id',
@@ -33,10 +40,24 @@ class SensorReading extends Model
             'air_humidity' => 'float',
             'soil_humidity' => 'float',
             'soil_moisture_raw_adc' => 'integer',
+            'calibration_id' => 'integer',
+            'soil_profile_id' => 'integer',
+            'soil_moisture_vwc_fraction' => 'float',
+            'soil_moisture_depletion_percent' => 'float',
             'reading_timestamp' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    public function calibration(): BelongsTo
+    {
+        return $this->belongsTo(SoilSensorCalibration::class, 'calibration_id', 'calibration_id');
+    }
+
+    public function soilProfile(): BelongsTo
+    {
+        return $this->belongsTo(FarmSoilProfile::class, 'soil_profile_id', 'soil_profile_id');
     }
 
     public function sensor(): BelongsTo

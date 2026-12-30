@@ -355,7 +355,7 @@ class MainActivity : FlutterActivity() {
 
                     val savedMap = saveOriginalAndPreprocessedCopy(
                         bytes = bytes,
-                        fallbackRotation = sensorOrientationDegrees,
+                        fallbackRotation = 0,
                         prefix = "camera"
                     )
                     runOnUiThread {
@@ -440,8 +440,9 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Preserves the original image without distortion and creates a 1:1 square
-     * center-cropped copy for future AI model preprocessing.
+     * Preserves the upright original image without distortion and creates a
+     * lossless PNG 1:1 center-cropped copy for AI model inference so native
+     * image decoding is preserved without JPEG re-encoding artifacts.
      */
     private fun saveOriginalAndPreprocessedCopy(
         bytes: ByteArray,
@@ -450,60 +451,125 @@ class MainActivity : FlutterActivity() {
     ): Map<String, Any> {
         val ts = System.currentTimeMillis()
         val rawOriginalFile = File(cacheDir, "agritech_${prefix}_raw_$ts.jpg")
-        FileOutputStream(rawOriginalFile).use { it.write(bytes) }
+        try {
+            FileOutputStream(rawOriginalFile).use { it.write(bytes) }
 
-        // Read EXIF orientation so the image is upright and proportions are preserved
-        val exifRotation = try {
-            val exif = ExifInterface(rawOriginalFile.absolutePath)
-            when (exif.getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
+            // Read EXIF orientation so the image is upright and proportions are preserved
+            val exifOrientation = try {
+                val exif = ExifInterface(rawOriginalFile.absolutePath)
+                exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_UNDEFINED
+                )
+            } catch (_: Exception) {
                 ExifInterface.ORIENTATION_UNDEFINED
-            )) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                ExifInterface.ORIENTATION_NORMAL -> 0
-                else -> fallbackRotation
             }
-        } catch (_: Exception) {
-            fallbackRotation
+
+            // Decode bounds first to avoid OOM on large 12MP-50MP camera/gallery photos
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
+            var sampleSize = 1
+            val maxDecodeSide = 2560
+            while (boundsOpts.outWidth / sampleSize > maxDecodeSide ||
+                boundsOpts.outHeight / sampleSize > maxDecodeSide
+            ) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
+                ?: throw IllegalStateException("تعذر فك ترميز ملف الصورة")
+
+            val matrix = Matrix()
+            var needsTransform = true
+            when (exifOrientation) {
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+                    matrix.setRotate(180f)
+                    matrix.postScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    matrix.setRotate(90f)
+                    matrix.postScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    matrix.setRotate(-90f)
+                    matrix.postScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+                ExifInterface.ORIENTATION_NORMAL -> needsTransform = false
+                else -> {
+                    if (fallbackRotation != 0) {
+                        matrix.setRotate(fallbackRotation.toFloat())
+                    } else {
+                        needsTransform = false
+                    }
+                }
+            }
+
+            val uprightBitmap = if (needsTransform) {
+                Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+            } else {
+                decoded
+            }
+            if (uprightBitmap !== decoded) {
+                decoded.recycle()
+            }
+
+            // 1. Save upright original image preserving full aspect ratio
+            val originalFile = File(cacheDir, "agritech_${prefix}_original_$ts.jpg")
+            FileOutputStream(originalFile).use { out ->
+                uprightBitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+            }
+
+            // 2. Create lossless PNG 1:1 center-cropped copy for AI model inference
+            val side = min(uprightBitmap.width, uprightBitmap.height)
+            if (side <= 0) {
+                uprightBitmap.recycle()
+                throw IllegalStateException("أبعاد الصورة غير صالحة للقص المركزي")
+            }
+            val offsetX = (uprightBitmap.width - side) / 2
+            val offsetY = (uprightBitmap.height - side) / 2
+            val croppedRaw = Bitmap.createBitmap(uprightBitmap, offsetX, offsetY, side, side)
+            val maxCropSize = 1280
+            val squareBitmap = if (side > maxCropSize) {
+                val scaled = Bitmap.createScaledBitmap(croppedRaw, maxCropSize, maxCropSize, true)
+                if (scaled !== croppedRaw) {
+                    croppedRaw.recycle()
+                }
+                scaled
+            } else {
+                croppedRaw
+            }
+            val preprocessedFile = File(cacheDir, "agritech_${prefix}_preprocessed_1x1_$ts.png")
+            FileOutputStream(preprocessedFile).use { out ->
+                squareBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+
+            val origW = uprightBitmap.width
+            val origH = uprightBitmap.height
+            val finalSquareSize = squareBitmap.width
+            if (squareBitmap !== uprightBitmap) {
+                squareBitmap.recycle()
+            }
+            uprightBitmap.recycle()
+
+            return mapOf(
+                "originalPath" to originalFile.absolutePath,
+                "preprocessedPath" to preprocessedFile.absolutePath,
+                "width" to origW,
+                "height" to origH,
+                "squareSize" to finalSquareSize,
+                "sourceSquareSize" to side
+            )
+        } finally {
+            rawOriginalFile.delete()
         }
-
-        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            ?: throw IllegalStateException("تعذر فك ترميز ملف الصورة")
-
-        val uprightBitmap = if (exifRotation != 0) {
-            val matrix = Matrix().apply { postRotate(exifRotation.toFloat()) }
-            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-        } else {
-            decoded
-        }
-
-        // 1. Save upright original image preserving full aspect ratio
-        val originalFile = File(cacheDir, "agritech_${prefix}_original_$ts.jpg")
-        FileOutputStream(originalFile).use { out ->
-            uprightBitmap.compress(Bitmap.CompressFormat.JPEG, 95, out)
-        }
-
-        // 2. Create 1:1 center-cropped copy for AI model preprocessing without distortion
-        val side = min(uprightBitmap.width, uprightBitmap.height)
-        val offsetX = (uprightBitmap.width - side) / 2
-        val offsetY = (uprightBitmap.height - side) / 2
-        val squareBitmap = Bitmap.createBitmap(uprightBitmap, offsetX, offsetY, side, side)
-        val preprocessedFile = File(cacheDir, "agritech_${prefix}_preprocessed_1x1_$ts.jpg")
-        FileOutputStream(preprocessedFile).use { out ->
-            squareBitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
-        }
-
-        rawOriginalFile.delete()
-
-        return mapOf(
-            "originalPath" to originalFile.absolutePath,
-            "preprocessedPath" to preprocessedFile.absolutePath,
-            "width" to uprightBitmap.width,
-            "height" to uprightBitmap.height,
-            "squareSize" to side
-        )
     }
 
     private fun closeCameraResources() {

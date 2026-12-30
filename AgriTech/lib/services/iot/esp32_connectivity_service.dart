@@ -76,26 +76,50 @@ class BleConnectionResult {
     required this.connected,
     required this.deviceId,
     required this.provisioningSupported,
+    this.supportsFirmwareAck = false,
+    this.firmwareMode = 'legacy_json',
     this.discoveredServices = const [],
+    this.negotiatedMtu = 23,
+    this.maxWriteSize = 20,
     this.errorMessage,
   });
 
   final bool connected;
   final String deviceId;
   final bool provisioningSupported;
+  final bool supportsFirmwareAck;
+  final String firmwareMode;
   final List<String> discoveredServices;
+  final int negotiatedMtu;
+  final int maxWriteSize;
   final String? errorMessage;
 }
 
 class WifiProvisioningResult {
   const WifiProvisioningResult({
     required this.sent,
+    this.writeAcknowledged = false,
+    this.acknowledged = false,
+    this.verifiedOnDevice = false,
+    this.firmwareMode = 'legacy_json',
+    this.chunksSent = 0,
+    this.negotiatedMtu = 23,
+    this.maxWriteSize = 20,
+    this.wifiConnected = false,
     this.deviceId,
     this.errorCode,
     this.errorMessage,
   });
 
   final bool sent;
+  final bool writeAcknowledged;
+  final bool acknowledged;
+  final bool verifiedOnDevice;
+  final String firmwareMode;
+  final int chunksSent;
+  final int negotiatedMtu;
+  final int maxWriteSize;
+  final bool wifiConnected;
   final String? deviceId;
   final String? errorCode;
   final String? errorMessage;
@@ -128,6 +152,14 @@ class LocalEsp32ProbeResult {
     required this.port,
     this.latencyMs = 0,
     this.errorMessage,
+    this.isHttpJsonValid = false,
+    this.httpStatus,
+    this.deviceName,
+    this.wifiConnected,
+    this.staIp,
+    this.bufferedReadings,
+    this.authOk,
+    this.lastHttpStatus,
   });
 
   final bool reachable;
@@ -135,6 +167,14 @@ class LocalEsp32ProbeResult {
   final int port;
   final int latencyMs;
   final String? errorMessage;
+  final bool isHttpJsonValid;
+  final int? httpStatus;
+  final String? deviceName;
+  final bool? wifiConnected;
+  final String? staIp;
+  final int? bufferedReadings;
+  final bool? authOk;
+  final int? lastHttpStatus;
 }
 
 /// Hardware connectivity abstraction enabling real Android MethodChannel
@@ -308,9 +348,13 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
         connected: raw['connected'] == true,
         deviceId: (raw['deviceId'] ?? deviceId).toString(),
         provisioningSupported: raw['provisioningSupported'] == true,
+        supportsFirmwareAck: raw['supportsFirmwareAck'] == true,
+        firmwareMode: (raw['firmwareMode'] ?? 'legacy_json').toString(),
         discoveredServices: services is List
             ? services.map((e) => e.toString()).toList()
             : const [],
+        negotiatedMtu: (raw['negotiatedMtu'] as num?)?.toInt() ?? 23,
+        maxWriteSize: (raw['maxWriteSize'] as num?)?.toInt() ?? 20,
       );
     } on MissingPluginException {
       throw Esp32ConnectivityException(
@@ -352,6 +396,14 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
       );
       return WifiProvisioningResult(
         sent: raw?['sent'] == true,
+        writeAcknowledged: raw?['writeAcknowledged'] == true,
+        acknowledged: raw?['acknowledged'] == true,
+        verifiedOnDevice: raw?['verifiedOnDevice'] == true,
+        firmwareMode: (raw?['firmwareMode'] ?? 'legacy_json').toString(),
+        chunksSent: (raw?['chunksSent'] as num?)?.toInt() ?? 0,
+        negotiatedMtu: (raw?['negotiatedMtu'] as num?)?.toInt() ?? 23,
+        maxWriteSize: (raw?['maxWriteSize'] as num?)?.toInt() ?? 20,
+        wifiConnected: raw?['wifiConnected'] == true,
         deviceId: raw?['deviceId']?.toString(),
       );
     } on MissingPluginException {
@@ -410,6 +462,16 @@ class Esp32ConnectivityService implements Esp32ConnectivityDriver {
         port: (raw?['port'] as num?)?.toInt() ?? port,
         latencyMs: (raw?['latencyMs'] as num?)?.toInt() ?? 0,
         errorMessage: raw?['error']?.toString(),
+        isHttpJsonValid: raw?['isHttpJsonValid'] == true,
+        httpStatus: (raw?['httpStatus'] as num?)?.toInt(),
+        deviceName: raw?['deviceName']?.toString(),
+        wifiConnected: raw?['wifiConnected'] is bool
+            ? raw!['wifiConnected'] as bool
+            : null,
+        staIp: raw?['staIp']?.toString(),
+        bufferedReadings: (raw?['bufferedReadings'] as num?)?.toInt(),
+        authOk: raw?['authOk'] is bool ? raw!['authOk'] as bool : null,
+        lastHttpStatus: (raw?['lastHttpStatus'] as num?)?.toInt(),
       );
     } on MissingPluginException {
       return LocalEsp32ProbeResult(

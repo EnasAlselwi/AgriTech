@@ -80,15 +80,20 @@ class Esp32AuthService
     }
 
     /**
-     * Issue/rotate a device key for an authenticated farmer owning the board (or admin).
+     * Issue a device key for an authenticated farmer owning the board (or admin).
      *
-     * @return array{device_key: DeviceKey, plain_key: string, revoked_count: int}
+     * By default ($revokePrevious = false), previously active keys remain valid
+     * while BLE provisioning is pending. The new key is flagged so older active
+     * keys are revoked atomically only AFTER the ESP32 successfully authenticates
+     * with the new key for the first time.
+     *
+     * @return array{device_key: DeviceKey, plain_key: string, revoked_count: int, rotation_pending: bool}
      */
     public function provisionKeyForOwner(
         User $actor,
         Esp32Device $device,
         ?Carbon $expiresAt = null,
-        bool $revokePrevious = true
+        bool $revokePrevious = false
     ): array {
         $isOwnerFarmer = $actor->isFarmer()
             && $actor->farmer !== null
@@ -100,22 +105,34 @@ class Esp32AuthService
 
         return DB::transaction(function () use ($device, $expiresAt, $revokePrevious): array {
             $revokedCount = 0;
+            $hasExistingActive = DeviceKey::query()
+                ->where('device_id', $device->device_id)
+                ->where('revoked', false)
+                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', Carbon::now()))
+                ->exists();
+
             if ($revokePrevious) {
                 $revokedCount = DeviceKey::query()
                     ->where('device_id', $device->device_id)
                     ->where('revoked', false)
                     ->update([
                         'revoked' => true,
+                        'revoke_others_on_first_use' => false,
                         'revoked_at' => Carbon::now()->toDateTimeString(),
                     ]);
             }
 
-            $issued = $this->createDeviceKeyRecord($device, $expiresAt);
+            $issued = $this->createDeviceKeyRecord(
+                $device,
+                $expiresAt,
+                revokeOthersOnFirstUse: ! $revokePrevious && $hasExistingActive
+            );
 
             return [
                 'device_key' => $issued['device_key'],
                 'plain_key' => $issued['plain_key'],
                 'revoked_count' => $revokedCount,
+                'rotation_pending' => ! $revokePrevious && $hasExistingActive,
             ];
         });
     }
@@ -123,8 +140,11 @@ class Esp32AuthService
     /**
      * @return array{device_key: DeviceKey, plain_key: string}
      */
-    private function createDeviceKeyRecord(Esp32Device $device, ?Carbon $expiresAt = null): array
-    {
+    private function createDeviceKeyRecord(
+        Esp32Device $device,
+        ?Carbon $expiresAt = null,
+        bool $revokeOthersOnFirstUse = false
+    ): array {
         $plainKey = 'esp32_'.Str::random(48);
         $now = Carbon::now();
 
@@ -134,6 +154,7 @@ class Esp32AuthService
             'issued_at' => $now->toDateTimeString(),
             'expires_at' => $expiresAt?->toDateTimeString(),
             'revoked' => false,
+            'revoke_others_on_first_use' => $revokeOthersOnFirstUse,
         ]);
 
         return [
@@ -184,12 +205,29 @@ class Esp32AuthService
         }
 
         $now = Carbon::now();
-        $deviceKey->last_used_at = $now;
-        $deviceKey->save();
+        $shouldRevokeOthers = $deviceKey->last_used_at === null
+            && (bool) $deviceKey->revoke_others_on_first_use;
 
-        $device->last_seen_at = $now;
-        $device->connection_state = 'connected';
-        $device->save();
+        DB::transaction(function () use ($deviceKey, $device, $now, $shouldRevokeOthers): void {
+            $deviceKey->last_used_at = $now;
+            if ($shouldRevokeOthers) {
+                $deviceKey->revoke_others_on_first_use = false;
+                DeviceKey::query()
+                    ->where('device_id', $device->device_id)
+                    ->where('key_id', '!=', $deviceKey->key_id)
+                    ->where('revoked', false)
+                    ->update([
+                        'revoked' => true,
+                        'revoke_others_on_first_use' => false,
+                        'revoked_at' => $now->toDateTimeString(),
+                    ]);
+            }
+            $deviceKey->save();
+
+            $device->last_seen_at = $now;
+            $device->connection_state = 'connected';
+            $device->save();
+        });
 
         return [
             'device' => $device,

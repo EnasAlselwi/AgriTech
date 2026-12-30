@@ -85,4 +85,9 @@ class Sensor extends Model
         return $this->hasOne(SensorReading::class, 'sensor_id', 'sensor_id')
             ->latestOfMany('reading_id');
     }
+
+    public function calibrations(): HasMany
+    {
+        return $this->hasMany(SoilSensorCalibration::class, 'sensor_id', 'sensor_id');
+    }
 }

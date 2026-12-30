@@ -21,6 +21,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ExchangeRateSettingSeeder::class,
             SensorTypeSeeder::class,
+            DiseaseTreatmentSeeder::class,
+            AgriculturalReferenceDataSeeder::class,
+            AgriculturalRuleSeeder::class,
         ]);
 
         $admin = User::query()->firstOrCreate(

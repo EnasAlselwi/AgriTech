@@ -215,6 +215,7 @@ class SubsystemHardeningTest extends TestCase
             'condition_type' => 'above_max',
             'min_threshold' => 10,
             'max_threshold' => 30,
+            'validation_status' => 'approved',
             'is_active' => true,
         ]);
 

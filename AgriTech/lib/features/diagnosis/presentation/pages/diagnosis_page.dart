@@ -46,18 +46,24 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
       builder: (sheetContext) {
         return _LiveCameraCaptureSheet(
           mediaChannel: _mediaChannel,
-          onConfirmed: (originalPath, preprocessedPath) {
+          onConfirmed: (originalPath, preprocessedPath, cropSizePx) {
             appState.setDiagnosisCapturedImage(
               originalPath: originalPath,
               preprocessedPath: preprocessedPath,
+              cropSizePx: cropSizePx,
               source: AppStrings.tr('الكاميرا'),
               confirmed: true,
             );
             if (mounted) {
+              final farmName = appState.farms.isNotEmpty
+                  ? appState.farms[appState.selectedFarmIndex].name
+                  : AppStrings.tr('المزرعة');
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    AppStrings.tr('تم تأكيد صورة ورقة البن وربطها بـ "${appState.farms[appState.selectedFarmIndex].name}"'),
+                    appState.farms.isNotEmpty
+                        ? AppStrings.tr('تم تأكيد صورة ورقة البن وربطها بـ "$farmName"')
+                        : AppStrings.tr('تم تأكيد صورة ورقة البن. يرجى إضافة مزرعة قبل بدء الفحص.'),
                     style: AppTextStyles.bodyMd.copyWith(color: Colors.white),
                   ),
                   backgroundColor: AppColors.inverseSurface,
@@ -99,6 +105,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
 
       final origPath = result['originalPath']?.toString() ?? '';
       final prepPath = result['preprocessedPath']?.toString() ?? origPath;
+      final cropSizePx = (result['squareSize'] as num?)?.toInt();
       if (origPath.isEmpty) return;
 
       if (!context.mounted) return;
@@ -107,6 +114,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
         appState: appState,
         originalPath: origPath,
         preprocessedPath: prepPath,
+        cropSizePx: cropSizePx,
       );
     } on PlatformException catch (e) {
       setState(() {
@@ -129,6 +137,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
     required AppState appState,
     required String originalPath,
     required String preprocessedPath,
+    int? cropSizePx,
   }) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
@@ -141,6 +150,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
 
     String currentOrig = originalPath;
     String currentPrep = preprocessedPath;
+    int? currentCropSize = cropSizePx;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -206,14 +216,20 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                               appState.setDiagnosisCapturedImage(
                                 originalPath: currentOrig,
                                 preprocessedPath: currentPrep,
+                                cropSizePx: currentCropSize,
                                 source: AppStrings.tr('معرض الصور'),
                                 confirmed: true,
                               );
                               Navigator.of(sheetContext).pop();
+                              final farmName = appState.farms.isNotEmpty
+                                  ? appState.farms[appState.selectedFarmIndex].name
+                                  : AppStrings.tr('المزرعة');
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    AppStrings.tr('تم تأكيد الصورة المختارة وربطها بـ "${appState.farms[appState.selectedFarmIndex].name}"'),
+                                    appState.farms.isNotEmpty
+                                        ? AppStrings.tr('تم تأكيد الصورة المختارة وربطها بـ "$farmName"')
+                                        : AppStrings.tr('تم تأكيد الصورة المختارة. يرجى إضافة مزرعة قبل بدء الفحص.'),
                                     style: AppTextStyles.bodyMd.copyWith(
                                       color: Colors.white,
                                     ),
@@ -244,6 +260,8 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                     currentPrep =
                                         next['preprocessedPath']?.toString() ??
                                         currentOrig;
+                                    currentCropSize =
+                                        (next['squareSize'] as num?)?.toInt();
                                   });
                                 }
                               } catch (_) {}
@@ -303,8 +321,8 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
               Expanded(
                 child: Text(
                   AppStrings.of(dlgCtx).isAr
-                      ? AppStrings.tr('جاري فحص الورقة بالذكاء الاصطناعي (5x TTA)...')
-                      : 'Analyzing coffee leaf with AI (5x TTA)...',
+                      ? AppStrings.tr('جاري فحص الورقة بالذكاء الاصطناعي (4x TTA)...')
+                      : 'Analyzing coffee leaf with AI (4x TTA)...',
                 ),
               ),
             ],
@@ -557,7 +575,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Text(
-                          AppStrings.tr('الذكاء الاصطناعي CoffeeNet v5'),
+                          AppStrings.tr('الذكاء الاصطناعي CoffeeNet v6.2'),
                           style: AppTextStyles.labelSm.copyWith(
                             color: AppColors.primaryContainer,
                             fontWeight: FontWeight.w700,
@@ -847,7 +865,7 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                                       const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
-                                          AppStrings.tr('مواصفات الفحص: 2400 × 2400 بكسل (1:1 مربعة)'),
+                                          AppStrings.tr('مواصفات الفحص: قص مركزي 1:1 (حتى 1280 × 1280 بكسل)'),
                                           textAlign: TextAlign.center,
                                           style: AppTextStyles.labelSm.copyWith(
                                             color: subColor,
@@ -1190,14 +1208,19 @@ class _DiagnosisPageState extends State<DiagnosisPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                AppStrings.tr('أبعاد العينة: 2400 × 2400 بكسل (1:1 مربعة)'),
-                                style: AppTextStyles.labelSm.copyWith(
-                                  color: subColor,
+                              Flexible(
+                                child: Text(
+                                  appState.capturedCropSizePx != null
+                                      ? AppStrings.tr('أبعاد العينة: ${appState.capturedCropSizePx} × ${appState.capturedCropSizePx} بكسل (1:1 مربعة)')
+                                      : AppStrings.tr('أبعاد العينة: قص مركزي 1:1 مربع'),
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: subColor,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Text(
-                                AppStrings.tr('تركيز البؤرة: 98%'),
+                                AppStrings.tr('جاهزة للفحص'),
                                 style: AppTextStyles.labelSm.copyWith(
                                   color: AppColors.primaryContainer,
                                   fontWeight: FontWeight.w700,
@@ -1345,7 +1368,7 @@ class _LiveCameraCaptureSheet extends StatefulWidget {
   });
 
   final MethodChannel mediaChannel;
-  final void Function(String originalPath, String preprocessedPath) onConfirmed;
+  final void Function(String originalPath, String preprocessedPath, int? cropSizePx) onConfirmed;
   final void Function(String errorMessage) onError;
 
   @override
@@ -1355,11 +1378,14 @@ class _LiveCameraCaptureSheet extends StatefulWidget {
 
 class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
   int? _textureId;
+  int _previewWidth = 960;
+  int _previewHeight = 1280;
   bool _isInitializing = true;
   bool _isCapturing = false;
   String? _cameraError;
   String? _capturedOriginalPath;
   String? _capturedPreprocessedPath;
+  int? _capturedCropSizePx;
 
   @override
   void initState() {
@@ -1380,8 +1406,15 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
         final res = await widget.mediaChannel
             .invokeMethod<Map<dynamic, dynamic>>('startCameraPreview');
         if (!mounted) return;
+        final rawW = (res?['previewWidth'] as num?)?.toInt() ?? 1280;
+        final rawH = (res?['previewHeight'] as num?)?.toInt() ?? 960;
+        // Back camera preview buffer is landscape; swap for portrait UI container.
+        final portraitW = rawW > rawH ? rawH : rawW;
+        final portraitH = rawW > rawH ? rawW : rawH;
         setState(() {
           _textureId = (res?['textureId'] as num?)?.toInt() ?? -1;
+          _previewWidth = portraitW > 0 ? portraitW : 960;
+          _previewHeight = portraitH > 0 ? portraitH : 1280;
           _isInitializing = false;
         });
       } else {
@@ -1419,10 +1452,12 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
             .invokeMethod<Map<dynamic, dynamic>>('captureCameraPhoto');
         final orig = res?['originalPath']?.toString() ?? '';
         final prep = res?['preprocessedPath']?.toString() ?? orig;
+        final cropSize = (res?['squareSize'] as num?)?.toInt();
         if (!mounted) return;
         setState(() {
           _capturedOriginalPath = orig;
           _capturedPreprocessedPath = prep;
+          _capturedCropSizePx = cropSize;
           _isCapturing = false;
         });
       } else {
@@ -1587,8 +1622,8 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                             fit: BoxFit.cover,
                             clipBehavior: Clip.hardEdge,
                             child: SizedBox(
-                              width: 960,
-                              height: 1280,
+                              width: _previewWidth.toDouble(),
+                              height: _previewHeight.toDouble(),
                               child: Texture(textureId: _textureId!),
                             ),
                           )
@@ -1650,8 +1685,9 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                           onPressed: () {
                             final orig = _capturedOriginalPath!;
                             final prep = _capturedPreprocessedPath ?? orig;
+                            final cropSize = _capturedCropSizePx;
                             Navigator.of(context).pop();
-                            widget.onConfirmed(orig, prep);
+                            widget.onConfirmed(orig, prep, cropSize);
                           },
                           icon: const Icon(Icons.check_circle_outline),
                           label: Text(AppStrings.tr('تأكيد الصورة')),
@@ -1665,6 +1701,7 @@ class _LiveCameraCaptureSheetState extends State<_LiveCameraCaptureSheet> {
                             setState(() {
                               _capturedOriginalPath = null;
                               _capturedPreprocessedPath = null;
+                              _capturedCropSizePx = null;
                             });
                           },
                           icon: const Icon(Icons.replay, size: 18),

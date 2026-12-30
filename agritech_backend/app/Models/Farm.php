@@ -52,4 +52,9 @@ class Farm extends Model
     {
         return $this->hasMany(Product::class, 'farm_id', 'farm_id');
     }
+
+    public function soilProfiles(): HasMany
+    {
+        return $this->hasMany(FarmSoilProfile::class, 'farm_id', 'farm_id');
+    }
 }

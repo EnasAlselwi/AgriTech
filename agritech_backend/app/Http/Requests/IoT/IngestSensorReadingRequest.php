@@ -23,6 +23,8 @@ class IngestSensorReadingRequest extends FormRequest
             'soil_humidity' => ['nullable', 'numeric'],
             'soil_moisture_raw_adc' => ['nullable', 'integer', 'min:0', 'max:4095'],
             'reading_timestamp' => ['nullable', 'date'],
+            'recorded_at' => ['nullable', 'date'],
+            'firmware_version' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

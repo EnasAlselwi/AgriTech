@@ -129,10 +129,19 @@ class Esp32DeviceController extends Controller
         Gate::authorize('view', $device);
 
         $sensors = $device->sensors()->get(['sensor_id', 'serial_number', 'sensor_type', 'status', 'last_seen_at']);
-        $hasActiveKey = $device->deviceKeys()
+        $sensorIds = $sensors->pluck('sensor_id');
+        $activeKeysQuery = $device->deviceKeys()
             ->where('revoked', false)
-            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', Carbon::now()))
-            ->exists();
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', Carbon::now()));
+        $hasActiveKey = (clone $activeKeysQuery)->exists();
+        $hasConfirmedKey = (clone $activeKeysQuery)->whereNotNull('last_used_at')->exists();
+        $hasPendingKey = (clone $activeKeysQuery)->whereNull('last_used_at')->exists();
+
+        $readingsQuery = \App\Models\SensorReading::query()->whereIn('sensor_id', $sensorIds);
+        $readingsCount = $sensorIds->isEmpty() ? 0 : (clone $readingsQuery)->count();
+        $lastReadingAt = $sensorIds->isEmpty()
+            ? null
+            : (clone $readingsQuery)->orderByDesc('reading_timestamp')->value('reading_timestamp');
 
         return response()->json([
             'success' => true,
@@ -145,16 +154,21 @@ class Esp32DeviceController extends Controller
                 'last_seen_at' => $device->last_seen_at?->toISOString(),
                 'firmware_version' => $device->firmware_version,
                 'has_active_key' => $hasActiveKey,
+                'has_confirmed_key' => $hasConfirmedKey,
+                'has_pending_key' => $hasPendingKey,
                 'sensor_count' => $sensors->count(),
                 'connected_sensor_count' => $sensors->filter(fn ($s) => $s->effective_connection_state === 'connected')->count(),
+                'readings_count' => $readingsCount,
+                'last_reading_at' => $lastReadingAt ? Carbon::parse((string) $lastReadingAt)->toISOString() : null,
                 'server_time' => Carbon::now()->toISOString(),
             ],
         ]);
     }
 
     /**
-     * Allows a farmer owning this ESP32 board (or admin) to issue/rotate a fresh X-Device-Key
-     * so the mobile app can provision it directly over BLE.
+     * Allows a farmer owning this ESP32 board (or admin) to issue a fresh X-Device-Key
+     * for BLE provisioning. Existing active keys remain usable until the ESP32 successfully
+     * authenticates with the new key (unless revoke_previous=true is explicitly passed).
      */
     public function provisionKey(Request $request, Esp32Device $device): JsonResponse
     {
@@ -168,13 +182,15 @@ class Esp32DeviceController extends Controller
         $expiresAt = isset($validated['expires_at'])
             ? Carbon::parse((string) $validated['expires_at'])
             : null;
-        $revokePrevious = $request->boolean('revoke_previous', true);
+        $revokePrevious = $request->boolean('revoke_previous', false);
 
         $issued = $this->esp32Auth->provisionKeyForOwner($request->user(), $device, $expiresAt, $revokePrevious);
 
         return response()->json([
             'success' => true,
-            'message' => 'ESP32 board key provisioned. Transfer this key to your ESP32 board over BLE; it will not be shown again.',
+            'message' => $issued['rotation_pending']
+                ? 'ESP32 board key provisioned safely. Previous active key remains valid until the board authenticates with this new key.'
+                : 'ESP32 board key provisioned. Transfer this key to your ESP32 board over BLE; it will not be shown again.',
             'data' => [
                 'key_id' => $issued['device_key']->key_id,
                 'device_id' => $issued['device_key']->device_id,
@@ -182,6 +198,7 @@ class Esp32DeviceController extends Controller
                 'issued_at' => $issued['device_key']->issued_at?->toISOString(),
                 'expires_at' => $issued['device_key']->expires_at?->toISOString(),
                 'revoked' => $issued['device_key']->revoked,
+                'rotation_pending' => $issued['rotation_pending'],
                 'revoked_previous_count' => $issued['revoked_count'],
             ],
         ], 201);

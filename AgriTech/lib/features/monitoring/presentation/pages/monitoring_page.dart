@@ -9,8 +9,30 @@ import '../../../../shared/widgets/agritech_bottom_nav.dart';
 import '../../../../shared/widgets/agritech_header_banner.dart';
 
 /// Screen 5: Agricultural Monitoring (`المراقبة الزراعية`) — Faithful implementation of `agritech_3`.
-class MonitoringPage extends StatelessWidget {
+class MonitoringPage extends StatefulWidget {
   const MonitoringPage({super.key});
+
+  @override
+  State<MonitoringPage> createState() => _MonitoringPageState();
+}
+
+class _MonitoringPageState extends State<MonitoringPage> {
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final appState = AppStateScope.of(context);
+        if (appState.currentUser != null && !appState.isSyncingData) {
+          appState.refreshFarmMonitoring();
+        }
+      });
+    }
+  }
 
   void _showFarmSelectorSheet(BuildContext context, AppState appState) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -156,13 +178,33 @@ class MonitoringPage extends StatelessWidget {
       );
     }
     final selectedFarm = appState.farms[appState.selectedFarmIndex];
-    final farmSensors = appState.sensors
-        .where((s) => s.farmName == selectedFarm.name)
+    final selectedFarmIdInt = int.tryParse(selectedFarm.id);
+    // Unified sensor source matching Field Sensor Management (1-to-1 physical sensors).
+    final farmIoTSensors = appState.iotSensors
+        .where((s) =>
+            (selectedFarmIdInt != null && s.farmId == selectedFarmIdInt) ||
+            (s.farmId == null && s.farmName == selectedFarm.name))
         .toList();
-    final totalSensors = farmSensors.length;
-    final onlineSensors = farmSensors.where((s) => s.isOnline).length;
-    final alertSensors = farmSensors
-        .where((s) => s.evaluateReading().state != 'normal')
+    final farmReadings = appState.sensors
+        .where((s) =>
+            (s.farmId.isNotEmpty && s.farmId == selectedFarm.id) ||
+            (s.farmId.isEmpty && s.farmName == selectedFarm.name))
+        .toList();
+    final readingSensorIds = farmReadings
+        .map((r) => r.sensorId)
+        .whereType<int>()
+        .toSet();
+    final awaitingFirstReading = farmIoTSensors
+        .where((s) => !readingSensorIds.contains(s.id))
+        .toList();
+    final totalSensors = farmIoTSensors.isNotEmpty
+        ? farmIoTSensors.length
+        : selectedFarm.registeredSensors.length;
+    final onlineSensors = farmIoTSensors.isNotEmpty
+        ? farmIoTSensors.where((s) => s.isConnected).length
+        : selectedFarm.registeredSensors.where((s) => s.isConnected).length;
+    final alertSensors = farmReadings
+        .where((s) => s.hasConfiguredRule && s.isOnline && s.evaluateReading().state != 'normal')
         .length;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
@@ -465,8 +507,25 @@ class MonitoringPage extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            AppStrings.tr('الآن'),
+                            appState.isSyncingData
+                                ? AppStrings.tr('جاري التحديث...')
+                                : AppStrings.tr('الآن'),
                             style: AppTextStyles.bodySm.copyWith(
+                              color: subColor,
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('monitoring_refresh_button'),
+                            visualDensity: VisualDensity.compact,
+                            tooltip: AppStrings.tr('تحديث'),
+                            onPressed: appState.isSyncingData
+                                ? null
+                                : () => appState.refreshFarmMonitoring(
+                                    farmId: selectedFarm.id,
+                                  ),
+                            icon: Icon(
+                              Icons.refresh,
+                              size: 18,
                               color: subColor,
                             ),
                           ),
@@ -476,7 +535,7 @@ class MonitoringPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  if (farmSensors.isEmpty)
+                  if (farmReadings.isEmpty && awaitingFirstReading.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -494,7 +553,9 @@ class MonitoringPage extends StatelessWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              AppStrings.tr('لا توجد قراءات حساسات مسجلة لهذه المزرعة بعد.'),
+                              totalSensors > 0
+                                  ? AppStrings.tr('تم تسجيل الحساسات لهذه المزرعة، وبانتظار وصول أول قراءة من وحدة ESP32.')
+                                  : AppStrings.tr('لا توجد حساسات أو قراءات مسجلة لهذه المزرعة بعد.'),
                               style: AppTextStyles.bodyMd.copyWith(
                                 color: subColor,
                               ),
@@ -503,11 +564,12 @@ class MonitoringPage extends StatelessWidget {
                         ],
                       ),
                     )
-                  else
-                    ...List.generate(farmSensors.length, (i) {
-                      final sensor = farmSensors[i];
+                  else ...[
+                    ...List.generate(farmReadings.length, (i) {
+                      final sensor = farmReadings[i];
                       final eval = sensor.evaluateReading();
-                      final isWarning = eval.state != 'normal';
+                      final isWarning =
+                          sensor.hasConfiguredRule && eval.state != 'normal';
                       final globalIdx = appState.sensors.indexOf(sensor);
                       final icon = switch (sensor.iconType) {
                         'temp' => Icons.device_thermostat,
@@ -524,9 +586,24 @@ class MonitoringPage extends StatelessWidget {
                         'soil' => const Color(0xFFDBEAFE),
                         _ => const Color(0xFFCCFBF1),
                       };
+                      final badgeText = !sensor.isOnline
+                          ? AppStrings.tr('غير متصل')
+                          : (isWarning
+                                ? AppStrings.tr('يحتاج انتباه')
+                                : AppStrings.tr('متصل'));
+                      final pillText = !sensor.isOnline
+                          ? AppStrings.tr('منقطع')
+                          : (!sensor.hasConfiguredRule
+                                ? (sensor.unit == 'ADC'
+                                      ? AppStrings.tr('قراءة خام')
+                                      : AppStrings.tr('مباشر'))
+                                : AppStrings.tr(isWarning ? 'تنبيه' : 'طبيعي'));
                       return Padding(
                         padding: EdgeInsets.only(
-                          bottom: i == farmSensors.length - 1 ? 0 : 12,
+                          bottom: (i == farmReadings.length - 1 &&
+                                  awaitingFirstReading.isEmpty)
+                              ? 0
+                              : 12,
                         ),
                         child: _SensorReadingDetailCard(
                           icon: icon,
@@ -534,15 +611,13 @@ class MonitoringPage extends StatelessWidget {
                           iconBg: iconBg,
                           title: AppStrings.tr(sensor.shortName),
                           subtitle: AppStrings.tr(sensor.name),
-                          connectionBadge: AppStrings.tr(
-                            isWarning ? 'يحتاج انتباه' : 'متصل',
-                          ),
-                          isWarning: isWarning,
+                          connectionBadge: badgeText,
+                          isWarning: isWarning || !sensor.isOnline,
                           value: sensor.currentValue,
                           unit: sensor.unit,
                           timeAgo: AppStrings.tr(sensor.lastUpdated),
                           statusNote: AppStrings.tr(eval.diagnosisText),
-                          statusPill: AppStrings.tr(isWarning ? 'تنبيه' : 'طبيعي'),
+                          statusPill: pillText,
                           onTap: () {
                             if (globalIdx >= 0) {
                               appState.selectSensor(globalIdx);
@@ -554,6 +629,81 @@ class MonitoringPage extends StatelessWidget {
                         ),
                       );
                     }),
+                    for (var i = 0; i < awaitingFirstReading.length; i++)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: i == awaitingFirstReading.length - 1 ? 0 : 12,
+                        ),
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).pushNamed(
+                            AppRoutes.iotSensorDetails,
+                            arguments: awaitingFirstReading[i].id,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: borderColor),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  awaitingFirstReading[i].isDht22
+                                      ? Icons.device_thermostat
+                                      : Icons.water_drop_outlined,
+                                  color: AppColors.primaryContainer,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        awaitingFirstReading[i].displayName(strings.isAr),
+                                        style: AppTextStyles.labelMd.copyWith(
+                                          color: textColor,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        AppStrings.tr('${awaitingFirstReading[i].serialNumber} • لا توجد قراءة بعد'),
+                                        style: AppTextStyles.bodySm.copyWith(
+                                          color: subColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: awaitingFirstReading[i].isConnected
+                                        ? AppColors.badgeSoftGreen
+                                        : const Color(0xFFFEF3C7),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    awaitingFirstReading[i]
+                                        .localizedConnectionState(strings.isAr),
+                                    style: AppTextStyles.labelSm.copyWith(
+                                      color: awaitingFirstReading[i].isConnected
+                                          ? AppColors.primaryContainer
+                                          : const Color(0xFFB45309),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
 
                   const SizedBox(height: 18),
 

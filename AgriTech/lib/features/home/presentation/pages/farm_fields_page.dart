@@ -22,6 +22,23 @@ class FarmFieldsPage extends StatefulWidget {
 }
 
 class _FarmFieldsPageState extends State<FarmFieldsPage> {
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final appState = AppStateScope.of(context);
+        if (appState.currentUser != null && !appState.isSyncingData) {
+          appState.refreshFarmMonitoring();
+        }
+      });
+    }
+  }
+
   List<String> get _cropOptions => [
     AppStrings.tr('بن يمني أصيل'),
     AppStrings.tr('بن يمني دوائري'),
@@ -635,6 +652,115 @@ class _FarmFieldsPageState extends State<FarmFieldsPage> {
                                 ),
                               ),
                             ],
+                            Builder(
+                              builder: (context) {
+                                final isAr = AppStrings.of(context).isAr;
+                                final fieldIdInt = int.tryParse(field.id);
+                                final fieldSensors = fieldIdInt == null
+                                    ? const []
+                                    : appState.iotSensors
+                                        .where((s) => s.fieldId == fieldIdInt)
+                                        .toList();
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      AppStrings.tr('الحساسات المرتبطة بالحقل (${fieldSensors.length})'),
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: textColor,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    if (fieldSensors.isEmpty)
+                                      Text(
+                                        AppStrings.tr('لا توجد حساسات مرتبطة بهذا الحقل بعد.'),
+                                        style: AppTextStyles.bodySm.copyWith(
+                                          color: subColor,
+                                        ),
+                                      )
+                                    else
+                                      for (final s in fieldSensors) ...[
+                                        Container(
+                                          margin: const EdgeInsets.only(bottom: 6),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isDark
+                                                ? AppColors.onSurface
+                                                : AppColors.surfaceContainerLow,
+                                            borderRadius: BorderRadius.circular(10),
+                                            border: Border.all(color: borderColor),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                s.isDht22
+                                                    ? Icons.device_thermostat
+                                                    : (s.isYl69
+                                                          ? Icons.water_drop_outlined
+                                                          : Icons.sensors),
+                                                size: 16,
+                                                color: AppColors.primaryContainer,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      '${s.displayName(isAr)} (${s.serialNumber})',
+                                                      style: AppTextStyles.labelSm.copyWith(
+                                                        color: textColor,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      s.latestReading != null
+                                                          ? AppStrings.tr('آخر قراءة: ${s.latestReading!.formattedSummary(isAr)}')
+                                                          : AppStrings.tr('لا توجد قراءة بعد'),
+                                                      style: AppTextStyles.labelSm.copyWith(
+                                                        color: s.latestReading != null
+                                                            ? AppColors.primary
+                                                            : subColor,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 2,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: s.isConnected
+                                                      ? AppColors.badgeSoftGreen
+                                                      : const Color(0xFFFEF3C7),
+                                                  borderRadius: BorderRadius.circular(99),
+                                                ),
+                                                child: Text(
+                                                  s.localizedConnectionState(isAr),
+                                                  style: AppTextStyles.labelSm.copyWith(
+                                                    color: s.isConnected
+                                                        ? AppColors.primaryContainer
+                                                        : const Color(0xFFB45309),
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                  ],
+                                );
+                              },
+                            ),
                             const Divider(height: 18),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,

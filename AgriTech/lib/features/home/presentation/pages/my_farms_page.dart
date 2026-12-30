@@ -502,6 +502,9 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
     FarmModel farm,
   ) async {
     final appState = AppStateScope.of(context);
+    if (appState.currentUser != null && !appState.isSyncingData) {
+      appState.refreshFarmMonitoring(farmId: farm.id);
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
         ? AppColors.inverseSurface
@@ -673,8 +676,18 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                     SizedBox(height: 10),
                                     _DetailLine(
                                       label: AppStrings.tr('عدد الحساسات المرتبطة:'),
-                                      value:
-                                          AppStrings.tr('${currentFarm.connectedSensors} حساسات'),
+                                      value: () {
+                                        final fIdInt = int.tryParse(currentFarm.id);
+                                        final iotCount = fIdInt == null
+                                            ? 0
+                                            : appState.iotSensors
+                                                .where((s) => s.farmId == fIdInt)
+                                                .length;
+                                        final count = iotCount > 0
+                                            ? iotCount
+                                            : currentFarm.registeredSensors.length;
+                                        return AppStrings.tr('$count حساسات');
+                                      }(),
                                       textColor: AppColors.primary,
                                       subColor: subColor,
                                     ),
@@ -826,80 +839,152 @@ class _MyFarmsPageState extends State<MyFarmsPage> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              for (final s
-                                  in currentFarm.registeredSensors) ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: cardLowBg,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: AppColors.outlineVariant
-                                          .withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                              Builder(
+                                builder: (context) {
+                                  final isAr = AppStrings.of(context).isAr;
+                                  final fIdInt = int.tryParse(currentFarm.id);
+                                  final liveSensors = fIdInt == null
+                                      ? const []
+                                      : appState.iotSensors
+                                          .where((s) => s.farmId == fIdInt)
+                                          .toList();
+                                  final displaySensors = liveSensors.isNotEmpty
+                                      ? liveSensors
+                                          .map(
+                                            (s) => FarmSensorSummaryModel(
+                                              sensorId: s.id,
+                                              fieldId: '${s.fieldId}',
+                                              fieldName: s.fieldName,
+                                              serialNumber: s.serialNumber,
+                                              sensorType: s.sensorType,
+                                              name: s.displayName(isAr),
+                                              type: s.isDht22
+                                                  ? 'temp'
+                                                  : (s.isYl69 ? 'soil' : 'sensor'),
+                                              statusLabel: s.localizedConnectionState(isAr),
+                                              isConnected: s.isConnected,
+                                              latestReadingText: s.latestReading != null
+                                                  ? s.latestReading!.formattedSummary(isAr)
+                                                  : '',
+                                            ),
+                                          )
+                                          .toList()
+                                      : currentFarm.registeredSensors;
+                                  if (displaySensors.isEmpty) {
+                                    return Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        color: cardLowBg,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.outlineVariant
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        AppStrings.tr('لا توجد حساسات مرتبطة بحقول هذه المزرعة بعد.'),
+                                        style: AppTextStyles.bodySm.copyWith(
+                                          color: subColor,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      Expanded(
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              s.type == 'soil'
-                                                  ? Icons.water_drop_outlined
-                                                  : s.type == 'temp'
-                                                  ? Icons.device_thermostat
-                                                  : Icons.sensors,
-                                              size: 18,
-                                              color: s.type == 'temp'
-                                                  ? AppColors.secondary
-                                                  : AppColors.primary,
+                                      for (final s in displaySensors) ...[
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: cardLowBg,
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: AppColors.outlineVariant
+                                                  .withValues(alpha: 0.6),
                                             ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                s.name,
-                                                style: AppTextStyles.bodySm
-                                                    .copyWith(
-                                                      color: textColor,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                s.type == 'soil'
+                                                    ? Icons.water_drop_outlined
+                                                    : s.type == 'temp'
+                                                        ? Icons.device_thermostat
+                                                        : Icons.sensors,
+                                                size: 18,
+                                                color: s.type == 'temp'
+                                                    ? AppColors.secondary
+                                                    : AppColors.primary,
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primary.withValues(
-                                            alpha: 0.1,
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      s.name,
+                                                      style: AppTextStyles.bodySm.copyWith(
+                                                        color: textColor,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      [
+                                                        if (s.fieldName.isNotEmpty) s.fieldName,
+                                                        if (s.serialNumber.isNotEmpty) s.serialNumber,
+                                                      ].join(' • '),
+                                                      style: AppTextStyles.labelSm.copyWith(
+                                                        color: subColor,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      s.latestReadingText.isNotEmpty
+                                                          ? AppStrings.tr('آخر قراءة: ${s.latestReadingText}')
+                                                          : AppStrings.tr('لا توجد قراءة بعد'),
+                                                      style: AppTextStyles.labelSm.copyWith(
+                                                        color: s.latestReadingText.isNotEmpty
+                                                            ? AppColors.primary
+                                                            : subColor,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 3,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: s.isConnected
+                                                      ? AppColors.badgeSoftGreen
+                                                      : const Color(0xFFFEF3C7),
+                                                  borderRadius: BorderRadius.circular(99),
+                                                ),
+                                                child: Text(
+                                                  AppStrings.tr(s.statusLabel),
+                                                  style: AppTextStyles.labelSm.copyWith(
+                                                    color: s.isConnected
+                                                        ? AppColors.primaryContainer
+                                                        : const Color(0xFFB45309),
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                          borderRadius: BorderRadius.circular(
-                                            99,
-                                          ),
                                         ),
-                                        child: Text(
-                                          AppStrings.tr(s.statusLabel),
-                                          style: AppTextStyles.labelSm.copyWith(
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
+                                        const SizedBox(height: 8),
+                                      ],
                                     ],
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                              ],
+                                  );
+                                },
+                              ),
                             ],
                           ),
                         ),

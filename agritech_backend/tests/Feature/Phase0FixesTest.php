@@ -43,6 +43,7 @@ class Phase0FixesTest extends TestCase
             'min_threshold' => 30,
             'max_threshold' => 70,
             'condition_type' => 'outside_range',
+            'validation_status' => 'approved',
             'is_active' => true,
         ])->assertCreated();
 

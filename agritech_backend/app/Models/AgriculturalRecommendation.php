@@ -17,7 +17,13 @@ class AgriculturalRecommendation extends Model
     protected $fillable = [
         'reading_id',
         'rule_id',
+        'diagnosis_text',
         'recommendation_text',
+        'evaluation_value',
+        'evaluation_unit',
+        'evaluation_window_start',
+        'evaluation_window_end',
+        'context_notes',
         'recommended_at',
         'is_completed',
         'completed_at',
@@ -26,6 +32,7 @@ class AgriculturalRecommendation extends Model
     protected function casts(): array
     {
         return [
+            'evaluation_value' => 'float',
             'recommended_at' => 'datetime',
             'is_completed' => 'boolean',
             'completed_at' => 'datetime',

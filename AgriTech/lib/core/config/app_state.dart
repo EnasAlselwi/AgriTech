@@ -140,6 +140,8 @@ class AppState extends ChangeNotifier {
   List<SensorTypeModel> iotSensorTypes = [];
   List<Esp32DeviceModel> iotDevices = [];
   List<IoTSensorModel> iotSensors = [];
+  int activeAgriculturalRulesCount = 0;
+  bool agriculturalRulesLoaded = false;
   bool isLoadingIoT = false;
   String? iotErrorMessage;
   bool iotDataFromCache = false;
@@ -189,6 +191,7 @@ class AppState extends ChangeNotifier {
   // Plant Disease Diagnosis image & inference state (Screen 7 `agritech_14`)
   String? capturedOriginalImagePath;
   String? preprocessedModelImagePath;
+  int? capturedCropSizePx;
   String? diagnosisImageSource; // 'camera' | 'gallery'
   bool isDiagnosisImageConfirmed = false;
   bool isRunningDiagnosis = false;
@@ -386,6 +389,12 @@ class AppState extends ChangeNotifier {
       ..clear()
       ..addAll(fetchedRecs);
     if (selectedSensorIndex >= sensors.length) selectedSensorIndex = 0;
+
+    try {
+      activeAgriculturalRulesCount =
+          await _domainApi.fetchActiveAgriculturalRulesCount();
+      agriculturalRulesLoaded = true;
+    } catch (_) {}
 
     try {
       final fetchedProducts = await _domainApi.fetchFarmerProducts();
@@ -1074,11 +1083,13 @@ class AppState extends ChangeNotifier {
   void setDiagnosisCapturedImage({
     required String originalPath,
     String? preprocessedPath,
+    int? cropSizePx,
     required String source,
     bool confirmed = false,
   }) {
     capturedOriginalImagePath = originalPath;
     preprocessedModelImagePath = preprocessedPath ?? originalPath;
+    capturedCropSizePx = cropSizePx;
     diagnosisImageSource = source;
     isDiagnosisImageConfirmed = confirmed;
     notifyListeners();
@@ -1094,6 +1105,7 @@ class AppState extends ChangeNotifier {
   void clearDiagnosisImage() {
     capturedOriginalImagePath = null;
     preprocessedModelImagePath = null;
+    capturedCropSizePx = null;
     diagnosisImageSource = null;
     isDiagnosisImageConfirmed = false;
     notifyListeners();
@@ -1130,6 +1142,23 @@ class AppState extends ChangeNotifier {
       DiagnosisRecordModel record;
       if (_currentUser != null) {
         try {
+          // Keep the lossless PNG strictly for on-device inference and local display.
+          // PHP's default upload_max_filesize can be 2 MB, so fall back to the
+          // smaller upright JPEG original for server upload only when the PNG exceeds 1.9 MB.
+          String uploadImagePath = imagePath;
+          const int safeUploadBytes = 1900000;
+          final int inferredBytes = File(imagePath).existsSync()
+              ? File(imagePath).lengthSync()
+              : 0;
+          final String? origPath = capturedOriginalImagePath;
+          if (inferredBytes > safeUploadBytes &&
+              origPath != null &&
+              origPath.isNotEmpty &&
+              File(origPath).existsSync() &&
+              File(origPath).lengthSync() < inferredBytes) {
+            uploadImagePath = origPath;
+          }
+
           final uploaded = await _domainApi.createDiagnosis(
             farmId: farm.id,
             predictedLabel: prediction.decision,
@@ -1138,7 +1167,7 @@ class AppState extends ChangeNotifier {
             clientEventId: clientEventId,
             gatekeeperScore: prediction.gatekeeperScore,
             probabilities: prediction.probabilities,
-            imagePath: capturedOriginalImagePath ?? imagePath,
+            imagePath: uploadImagePath,
             detectedAt: nowIso,
           );
           record = DiagnosisRecordModel(
@@ -1154,7 +1183,8 @@ class AppState extends ChangeNotifier {
             badgeLabel: uploaded.badgeLabel,
             thumbnailAsset: uploaded.thumbnailAsset,
             imageUrl: uploaded.imageUrl,
-            localImagePath: capturedOriginalImagePath ?? imagePath,
+            localImagePath: imagePath,
+            diseaseId: uploaded.diseaseId,
             predictedLabel: uploaded.predictedLabel ?? prediction.decision,
             modelVersion: uploaded.modelVersion ?? prediction.modelVersion,
             gatekeeperScore: prediction.gatekeeperScore,
@@ -1164,25 +1194,52 @@ class AppState extends ChangeNotifier {
             incubationLabel: uploaded.incubationLabel,
             isSynced: true,
           );
-        } catch (_) {
-          // Offline or transient upload failure: still present the on-device result immediately.
+        } on ApiException catch (e) {
+          final errType = switch (e.type) {
+            ApiErrorType.timeout => 'timeout',
+            ApiErrorType.network => 'network',
+            ApiErrorType.unauthorized => 'auth',
+            ApiErrorType.serverError => 'server',
+            _ => 'invalid_response',
+          };
+          // Offline or transient upload failure: still present the on-device result
+          // with the exact sync error reason clearly distinguished.
           record = _buildLocalDiagnosisRecord(
             prediction: prediction,
             farm: farm,
-            imagePath: capturedOriginalImagePath ?? imagePath,
+            imagePath: imagePath,
             isHealthy: isHealthy,
             confPercent: confPercent,
             isSynced: false,
+            syncErrorType: errType,
+            syncErrorMessage: e.userMessageAr,
+          );
+        } catch (_) {
+          record = _buildLocalDiagnosisRecord(
+            prediction: prediction,
+            farm: farm,
+            imagePath: imagePath,
+            isHealthy: isHealthy,
+            confPercent: confPercent,
+            isSynced: false,
+            syncErrorType: 'invalid_response',
+            syncErrorMessage: AppStrings.tr(
+              'تعذر حفظ نتيجة التشخيص أو جلب خطة العلاج من الخادم.',
+            ),
           );
         }
       } else {
         record = _buildLocalDiagnosisRecord(
           prediction: prediction,
           farm: farm,
-          imagePath: capturedOriginalImagePath ?? imagePath,
+          imagePath: imagePath,
           isHealthy: isHealthy,
           confPercent: confPercent,
           isSynced: false,
+          syncErrorType: 'auth',
+          syncErrorMessage: AppStrings.tr(
+            'أنت غير مسجل الدخول؛ يرجى تسجيل الدخول لمزامنة التوصيات المعتمدة من الخادم.',
+          ),
         );
       }
 
@@ -1202,6 +1259,8 @@ class AppState extends ChangeNotifier {
     required bool isHealthy,
     required int confPercent,
     required bool isSynced,
+    String? syncErrorType,
+    String? syncErrorMessage,
   }) {
     final (nameAr, sciName, desc, treatments) = switch (prediction.decision) {
       'Fungal_Disease' => (
@@ -1263,6 +1322,7 @@ class AppState extends ChangeNotifier {
       badgeLabel: isHealthy ? 'سليم' : 'فحص AI',
       thumbnailAsset: 'lib/assets/images/sample_leaf_rust.png',
       localImagePath: imagePath,
+      diseaseId: isHealthy ? null : 'local-${prediction.decision}',
       predictedLabel: prediction.decision,
       modelVersion: prediction.modelVersion,
       gatekeeperScore: prediction.gatekeeperScore,
@@ -1271,6 +1331,8 @@ class AppState extends ChangeNotifier {
       severityLabel: isHealthy ? 'سليم' : 'يتطلب متابعة',
       incubationLabel: isHealthy ? '-' : '10 - 14 يوماً',
       isSynced: isSynced,
+      syncErrorType: syncErrorType,
+      syncErrorMessage: syncErrorMessage,
     );
   }
 
@@ -1341,6 +1403,59 @@ class AppState extends ChangeNotifier {
     }
     notifyListeners();
     return null;
+  }
+
+  /// Refreshes farms, linked IoT sensors, latest readings, recommendations,
+  /// and active agricultural rule count so Monitoring, Farm Details, Farm Fields,
+  /// and Recommendations always stay consistent with Field Sensor Management.
+  Future<void> refreshFarmMonitoring({String? farmId}) async {
+    if (_currentUser == null || !_currentUser!.isFarmer) return;
+    isSyncingData = true;
+    notifyListeners();
+    try {
+      try {
+        final fetchedFarms = await _domainApi.fetchFarms();
+        farms
+          ..clear()
+          ..addAll(fetchedFarms);
+        if (selectedFarmIndex >= farms.length) selectedFarmIndex = 0;
+      } catch (_) {}
+
+      await refreshIoTData();
+
+      final fetchedSensors = <SensorItemModel>[];
+      final fetchedRecs = <RecommendationModel>[];
+      for (final farm in farms) {
+        try {
+          final s = await _domainApi.fetchLatestReadingsByFarm(
+            farm.id,
+            farmName: farm.name,
+            farmRegion: farm.location,
+          );
+          fetchedSensors.addAll(s);
+        } catch (_) {}
+        try {
+          final r = await _domainApi.fetchRecommendationsByFarm(farm.id);
+          fetchedRecs.addAll(r);
+        } catch (_) {}
+      }
+      sensors
+        ..clear()
+        ..addAll(fetchedSensors);
+      recommendations
+        ..clear()
+        ..addAll(fetchedRecs);
+      if (selectedSensorIndex >= sensors.length) selectedSensorIndex = 0;
+
+      try {
+        activeAgriculturalRulesCount =
+            await _domainApi.fetchActiveAgriculturalRulesCount();
+        agriculturalRulesLoaded = true;
+      } catch (_) {}
+    } finally {
+      isSyncingData = false;
+      notifyListeners();
+    }
   }
 
   Future<void> refreshIoTData() async {
@@ -1435,6 +1550,8 @@ class AppState extends ChangeNotifier {
     );
     iotSensors = [...iotSensors, created];
     notifyListeners();
+    // Keep farms, monitoring readings, and recommendations aligned immediately.
+    refreshFarmMonitoring();
     return created;
   }
 
@@ -1456,6 +1573,7 @@ class AppState extends ChangeNotifier {
         .map((s) => s.id == updated.id ? updated : s)
         .toList(growable: false);
     notifyListeners();
+    refreshFarmMonitoring();
     return updated;
   }
 
@@ -2191,54 +2309,8 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  // --- Temporary Mock Agricultural Recommendations (Screen 10 `agritech_7`) ---
-  final List<RecommendationModel> recommendations = [
-    RecommendationModel(
-      id: 'rec_1',
-      title: 'توصية ري عاجلة - قطاع النخيل الغربي',
-      sectorAndTime: 'قطاع A2 • منذ 25 دقيقة',
-      priority: 'عاجلة',
-      metricTitle: 'رطوبة التربة الحالية:',
-      metricValue: '18% VWC',
-      metricTarget: '(الهدف: 32%)',
-      diagnosisText:
-          'انخفاض رطوبة التربة عن الحد الأدنى المسموح به للنخيل المثمر بسبب ارتفاع التبخر الميداني. هناك خطر حدوث إجهاد مائي يؤثر على عقد الثمار.',
-      actionText:
-          'تشغيل نظام الري بالتنقيط للقطاع الغربي لمدة 45 دقيقة فوراً (معدل تدفق 120 لتر/شجرة) قبل اشتداد حرارة الظهيرة.',
-      actionButtonLabel: 'تنفيذ الري وتوثيق الإجراء',
-      categoryType: 'water',
-    ),
-    RecommendationModel(
-      id: 'rec_2',
-      title: 'تعديل جدول التسميد - حقل البن الجنوبي',
-      sectorAndTime: 'قطاع C1 • منذ ساعة واحدة',
-      priority: 'متوسطة',
-      metricTitle: 'درجة حرارة الحقل:',
-      metricValue: '28.5°C',
-      metricTarget: '(النيتروجين: منخفض)',
-      diagnosisText:
-          'تحليل العناصر المغذية أظهر انخفاضاً تدريجياً في مستوى النيتروجين المتاح في منطقة الجذور مع بدء مرحلة تكوين حبوب البن.',
-      actionText:
-          'إضافة محلول نترات البوتاسيوم بتركيز 2.5 جم/لتر مع ري المساء لتفادي تبخر الأسمدة وتعزيز الامتصاص.',
-      actionButtonLabel: 'تأكيد جدولة التسميد',
-      categoryType: 'fertilizer',
-    ),
-    RecommendationModel(
-      id: 'rec_3',
-      title: 'متابعة رطوبة الهواء - حقل البن الجنوبي',
-      sectorAndTime: 'القطاع 1 • منذ ساعتين',
-      priority: 'عاجلة',
-      metricTitle: 'رطوبة الهواء النسبية:',
-      metricValue: '74% RH',
-      metricTarget: '(النطاق الموصى به: 50% - 70%)',
-      diagnosisText:
-          'ارتفاع رطوبة الهواء المحيطة بأشجار البن عن النطاق المثالي، مما يستدعي مراقبة التهوية الطبيعية بين المدرجات لتفادي نشاط الفطريات.',
-      actionText:
-          'تفقد تصريف الهواء الطبيعي والتحقق من حالة رطوبة أوراق البن واتباع الإجراءات الوقائية المعتمدة.',
-      actionButtonLabel: 'تأكيد المراجعة الحقلية',
-      categoryType: 'air',
-    ),
-  ];
+  // Agricultural recommendations are loaded exclusively from the Laravel API.
+  final List<RecommendationModel> recommendations = [];
 
   Future<
     ({
@@ -2281,14 +2353,12 @@ class AppState extends ChangeNotifier {
 
   Future<void> completeRecommendation(String id) async {
     final idx = recommendations.indexWhere((r) => r.id == id);
+    if (_currentUser != null) {
+      await _domainApi.completeRecommendation(id);
+    }
     if (idx != -1) {
       recommendations[idx].isCompleted = true;
       notifyListeners();
-    }
-    if (_currentUser != null) {
-      try {
-        await _domainApi.completeRecommendation(id);
-      } catch (_) {}
     }
   }
 
@@ -2823,6 +2893,7 @@ class AppState extends ChangeNotifier {
   void addAdminDisease({
     required String nameAr,
     required String scientificName,
+    String? codeEn,
     required String category,
     required String severity,
     required String symptoms,
@@ -2833,7 +2904,9 @@ class AppState extends ChangeNotifier {
         try {
           final created = await _domainApi.createAdminDisease(
             nameAr: nameAr,
-            nameEn: scientificName,
+            nameEn: (codeEn != null && codeEn.trim().isNotEmpty)
+                ? codeEn.trim()
+                : scientificName,
             scientificName: scientificName,
             description: symptoms,
           );
@@ -2880,11 +2953,17 @@ class AppState extends ChangeNotifier {
       final apiType = type.contains('كيميائي')
           ? 'chemical'
           : (type.contains('وقائي') ? 'preventive' : 'organic');
+      final matchedDiseaseIds = adminDiseases
+          .where((d) => d.nameAr.trim() == targetDiseaseName.trim())
+          .map((d) => int.tryParse(d.id))
+          .whereType<int>()
+          .toList();
       unawaited(() async {
         try {
           final created = await _domainApi.createAdminTreatment(
             treatmentName: title,
             treatmentType: apiType,
+            diseaseIds: matchedDiseaseIds.isNotEmpty ? matchedDiseaseIds : null,
           );
           adminTreatments.insert(0, created);
           notifyListeners();

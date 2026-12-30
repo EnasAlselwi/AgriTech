@@ -66,8 +66,14 @@ class DiagnosisController extends Controller
         }
 
         $label = $data['predicted_label'] ?? null;
-        if (is_string($label) && in_array($label, DiseaseLabelResolver::VALID_LABELS, true)) {
-            $data['disease_id'] = $labelResolver->resolveDiseaseId($label);
+        if (is_string($label) && trim($label) !== '') {
+            $canonical = $labelResolver->canonicalLabel($label);
+            if ($canonical !== null) {
+                $data['predicted_label'] = $canonical;
+                $data['disease_id'] = $labelResolver->resolveDiseaseId($canonical);
+            } elseif (in_array($label, DiseaseLabelResolver::VALID_LABELS, true)) {
+                $data['disease_id'] = $labelResolver->resolveDiseaseId($label);
+            }
         }
 
         if (isset($data['probabilities_json']) && is_string($data['probabilities_json'])) {

@@ -353,11 +353,12 @@ class IoTRepository {
     return const {};
   }
 
-  /// Provisions or rotates a board-level `X-Device-Key` owned by the farmer.
-  /// Returns the plain key ONCE for transfer to the ESP32 over BLE.
+  /// Provisions a board-level `X-Device-Key` owned by the farmer.
+  /// Defaults to `revokePrevious = false` so existing active keys stay usable
+  /// until the ESP32 successfully authenticates with the new key over Wi-Fi.
   Future<String> provisionDeviceKey({
     required int deviceId,
-    bool revokePrevious = true,
+    bool revokePrevious = false,
   }) async {
     final res = await _apiClient.post(
       '/devices/$deviceId/provision-key',

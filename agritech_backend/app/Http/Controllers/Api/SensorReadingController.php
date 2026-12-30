@@ -64,8 +64,14 @@ class SensorReadingController extends Controller
 
         $activeRules = AgriculturalRule::query()
             ->where('is_active', true)
+            ->where('validation_status', 'approved')
+            ->orderBy('priority')
             ->orderBy('rule_id')
-            ->get(['rule_id', 'rule_name', 'metric_type', 'condition_type', 'min_threshold', 'max_threshold']);
+            ->get([
+                'rule_id', 'rule_code', 'rule_name', 'metric_type',
+                'condition_type', 'operator', 'min_threshold', 'max_threshold', 'unit',
+                'aggregation_method', 'aggregation_window_minutes', 'min_sample_count',
+            ]);
 
         return response()->json([
             'success' => true,
@@ -371,12 +377,14 @@ class SensorReadingController extends Controller
             ->with([
                 'field',
                 'device',
-                'readings' => fn ($q) => $q->orderByDesc('reading_timestamp')->limit(1),
+                'readings' => fn ($q) => $q->orderByDesc('reading_timestamp')->orderByDesc('reading_id')->limit(1),
             ])
+            ->orderBy('sensor_id')
             ->get();
 
         $activeRules = AgriculturalRule::query()
             ->where('is_active', true)
+            ->where('validation_status', 'approved')
             ->get()
             ->keyBy('metric_type');
 
@@ -384,10 +392,15 @@ class SensorReadingController extends Controller
             'sensor_id' => $sensor->sensor_id,
             'serial_number' => $sensor->serial_number,
             'sensor_type' => $sensor->sensor_type,
+            'description' => $sensor->description,
             'unit_of_measure' => $sensor->unit_of_measure,
             'status' => $sensor->status,
+            'effective_connection_state' => $sensor->effective_connection_state,
+            'device_id' => $sensor->device_id,
+            'device_code' => $sensor->device?->device_code,
             'device_status' => $sensor->device?->status,
-            'last_seen_at' => $sensor->device?->last_seen_at?->toIso8601String(),
+            'device_last_seen_at' => $sensor->device?->last_seen_at?->toIso8601String(),
+            'last_seen_at' => $sensor->last_seen_at?->toIso8601String(),
             'field_id' => $sensor->field_id,
             'field_name' => $sensor->field?->field_name,
             'rules' => [

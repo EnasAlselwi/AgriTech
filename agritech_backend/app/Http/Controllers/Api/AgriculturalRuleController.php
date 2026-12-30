@@ -9,13 +9,39 @@ use App\Models\AgriculturalRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
+use Illuminate\Http\Request;
+
 class AgriculturalRuleController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $query = AgriculturalRule::query()->orderBy('priority')->orderBy('rule_id');
+
+        $cropType = trim((string) $request->query('crop_type', ''));
+        if ($cropType !== '') {
+            $query->where('crop_type', 'like', "%{$cropType}%");
+        }
+
+        $region = trim((string) $request->query('region', ''));
+        if ($region !== '') {
+            $query->where('region_scope', 'like', "%{$region}%");
+        }
+
+        if ($request->boolean('executable_only')) {
+            $query->where('is_active', true)->where('validation_status', 'approved');
+        }
+
+        $rules = $query->get();
+
         return response()->json([
             'success' => true,
-            'data' => AgriculturalRule::query()->orderBy('rule_id')->get(),
+            'data' => $rules,
+            'meta' => [
+                'total' => $rules->count(),
+                'executable_count' => $rules->filter(
+                    fn (AgriculturalRule $r) => $r->is_active && $r->validation_status === 'approved'
+                )->count(),
+            ],
         ]);
     }
 
@@ -23,7 +49,13 @@ class AgriculturalRuleController extends Controller
     {
         Gate::authorize('admin');
 
-        $rule = AgriculturalRule::query()->create($request->validated());
+        $validated = $request->validated();
+        $validated['validation_status'] = $validated['validation_status'] ?? 'needs_review';
+        $validated['is_active'] = ($validated['validation_status'] === 'approved')
+            ? (bool) ($validated['is_active'] ?? false)
+            : false;
+
+        $rule = AgriculturalRule::query()->create($validated);
 
         return response()->json([
             'success' => true,
@@ -35,7 +67,11 @@ class AgriculturalRuleController extends Controller
     {
         Gate::authorize('admin');
 
-        $rule->fill($request->validated());
+        $validated = $request->validated();
+        $rule->fill($validated);
+        if ($rule->validation_status !== 'approved') {
+            $rule->is_active = false;
+        }
         $rule->save();
 
         return response()->json([

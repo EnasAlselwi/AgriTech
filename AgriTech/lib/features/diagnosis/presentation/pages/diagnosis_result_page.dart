@@ -470,16 +470,21 @@ class DiagnosisResultPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
                                     Text(
                                       AppStrings.tr('مستوى الخطورة'),
+                                      textAlign: TextAlign.center,
                                       style: AppTextStyles.labelSm.copyWith(
                                         color: subColor,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
                                       children: [
                                         const Icon(
                                           Icons.warning_amber_rounded,
@@ -494,60 +499,13 @@ class DiagnosisResultPage extends StatelessWidget {
                                                     record.severityLabel,
                                                   )
                                                 : '-',
+                                            textAlign: TextAlign.center,
                                             style: AppTextStyles.labelMd
                                                 .copyWith(
                                                   fontWeight: FontWeight.w700,
                                                   color: isHealthy
                                                       ? AppColors.primary
                                                       : AppColors.secondary,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.inverseSurface
-                                      : AppColors.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      AppStrings.tr('فترة الحضانة المحتملة'),
-                                      style: AppTextStyles.labelSm.copyWith(
-                                        color: subColor,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.history,
-                                          size: 16,
-                                          color: AppColors.primaryContainer,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            record != null
-                                                ? AppStrings.tr(
-                                                    record.incubationLabel,
-                                                  )
-                                                : '-',
-                                            style: AppTextStyles.labelMd
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.primary,
                                                 ),
                                           ),
                                         ),
@@ -604,9 +562,15 @@ class DiagnosisResultPage extends StatelessWidget {
                       Text(
                         isHealthy
                             ? AppStrings.tr('حالة سليمة')
-                            : AppStrings.tr('${treatments.length} إجراءات موصى بها'),
+                            : (treatments.isNotEmpty
+                                  ? AppStrings.tr('${treatments.length} إجراءات موصى بها')
+                                  : (record != null && !record.isSynced
+                                        ? AppStrings.tr('بانتظار المزامنة')
+                                        : AppStrings.tr('لا توجد علاجات مسجلة'))),
                         style: AppTextStyles.labelSm.copyWith(
-                          color: AppColors.primaryContainer,
+                          color: isHealthy || treatments.isNotEmpty
+                              ? AppColors.primaryContainer
+                              : AppColors.secondary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -624,14 +588,30 @@ class DiagnosisResultPage extends StatelessWidget {
                     )
                   else if (treatments.isEmpty)
                     _TreatmentItemCard(
-                      icon: Icons.healing_outlined,
-                      iconColor: AppColors.primary,
-                      iconBg: const Color(0xFFB3F496),
-                      title: AppStrings.tr('الإجراء الموصى به'),
-                      body: record != null
-                          ? AppStrings.tr(record.actionSummary)
-                          :
-                          AppStrings.tr('راجع الإرشادات الزراعية المعتمدة وتواصل مع المشرف الزراعي عند الحاجة.'),
+                      icon: (record != null && !record.isSynced)
+                          ? Icons.cloud_off_outlined
+                          : Icons.info_outline,
+                      iconColor: (record != null && !record.isSynced)
+                          ? AppColors.secondary
+                          : AppColors.primary,
+                      iconBg: (record != null && !record.isSynced)
+                          ? const Color(0xFFFED6A7)
+                          : const Color(0xFFB3F496),
+                      title: record == null
+                          ? AppStrings.tr('الإجراء الموصى به')
+                          : (!record.isSynced
+                                ? AppStrings.tr('تعذرت مزامنة التوصيات من الخادم')
+                                : (record.diseaseId == null
+                                      ? AppStrings.tr('تصنيف غير مرتبط بقاعدة الأمراض')
+                                      : AppStrings.tr('لا توجد خطط علاجية مسجلة حالياً'))),
+                      body: record == null
+                          ? AppStrings.tr('راجع الإرشادات الزراعية المعتمدة وتواصل مع المشرف الزراعي عند الحاجة.')
+                          : (!record.isSynced
+                                ? (record.syncErrorMessage ??
+                                      AppStrings.tr(
+                                        'تعذر الاتصال بالخادم لجلب خطة العلاج المعتمدة. سيتم عرض التوصيات الرسمية بعد توفر الاتصال.',
+                                      ))
+                                : AppStrings.tr(record.actionSummary)),
                     )
                   else
                     for (var i = 0; i < treatments.length; i++) ...[
@@ -645,61 +625,9 @@ class DiagnosisResultPage extends StatelessWidget {
                       ),
                     ],
 
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 18),
 
-                  // --- 5. تنبيه الموثوقية والدقة ---
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.onSurface
-                          : AppColors.surfaceContainer,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.help_center_outlined,
-                          size: 18,
-                          color: subColor,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.tr('تنبيه الموثوقية والدقة'),
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: textColor,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                record == null
-                                    ? AppStrings.tr('لم يتم إجراء فحص بعد. التقط صورة لورقة البن لبدء التحليل.')
-                                    : (record.isSynced
-                                          ? AppStrings.tr(
-                                              'تم فحص الصورة بنموذج الذكاء الاصطناعي (${record.modelVersion ?? 'v5'}) ومزامنة السجل مع المنصة.',
-                                            )
-                                          : AppStrings.tr('تم الفحص محلياً على الجهاز بنجاح، وسيتم رفع النتيجة عند توفر الاتصال بالخادم.')),
-                                style: AppTextStyles.bodySm.copyWith(
-                                  fontSize: 11.5,
-                                  color: subColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: 18),
-
-                  // --- 6. Bottom Buttons ---
+                  // --- 5. Bottom Buttons ---
                   ElevatedButton.icon(
                     key: const Key('diagnose_another_button'),
                     onPressed: () => Navigator.of(

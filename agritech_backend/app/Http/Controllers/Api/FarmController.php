@@ -20,7 +20,10 @@ class FarmController extends Controller
         Gate::authorize('viewAny', Farm::class);
 
         $user = $request->user();
-        $query = Farm::query()->with('fields');
+        $query = Farm::query()->with([
+            'fields.sensors.device',
+            'fields.sensors.latestReading',
+        ]);
 
         if ($user->isFarmer()) {
             $farmer = $user->farmer()->firstOrFail();
@@ -115,7 +118,10 @@ class FarmController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $farm->load('fields'),
+            'data' => $farm->load([
+                'fields.sensors.device',
+                'fields.sensors.latestReading',
+            ]),
         ]);
     }
 

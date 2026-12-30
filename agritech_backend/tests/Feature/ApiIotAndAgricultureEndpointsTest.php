@@ -39,6 +39,8 @@ class ApiIotAndAgricultureEndpointsTest extends TestCase
             'metric_type' => 'temperature',
             'min_threshold' => 35,
             'max_threshold' => 60,
+            'validation_status' => 'approved',
+            'is_active' => true,
         ])->assertCreated();
 
         $this->postJson('/api/v1/admin/agricultural-rules', [
@@ -46,6 +48,8 @@ class ApiIotAndAgricultureEndpointsTest extends TestCase
             'metric_type' => 'soil_humidity',
             'min_threshold' => 0,
             'max_threshold' => 25,
+            'validation_status' => 'approved',
+            'is_active' => true,
         ])->assertCreated();
 
         // Farmer registers sensor under owned field + ESP32 board

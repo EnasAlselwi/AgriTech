@@ -20,6 +20,7 @@ class DeviceKey extends Model
         'issued_at',
         'expires_at',
         'revoked',
+        'revoke_others_on_first_use',
         'revoked_at',
         'last_used_at',
     ];
@@ -32,6 +33,7 @@ class DeviceKey extends Model
     {
         return [
             'revoked' => 'boolean',
+            'revoke_others_on_first_use' => 'boolean',
             'issued_at' => 'datetime',
             'expires_at' => 'datetime',
             'revoked_at' => 'datetime',

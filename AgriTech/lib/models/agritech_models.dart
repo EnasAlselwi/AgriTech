@@ -13,15 +13,27 @@ import '../core/localization/app_strings.dart';
 class FarmSensorSummaryModel {
   const FarmSensorSummaryModel({
     required this.name,
-    required this.type, // 'soil', 'temp', 'humidity', 'valve'
+    required this.type, // 'soil', 'temp', 'humidity', 'valve', 'sensor'
     required this.statusLabel,
     this.isConnected = true,
+    this.sensorId,
+    this.fieldId = '',
+    this.fieldName = '',
+    this.serialNumber = '',
+    this.sensorType = '',
+    this.latestReadingText = '',
   });
 
   final String name;
   final String type;
   final String statusLabel;
   final bool isConnected;
+  final int? sensorId;
+  final String fieldId;
+  final String fieldName;
+  final String serialNumber;
+  final String sensorType;
+  final String latestReadingText;
 }
 
 class FieldModel {
@@ -227,11 +239,14 @@ class DiagnosisRecordModel {
     required this.incubationLabel,
     this.imageUrl,
     this.localImagePath,
+    this.diseaseId,
     this.predictedLabel,
     this.modelVersion,
     this.gatekeeperScore,
     this.treatments = const [],
     this.isSynced = true,
+    this.syncErrorType,
+    this.syncErrorMessage,
   });
 
   final String id;
@@ -250,11 +265,14 @@ class DiagnosisRecordModel {
   final String incubationLabel;
   final String? imageUrl;
   final String? localImagePath;
+  final String? diseaseId;
   final String? predictedLabel;
   final String? modelVersion;
   final double? gatekeeperScore;
   final List<DiagnosisTreatmentModel> treatments;
   final bool isSynced;
+  final String? syncErrorType;
+  final String? syncErrorMessage;
 }
 
 class DiagnosisTreatmentModel {
@@ -289,11 +307,19 @@ class RecommendationModel {
     required this.metricTitle,
     required this.metricValue,
     required this.metricTarget,
-    required this.diagnosisText,
+    this.diagnosisText = '',
     required this.actionText,
     required this.actionButtonLabel,
     required this.categoryType, // 'water', 'fertilizer', 'air'
     this.isCompleted = false,
+    this.farmId = '',
+    this.sensorSerial = '',
+    this.conditionLabel = '',
+    this.fieldName = '',
+    this.readingTimestamp = '',
+    this.sourceLabel = '',
+    this.validationStatus = '',
+    this.ruleCode = '',
   });
 
   final String id;
@@ -308,6 +334,14 @@ class RecommendationModel {
   final String actionButtonLabel;
   final String categoryType;
   bool isCompleted;
+  final String farmId;
+  final String sensorSerial;
+  final String conditionLabel;
+  final String fieldName;
+  final String readingTimestamp;
+  final String sourceLabel;
+  final String validationStatus;
+  final String ruleCode;
 }
 
 class SensorReadingLogEntry {
@@ -373,6 +407,9 @@ class SensorItemModel {
     required this.maxThreshold,
     required this.optimalRangeLabel,
     required this.recentReadings,
+    this.farmId = '',
+    this.sensorId,
+    this.hasConfiguredRule = true,
   });
 
   final String id;
@@ -394,21 +431,38 @@ class SensorItemModel {
   final double maxThreshold;
   final String optimalRangeLabel;
   final List<SensorReadingLogEntry> recentReadings;
+  final String farmId;
+  final int? sensorId;
+  final bool hasConfiguredRule;
 
-  /// Evaluates [currentValue] against [minThreshold] and [maxThreshold] using
-  /// clearly labeled temporary mock agricultural rules for Yemeni coffee crops.
+  /// Evaluates [currentValue] against [minThreshold] and [maxThreshold] when a
+  /// server-configured agricultural rule is active. Never invents thresholds.
   SensorRuleEvaluation evaluateReading() {
     if (!isOnline) {
       return SensorRuleEvaluation(
         state: 'disconnected',
         badgeText: AppStrings.tr('انقطاع الاتصال - القراءة خارج النطاق التشغيلي'),
-        directionLabel: AppStrings.tr('انقطاع إشارة الحساس (0.0 L/min)'),
+        directionLabel: AppStrings.tr('انقطاع إشارة الحساس'),
         recommendationTitle: AppStrings.tr('تنبيه تشغيلي عاجل — انقطاع الاتصال'),
         diagnosisText:
-            AppStrings.tr('الحساس غير متصل بالشبكة حالياً ولا توجد قراءات تدفق لحظية من المحبس.'),
+            AppStrings.tr('الحساس غير متصل بالشبكة حالياً ولا تصل قراءات لحظية.'),
         recommendedAction:
-            AppStrings.tr('فحص مزود الطاقة لبطارية الحساس أو مكرر الإشارة اللاسلكية والتحقق من محبس الري في القطاع الغربي.'),
-        chartFooterStatus: AppStrings.tr('توقف تدفق أو انقطاع إشارة الحساس'),
+            AppStrings.tr('فحص مزود الطاقة لبطارية الحساس أو وحدة ESP32 والاتصال بالشبكة.'),
+        chartFooterStatus: AppStrings.tr('انقطاع إشارة الحساس'),
+      );
+    }
+
+    if (!hasConfiguredRule) {
+      return SensorRuleEvaluation(
+        state: 'normal',
+        badgeText: AppStrings.tr('لا توجد قاعدة زراعية نشطة'),
+        directionLabel: AppStrings.tr('قراءة حية دون قاعدة تقييم مفعّلة'),
+        recommendationTitle: AppStrings.tr('لا توجد قاعدة مفعّلة'),
+        diagnosisText:
+            AppStrings.tr('تم استلام القراءة بنجاح، ولا توجد قاعدة زراعية نشطة مفعّلة لتقييمها حالياً.'),
+        recommendedAction:
+            AppStrings.tr('فعّل قواعد القياس من إعدادات المشرف لتوليد توصيات تلقائية عند تجاوز الحدود.'),
+        chartFooterStatus: AppStrings.tr('بانتظار تفعيل قاعدة زراعية'),
       );
     }
 

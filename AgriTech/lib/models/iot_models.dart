@@ -147,8 +147,12 @@ class Esp32DeviceStatusModel {
     this.lastSeenAt,
     this.firmwareVersion,
     required this.hasActiveKey,
+    this.hasConfirmedKey = false,
+    this.hasPendingKey = false,
     required this.sensorCount,
     required this.connectedSensorCount,
+    this.readingsCount = 0,
+    this.lastReadingAt,
     this.serverTime,
   });
 
@@ -160,11 +164,17 @@ class Esp32DeviceStatusModel {
   final DateTime? lastSeenAt;
   final String? firmwareVersion;
   final bool hasActiveKey;
+  final bool hasConfirmedKey;
+  final bool hasPendingKey;
   final int sensorCount;
   final int connectedSensorCount;
+  final int readingsCount;
+  final DateTime? lastReadingAt;
   final DateTime? serverTime;
 
   factory Esp32DeviceStatusModel.fromJson(Map<String, dynamic> json) {
+    final lastSeen = _parseDate(json['last_seen_at']);
+    final hasActive = json['has_active_key'] == true;
     return Esp32DeviceStatusModel(
       deviceId: (json['device_id'] as num?)?.toInt() ?? 0,
       deviceCode: (json['device_code'] ?? '').toString(),
@@ -172,11 +182,19 @@ class Esp32DeviceStatusModel {
       status: (json['status'] ?? 'active').toString(),
       effectiveConnectionState:
           (json['effective_connection_state'] ?? 'not_connected').toString(),
-      lastSeenAt: _parseDate(json['last_seen_at']),
+      lastSeenAt: lastSeen,
       firmwareVersion: json['firmware_version']?.toString(),
-      hasActiveKey: json['has_active_key'] == true,
+      hasActiveKey: hasActive,
+      hasConfirmedKey: json['has_confirmed_key'] is bool
+          ? json['has_confirmed_key'] as bool
+          : (hasActive && lastSeen != null),
+      hasPendingKey: json['has_pending_key'] is bool
+          ? json['has_pending_key'] as bool
+          : (hasActive && lastSeen == null),
       sensorCount: (json['sensor_count'] as num?)?.toInt() ?? 0,
       connectedSensorCount: (json['connected_sensor_count'] as num?)?.toInt() ?? 0,
+      readingsCount: (json['readings_count'] as num?)?.toInt() ?? 0,
+      lastReadingAt: _parseDate(json['last_reading_at']),
       serverTime: _parseDate(json['server_time']),
     );
   }
