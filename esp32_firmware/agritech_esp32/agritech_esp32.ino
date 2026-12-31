@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <LittleFS.h>
@@ -8,6 +9,7 @@
 #include <BLE2902.h>
 #include <ArduinoJson.h>
 #include <DHT.h>
+#include "certs.h"
 
 // =============================================================================
 // AgriTech ESP32 Firmware
@@ -15,7 +17,7 @@
 // - Analog soil moisture (YL-69 / capacitive) on GPIO 34 (12-bit ADC: 0..4095)
 // - Framed/chunked BLE provisioning with CRC16-CCITT + NVS read-back verify + ACK notify
 // - Non-blocking WIFI_AP_STA state machine with disconnect reason diagnostics
-// - Authenticated Laravel HTTP telemetry + offline LittleFS queue -> /batch
+// - Authenticated Laravel HTTPS (Root CA verified TLS) telemetry + LittleFS offline queue -> /batch
 // =============================================================================
 
 // Hardware Pins
@@ -67,7 +69,7 @@ BLECharacteristic* gProvChar = nullptr;
 // Persisted configuration (NEVER log wifiPass or deviceKey)
 String wifiSsid   = "";
 String wifiPass   = "";
-String apiBaseUrl = "http://192.168.8.161:8000/api/v1";
+String apiBaseUrl = "https://agritech-production-0e5a1363.up.railway.app/api/v1";
 String deviceKey  = "";
 String dhtSerial  = "";
 String soilSerial = "";
@@ -120,6 +122,75 @@ bool     rxActive        = false;
 void sendHeartbeat();
 void syncDeviceConfig();
 void flushBuffer();
+void handleLocalProbeClient();
+
+bool isHttpsUrl(const String& url) {
+    return url.startsWith("https://");
+}
+
+bool ensureNtpClockForTls(unsigned long maxWaitMs = 0) {
+    if (time(nullptr) >= MIN_VALID_EPOCH) {
+        return true;
+    }
+    if (!ntpConfigured && WiFi.status() == WL_CONNECTED) {
+        configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+        ntpConfigured = true;
+        Serial.println("[NTP] Started UTC time sync for TLS certificate verification...");
+    }
+    if (maxWaitMs == 0) {
+        return false;
+    }
+    unsigned long startMs = millis();
+    while (millis() - startMs < maxWaitMs) {
+        if (time(nullptr) >= MIN_VALID_EPOCH) {
+            Serial.printf("[NTP] Clock synced: %s\n", currentIsoTimestampOrEmpty().c_str());
+            return true;
+        }
+        handleLocalProbeClient();
+        delay(100);
+    }
+    return (time(nullptr) >= MIN_VALID_EPOCH);
+}
+
+bool beginApiHttp(
+    HTTPClient& http,
+    WiFiClientSecure& tlsClient,
+    WiFiClient& plainClient,
+    const String& url,
+    uint16_t timeoutMs
+) {
+    if (isHttpsUrl(url)) {
+        if (!ensureNtpClockForTls(0)) {
+            Serial.println("[TLS] System clock not synced via NTP yet; deferring HTTPS request.");
+            return false;
+        }
+        tlsClient.setCACert(AGRITECH_ROOT_CA_PEM);
+        tlsClient.setHandshakeTimeout(10);
+        if (!http.begin(tlsClient, url)) {
+            Serial.println("[TLS] HTTPClient::begin() failed for HTTPS endpoint.");
+            return false;
+        }
+        http.setConnectTimeout(8000);
+        http.setTimeout(timeoutMs);
+        return true;
+    }
+    if (!http.begin(plainClient, url)) {
+        Serial.println("[HTTP] HTTPClient::begin() failed for HTTP endpoint.");
+        return false;
+    }
+    http.setConnectTimeout(4000);
+    http.setTimeout(timeoutMs);
+    return true;
+}
+
+void logTlsErrorIfAny(const char* tag, WiFiClientSecure& tlsClient, bool isHttps, int code) {
+    if (!isHttps || code > 0) return;
+    char errBuf[128];
+    int tlsErr = tlsClient.lastError(errBuf, sizeof(errBuf));
+    if (tlsErr != 0) {
+        Serial.printf("[%s] TLS error %d: %s\n", tag, tlsErr, errBuf);
+    }
+}
 
 uint16_t computeCrc16Ccitt(const uint8_t* data, size_t len) {
     uint16_t crc = 0xFFFF;
@@ -632,6 +703,10 @@ void ensureWifiConnected() {
         if (!ntpConfigured) {
             configTime(0, 0, "pool.ntp.org", "time.nist.gov");
             ntpConfigured = true;
+            Serial.println("[NTP] Started UTC time sync for TLS certificate verification...");
+        }
+        if (isHttpsUrl(apiBaseUrl)) {
+            ensureNtpClockForTls(8000);
         }
         sendHeartbeat();
         syncDeviceConfig();
@@ -737,16 +812,19 @@ void logHttpFailure(const char* tag, int code, const String& body) {
 void sendHeartbeat() {
     if (WiFi.status() != WL_CONNECTED || deviceKey.isEmpty()) return;
 
+    String url = apiBaseUrl + "/device/heartbeat";
+    bool useTls = isHttpsUrl(url);
+    WiFiClientSecure tlsClient;
+    WiFiClient plainClient;
     HTTPClient http;
-    http.setConnectTimeout(4000);
-    http.setTimeout(6000);
-    http.begin(apiBaseUrl + "/device/heartbeat");
+    if (!beginApiHttp(http, tlsClient, plainClient, url, 10000)) return;
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
     http.addHeader("X-Device-Key", deviceKey);
 
     int code = http.POST("{}");
     String respBody = (code > 0) ? http.getString() : "";
+    logTlsErrorIfAny("HTTP Heartbeat", tlsClient, useTls, code);
     http.end();
 
     lastHttpStatus = code;
@@ -773,16 +851,19 @@ void sendHeartbeat() {
 bool postReadingJson(const String& jsonBody) {
     if (WiFi.status() != WL_CONNECTED || deviceKey.isEmpty()) return false;
 
+    String url = apiBaseUrl + "/device/readings";
+    bool useTls = isHttpsUrl(url);
+    WiFiClientSecure tlsClient;
+    WiFiClient plainClient;
     HTTPClient http;
-    http.setConnectTimeout(4000);
-    http.setTimeout(6000);
-    http.begin(apiBaseUrl + "/device/readings");
+    if (!beginApiHttp(http, tlsClient, plainClient, url, 10000)) return false;
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
     http.addHeader("X-Device-Key", deviceKey);
 
     int code = http.POST(jsonBody);
     String respBody = (code > 0) ? http.getString() : "";
+    logTlsErrorIfAny("HTTP Reading", tlsClient, useTls, code);
     http.end();
 
     lastHttpStatus = code;
@@ -842,16 +923,23 @@ void flushBuffer() {
 
     body += "]}";
 
+    String url = apiBaseUrl + "/sensor-readings/batch";
+    bool useTls = isHttpsUrl(url);
+    WiFiClientSecure tlsClient;
+    WiFiClient plainClient;
     HTTPClient http;
-    http.setConnectTimeout(4000);
-    http.setTimeout(8000);
-    http.begin(apiBaseUrl + "/sensor-readings/batch");
+    if (!beginApiHttp(http, tlsClient, plainClient, url, 12000)) {
+        LittleFS.remove(OFFLINE_QUEUE_TMP_PATH);
+        cachedQueueCount = totalLines;
+        return;
+    }
     http.addHeader("Content-Type", "application/json");
     http.addHeader("Accept", "application/json");
     http.addHeader("X-Device-Key", deviceKey);
 
     int code = http.POST(body);
     String respBody = (code > 0) ? http.getString() : "";
+    logTlsErrorIfAny("HTTP Batch", tlsClient, useTls, code);
     http.end();
 
     lastHttpStatus = code;
@@ -888,15 +976,18 @@ void flushBuffer() {
 void syncDeviceConfig() {
     if (WiFi.status() != WL_CONNECTED || deviceKey.isEmpty()) return;
 
+    String url = apiBaseUrl + "/device/config";
+    bool useTls = isHttpsUrl(url);
+    WiFiClientSecure tlsClient;
+    WiFiClient plainClient;
     HTTPClient http;
-    http.setConnectTimeout(4000);
-    http.setTimeout(6000);
-    http.begin(apiBaseUrl + "/device/config");
+    if (!beginApiHttp(http, tlsClient, plainClient, url, 10000)) return;
     http.addHeader("Accept", "application/json");
     http.addHeader("X-Device-Key", deviceKey);
 
     int code = http.GET();
     String payload = (code > 0) ? http.getString() : "";
+    logTlsErrorIfAny("CFG", tlsClient, useTls, code);
     http.end();
 
     lastHttpStatus = code;
